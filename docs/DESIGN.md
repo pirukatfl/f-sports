@@ -1,0 +1,56 @@
+# Design system — f-sport Tactical Spec
+
+Fonte: protótipos do Stitch em `docs/design/` (`f_sport_design_system.md` + telas em `prototipos/*.html`).
+Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS puro em `src/app/globals.css`.
+
+## Princípios
+- Modo claro, plano: sem sombras, gradientes ou blur. Hierarquia por tom de superfície e bordas de 1px.
+- Visual de ficha técnica impressa + lista de elenco de jogo de futebol 16-bit (inspiração, arte própria).
+- Movimento mínimo: 100ms ease-out em cor/fundo; respeita `prefers-reduced-motion`.
+
+## Tokens (variáveis CSS)
+| Grupo | Variáveis |
+|---|---|
+| Acento | `--accent #007A52`, `--on-accent`, `--accent-container #D1FAE5` |
+| Tinta | `--primary #0F172A` (títulos, contornos fortes, item ativo) |
+| Superfícies | `--surface #F6F8FB`, `--surface-lowest #FFF`, `--surface-low #EDF2F7`, `--surface-container #E2E8F0` |
+| Texto | `--on-surface #0F172A`, `--on-surface-variant #475569`, `--outline #64748B`, `--outline-variant #CBD5E1` |
+| Campinho/times | `--pitch #0F6B3E`, `--pitch-line #A7F3D0`, `--team-home #DC2626`, `--team-away #1D4ED8` |
+| Estado | `--success #047857`, `--error #DC2626` |
+| Espaço | `--gx 4` `--gs 8` `--gm 16` `--gl 24` `--gxl 32` `--section 48` (px) |
+| Cantos | `--r-sm 6` `--r 10` `--r-md 12` `--r-lg 16` `--r-xl 24` (px) |
+
+## Tipografia
+- **Archivo** (`--font-display`): `.display` (30→44px), `.headline` (28px), `.headline-md` (22px).
+- **Geist Mono** (`--font-mono`): corpo 14px, `.small` 12px, `.label` 11px caixa alta, `.label-lg` 13px caixa alta.
+- Números sempre com `.num` (tabular-nums). Notas com uma casa decimal (`8.4`, escala 1–10).
+
+## Layout
+- `.frame` (máx. 1280px, bordas laterais) · `.frame.narrow` (480px, telas de fluxo único como convite).
+- `.topbar`: 5 células no desktop (`.wide` some no mobile), item atual com `aria-current="page"`.
+- `.workspace` 9:3 (padrão), `.w-8-4`, `.w-5-7`; filhos `.main` (área principal) e `.rail` (trilho lateral).
+- `.section` (+ `.strong`, `.tinted`, `.roomy`), `.stack`, `.stack-xs`, `.row`, `.between`.
+
+## Componentes CSS
+- Botões: `.btn` (secundário), `.btn-accent` (CTA), `.btn-dark`, `.btn-white` (Google), `.btn-sm`, `.btn-block`.
+- Campos: `.field > span + .input` (sublinhado), `.input.boxed` (caixa, ex.: link de convite), `.divider`.
+- `.tabs` (segmentado, `aria-selected`), `.alert` / `.alert.ok`, `.tag` (`-outline`, `-dark`, `-soft`, `-home`).
+- `.card` (+ `.strong`), `.list` (lista com divisórias), `.spec` (ficha chave/valor), `.avatar` (+ `.sm`).
+- `.table-wrap > .table` (elenco: `.r`, `.score`, `tr.me`, `tr.sep`).
+- `.pitch` com `.line.mid/.circle/.box.l/.box.r` e `.spot > .dot + .name` (componente `Pitch`).
+
+## Voz
+- Direto, esportivo, brasileiro. Sentence case em títulos; CAIXA ALTA só em rótulos mono.
+- Termos fixos: **Time**, **Pelada**, **Autoavaliação**, **Média do time**, **Campinho**.
+- Botões com verbo: "Entrar com Google", "Criar time", "Copiar link de convite", "Enviar avaliação".
+
+## Telas
+| Protótipo | Rota | Status |
+|---|---|---|
+| 01 Login e cadastro | `/login` | aplicado |
+| 02 / 02b Campinho e elenco | `/times/[id]` | aplicado (um time, 5 titulares) |
+| 04 Meus times e convites | `/times` + trilho do time | aplicado (sem busca de usuários e permissões) |
+| 06 Aceitar convite | `/convite/[token]` | aplicado |
+| 03 Meu perfil e autoavaliação | — | a fazer (usar `.field`, `.card`, sliders) |
+| 05 Avaliar colegas | — | a fazer |
+| Barra inferior mobile (Campinho/Times/Avaliar/Perfil) | — | entra junto com Perfil e Avaliar |

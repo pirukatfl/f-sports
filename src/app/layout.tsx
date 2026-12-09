@@ -1,22 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Press_Start_2P } from 'next/font/google';
+import { Archivo, Geist_Mono } from 'next/font/google';
 import { RegisterSW } from '@/components/RegisterSW';
 import './globals.css';
 
-const pixel = Press_Start_2P({ weight: '400', subsets: ['latin'], variable: '--font-pixel' });
+const display = Archivo({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-display' });
+const mono = Geist_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
   title: 'F-sports',
   description: 'Monte seu time de futsal, convide a galera e avalie as habilidades.',
-  appleWebApp: { capable: true, title: 'F-sports', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'F-sports', statusBarStyle: 'default' },
   icons: { icon: '/icons/icon.svg', apple: '/icons/icon-192.png' },
 };
 
-export const viewport: Viewport = { themeColor: '#0b1a3a', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#f6f8fb', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={pixel.variable}>
+    <html lang="pt-BR" className={`${display.variable} ${mono.variable}`}>
       <body>
         {children}
         <RegisterSW />

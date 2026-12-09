@@ -1,24 +1,29 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RosterPanel } from '@/components/RosterPanel';
-import { createClient } from '@/lib/supabase/server';
+import { TopBar } from '@/components/TopBar';
+import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
 
+const avg = (ns: number[]) => (ns.length ? ns.reduce((s, n) => s + n, 0) / ns.length : null);
+
 export default async function TeamPage({ params, searchParams }: Props) {
   const [{ id }, { convite }] = await Promise.all([params, searchParams]);
-  const supabase = await createClient();
+  const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [{ data: team }, { data: members }, { data: avgs }] = await Promise.all([
+  const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
     supabase.from('teams').select('id, name').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
       .select('user_id, role, position, number, slot, profiles(name, avatar_url)')
       .eq('team_id', id),
-    supabase.from('team_skill_averages').select('user_id, avg_score').eq('team_id', id),
+    supabase.from('team_skill_averages').select('user_id, avg_score, votes').eq('team_id', id),
   ]);
   if (!team) notFound();
 
@@ -28,7 +33,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   const players: Player[] = (members ?? []).map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
-    const scores = overall.get(m.user_id);
     return {
       user_id: m.user_id,
       role: m.role,
@@ -37,33 +41,87 @@ export default async function TeamPage({ params, searchParams }: Props) {
       slot: m.slot,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
-      overall: scores ? scores.reduce((s, n) => s + n, 0) / scores.length : null,
+      overall: avg(overall.get(m.user_id) ?? []),
     };
   });
+  const starters = players.filter((p) => p.slot).length;
+  const myAvg = user ? avg(overall.get(user.id) ?? []) : null;
+  const myVotes = Math.max(0, ...(avgs ?? []).filter((a) => a.user_id === user?.id).map((a) => a.votes));
+  const teamAvg = avg(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
   return (
-    <main className="screen stack">
-      <header className="row" style={{ justifyContent: 'space-between' }}>
-        <Link href="/times">◀</Link>
-        <h1 className="title">{team.name}</h1>
-        <span />
-      </header>
+    <div className="frame">
+      <TopBar current="campinho" teamHref={`/times/${team.id}`} />
+      <main className="workspace">
+        <div className="main">
+          <div className="section row between">
+            <div className="stack-xs">
+              <span className="label accent">Time ativo // {team.name}</span>
+              <h1 className="headline">Campinho &amp; elenco</h1>
+            </div>
+            <div className="row">
+              <span className="tag tag-outline num">5v5 // {starters} escalados</span>
+              <span className="tag tag-soft num">{players.length} no elenco</span>
+            </div>
+          </div>
 
-      <div className="grid-2">
-        <Pitch players={players} />
-        <RosterPanel players={players} />
-      </div>
+          <section className="section strong tinted">
+            <div className="row between">
+              <span className="row label"><span className="legend" />Titulares · média {teamAvg?.toFixed(1) ?? '-'}</span>
+              <span className="label muted">Formação 1-2-1</span>
+            </div>
+            <Pitch players={players} />
+          </section>
 
-      <section className="panel stack">
-        <h2 className="panel-title">CONVIDAR</h2>
-        {convite ? (
-          <input className="input" readOnly value={convite} />
-        ) : (
-          <form action={createInvite.bind(null, team.id)}>
-            <button className="btn btn-primary">Gerar link de convite</button>
-          </form>
-        )}
-      </section>
-    </main>
+          <section className="section">
+            <div className="row between">
+              <span className="label accent">02 // Lista de elenco</span>
+              <span className="small muted">Média = nota dos colegas neste time</span>
+            </div>
+            <RosterPanel players={players} meId={user?.id} />
+          </section>
+        </div>
+
+        <aside className="rail">
+          <div className="stack" style={{ gap: 'var(--gs)', paddingBottom: 'var(--gm)', borderBottom: '1px solid var(--outline-variant)' }}>
+            <span className="label muted">Seus times ({teams?.length ?? 0})</span>
+            <ul className="list">
+              {teams?.map((t) => (
+                <li key={t.id}>
+                  <Link href={`/times/${t.id}`} {...(t.id === team.id ? { 'aria-current': 'page' as const } : {})}>
+                    <span className={t.id === team.id ? 'label-lg' : 'small'} style={{ textTransform: 'none' }}>{t.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="card">
+            <span className="label muted">Sua ficha neste time</span>
+            <div className="stack-xs">
+              <span className="label accent">Média do time</span>
+              <span className="headline accent num">{myAvg?.toFixed(1) ?? '-'}</span>
+            </div>
+            <p className="small muted">
+              {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
+            </p>
+          </div>
+
+          <section className="stack" style={{ gap: 'var(--gs)', marginTop: 'auto' }}>
+            <span className="label accent">Link de convite</span>
+            {convite ? (
+              <>
+                <input className="input boxed" readOnly value={convite} aria-label="Link de convite do time" />
+                <CopyButton text={convite} />
+              </>
+            ) : (
+              <form action={createInvite.bind(null, team.id)}>
+                <button className="btn btn-accent btn-block">Convidar por link</button>
+              </form>
+            )}
+          </section>
+        </aside>
+      </main>
+    </div>
   );
 }

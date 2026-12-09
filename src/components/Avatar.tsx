@@ -1,8 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
-export function Avatar({ src, name }: { src: string | null; name: string }) {
-  if (src) return <img className="avatar" src={src} alt={name} width={32} height={32} />;
+export function Avatar({ src, name, size }: { src: string | null; name: string; size?: 'sm' }) {
+  const cls = `avatar${size ? ` ${size}` : ''}`;
+  if (src) return <img className={cls} src={src} alt={name} />;
   return (
-    <span className="avatar center" aria-label={name}>
+    <span className={`${cls} center`} aria-label={name}>
       {name.slice(0, 1).toUpperCase()}
     </span>
   );

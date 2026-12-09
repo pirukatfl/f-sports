@@ -1,36 +1,109 @@
+import Link from 'next/link';
+import { Pitch } from '@/components/Pitch';
 import { signIn, signInWithGoogle, signUp } from './actions';
 
 type Props = { searchParams: Promise<{ erro?: string; next?: string; modo?: string }> };
 
+const GoogleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+  </svg>
+);
+
 export default async function LoginPage({ searchParams }: Props) {
   const { erro, next = '/times', modo } = await searchParams;
   const cadastro = modo === 'cadastro';
+  const tab = (m: string) => `/login?modo=${m}&next=${encodeURIComponent(next)}`;
 
   return (
-    <main className="screen center">
-      <section className="panel stack" style={{ width: 'min(100%, 360px)' }}>
-        <h1 className="title">{cadastro ? 'NOVO JOGADOR' : 'PRESS START'}</h1>
-        {erro && <p className="alert">{erro}</p>}
+    <div className="frame">
+      <header className="topbar">
+        <span className="brand label-lg">f-sport</span>
+        <span className="wide label muted">Futsal semanal</span>
+        <span className="wide label muted">Times &amp; escalação</span>
+        <span className="wide label muted">Auto vs média</span>
+        <span className="label muted">Acesso // v1.0</span>
+      </header>
 
-        <form action={signInWithGoogle}>
-          <input type="hidden" name="next" value={next} />
-          <button className="btn btn-block">Entrar com Google</button>
-        </form>
+      <main className="workspace w-5-7">
+        <section className="main section roomy" style={{ justifyContent: 'space-between' }}>
+          <div className="stack" style={{ gap: 'var(--gl)' }}>
+            <div className="stack" style={{ gap: 'var(--gs)' }}>
+              <span className="label accent">01 // Entrar na quadra</span>
+              <h1 className="display">Sua turma de futsal, organizada toda semana.</h1>
+              <p className="muted">
+                Monte seu perfil de habilidades, crie quantos times quiser e compare sua autoavaliação com a média que o grupo dá pós-jogo.
+              </p>
+            </div>
 
-        <p className="muted center-text">ou</p>
+            <nav className="tabs label-lg" aria-label="Tipo de acesso">
+              <Link href={tab('entrar')} aria-selected={!cadastro}>Entrar</Link>
+              <Link href={tab('cadastro')} aria-selected={cadastro}>Criar conta</Link>
+            </nav>
 
-        <form action={cadastro ? signUp : signIn} className="stack">
-          <input type="hidden" name="next" value={next} />
-          {cadastro && <input className="input" name="name" placeholder="Nome" required />}
-          <input className="input" name="email" type="email" placeholder="Email" required />
-          <input className="input" name="password" type="password" placeholder="Senha" minLength={6} required />
-          <button className="btn btn-block btn-primary">{cadastro ? 'Cadastrar' : 'Entrar'}</button>
-        </form>
+            {erro && <p className="alert" role="alert">{erro}</p>}
 
-        <a className="muted center-text" href={`/login?modo=${cadastro ? 'entrar' : 'cadastro'}&next=${encodeURIComponent(next)}`}>
-          {cadastro ? 'Já tenho conta' : 'Criar conta com email'}
-        </a>
-      </section>
-    </main>
+            <form action={signInWithGoogle}>
+              <input type="hidden" name="next" value={next} />
+              <button className="btn btn-white btn-block"><GoogleIcon />Entrar com Google</button>
+            </form>
+
+            <p className="divider label muted">ou com e-mail</p>
+
+            <form action={cadastro ? signUp : signIn} className="stack">
+              <input type="hidden" name="next" value={next} />
+              {cadastro && (
+                <label className="field">
+                  <span>Nome e apelido de quadra</span>
+                  <input className="input" name="name" placeholder='Ex: Rafael "Canhoto"' required />
+                </label>
+              )}
+              <label className="field">
+                <span>E-mail</span>
+                <input className="input" name="email" type="email" placeholder="voce@email.com" required />
+              </label>
+              <label className="field">
+                <span>{cadastro ? 'Criar senha' : 'Senha'}</span>
+                <input className="input" name="password" type="password" placeholder={cadastro ? 'Mínimo 6 caracteres' : '••••••••'} minLength={6} required />
+              </label>
+              <button className="btn btn-accent btn-block" style={{ marginTop: 'var(--gs)' }}>
+                {cadastro ? 'Criar conta' : 'Entrar no f-sport'}
+              </button>
+            </form>
+          </div>
+
+          <p className="small muted" style={{ paddingTop: 'var(--gl)', borderTop: '1px solid var(--outline-variant)' }}>
+            Recebeu um link de convite? Entre com Google para cair direto no time.
+          </p>
+        </section>
+
+        <section style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface-container)' }}>
+          <div className="plate">
+            <span className="cap tl label muted">Fig. 01 // Campinho</span>
+            <span className="cap tr label muted">Modo: 5v5 quadra</span>
+            <span className="cap bl label muted">Notas: 1–10</span>
+            <span className="cap br label accent">Toda semana</span>
+            <Pitch players={[]} />
+          </div>
+          <div className="index">
+            <div>
+              <span className="label accent">01 / Autoavaliação</span>
+              <p className="small">Dê suas próprias notas nos fundamentos e monte sua ficha técnica.</p>
+            </div>
+            <div>
+              <span className="label accent">02 / Média por time</span>
+              <p className="small">Cada grupo avalia você separadamente. Veja sua média real em cada pelada.</p>
+            </div>
+            <div>
+              <span className="label accent">03 / Campinho &amp; elenco</span>
+              <p className="small">Escalação no campinho e tabela de elenco no estilo dos jogos de futebol 16-bit.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
