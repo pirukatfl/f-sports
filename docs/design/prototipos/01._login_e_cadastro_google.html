@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>f-sport — Login e Cadastro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#007A52',
+        'on-accent': '#FFFFFF',
+        'pitch': '#0F6B3E',
+        'on-pitch': '#FFFFFF',
+        'pitch-line': '#A7F3D0',
+        'team-home': '#DC2626',
+        'on-team-home': '#FFFFFF',
+        'team-away': '#1D4ED8',
+        'on-team-away': '#FFFFFF',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#0F172A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E2E8F0',
+        'light-on-primary-container': '#0F172A',
+        'light-secondary': '#007A52',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D1FAE5',
+        'light-on-secondary-container': '#065F46',
+        'light-tertiary': '#D9480F',
+        'light-on-tertiary': '#0D0D0D',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#F6F8FB',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F6F8FB',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EDF2F7',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-surface-container-highest': '#B8C4D4',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Geist Mono"', 'sans-serif'],
+        'label': ['"Geist Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.8px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col max-w-[1280px] mx-auto border-x border-light-outline-variant bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Metadata Bar -->
+    <header class="grid grid-cols-2 lg:grid-cols-5 border-b border-light-on-surface bg-light-surface">
+      <div class="px-gutter-md py-gutter-sm border-r border-light-outline-variant flex items-center gap-gutter-sm">
+        <span class="inline-block w-2 h-2 bg-accent rounded-full" aria-hidden="true"></span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider text-light-on-surface">f-sport</span>
+      </div>
+      <div class="hidden lg:flex px-gutter-md py-gutter-sm border-r border-light-outline-variant items-center">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">FUTSAL SEMANAL</span>
+      </div>
+      <div class="hidden lg:flex px-gutter-md py-gutter-sm border-r border-light-outline-variant items-center">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">TIMES &amp; ESCALAÇÃO</span>
+      </div>
+      <div class="hidden lg:flex px-gutter-md py-gutter-sm border-r border-light-outline-variant items-center">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">AUTO vs MÉDIA</span>
+      </div>
+      <div class="px-gutter-md py-gutter-sm flex items-center justify-end">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">ACESSO // V1.0</span>
+      </div>
+    </header>
+
+    <!-- 5:7 Split Spec-Index Hero + Auth Panel -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Left Column: Auth Form -->
+      <section class="lg:col-span-5 p-gutter-md lg:p-gutter-xl flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-light-on-surface bg-light-surface">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">01 // ENTRAR NA QUADRA</span>
+            <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+              Sua turma de futsal, organizada toda semana.
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose">
+              Monte seu perfil de habilidades, crie quantos times quiser e compare sua autoavaliação com a média que o grupo dá pós-jogo.
+            </p>
+          </div>
+
+          <!-- Auth Tabs: Entrar / Cadastrar -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+            <div role="tablist" aria-label="Tipo de acesso" class="grid grid-cols-2 border border-light-on-surface rounded-md overflow-hidden">
+              <button type="button" role="tab" id="tab-entrar" aria-selected="true" aria-controls="panel-entrar" onclick="switchAuthTab(&#39;entrar&#39;)" class="py-gutter-sm px-gutter-md bg-light-primary text-light-on-primary font-label text-label-lg uppercase transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Entrar</span>
+              </button>
+              <button type="button" role="tab" id="tab-cadastrar" aria-selected="false" aria-controls="panel-cadastrar" onclick="switchAuthTab(&#39;cadastrar&#39;)" class="py-gutter-sm px-gutter-md bg-light-surface text-light-on-surface hover:bg-light-surface-container font-label text-label-lg uppercase transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Criar conta</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Google Login Primary CTA -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full flex items-center justify-center gap-gutter-sm px-gutter-md py-3 bg-light-surface-container-lowest text-light-on-surface border border-light-on-surface rounded-md hover:bg-light-surface-container transition-colors duration-state-change">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#141414" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z"></path>
+              <path fill="#4F4D47" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.8 8 22 12 22z"></path>
+              <path fill="#76736C" d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8V7.6H2.9C2.3 8.9 2 10.4 2 12s.3 3.1.9 4.4l3.4-2.6z"></path>
+              <path fill="#A62620" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8 2 4.6 4.2 2.9 7.6l3.4 2.6C7.1 7.8 9.4 6 12 6z"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">Entrar com Google</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-md">
+            <div class="flex-1 h-px bg-light-outline-variant"></div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">ou com e-mail</span>
+            <div class="flex-1 h-px bg-light-outline-variant"></div>
+          </div>
+
+          <!-- Panel: Entrar -->
+          <form id="panel-entrar" role="tabpanel" aria-labelledby="tab-entrar" class="flex flex-col gap-gutter-md">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">E-mail</span>
+              <input type="email" placeholder="rafael.canhoto@email.com" class="w-full px-0 py-gutter-sm bg-transparent border-0 border-b border-light-on-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:ring-0 focus:border-accent rounded-md">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">Senha</span>
+              <input type="password" placeholder="••••••••" class="w-full px-0 py-gutter-sm bg-transparent border-0 border-b border-light-on-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:ring-0 focus:border-accent rounded-md">
+            </label>
+
+            <button data-component-id="button-accent" data-component-type="button" data-component-variant="primary" type="button" class="w-full mt-gutter-sm px-gutter-md py-3 bg-accent text-on-accent border border-accent rounded-md hover:bg-light-primary hover:border-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">Entrar no f-sport</span>
+            </button>
+          </form>
+
+          <!-- Panel: Cadastrar (hidden by default) -->
+          <form id="panel-cadastrar" role="tabpanel" aria-labelledby="tab-cadastrar" class="hidden flex-col gap-gutter-md">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">Nome e apelido de quadra</span>
+              <input type="text" placeholder="Ex: Rafael &#34;Canhoto&#34;" class="w-full px-0 py-gutter-sm bg-transparent border-0 border-b border-light-on-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:ring-0 focus:border-accent rounded-md">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">E-mail</span>
+              <input type="email" placeholder="voce@email.com" class="w-full px-0 py-gutter-sm bg-transparent border-0 border-b border-light-on-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:ring-0 focus:border-accent rounded-md">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant">Criar senha</span>
+              <input type="password" placeholder="Mínimo 8 caracteres" class="w-full px-0 py-gutter-sm bg-transparent border-0 border-b border-light-on-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:ring-0 focus:border-accent rounded-md">
+            </label>
+
+            <button data-component-id="button-accent" data-component-type="button" data-component-variant="primary" type="button" class="w-full mt-gutter-sm px-gutter-md py-3 bg-accent text-on-accent border border-accent rounded-md hover:bg-light-primary hover:border-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">Criar conta e avaliar meu jogo</span>
+            </button>
+          </form>
+        </div>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant pt-gutter-lg border-t border-light-outline-variant mt-gutter-lg">
+          Recebeu um link de convite? Entre com Google para cair direto no time.
+        </p>
+      </section>
+
+      <!-- Right Column: Studio Render Plate + Spec Index -->
+      <section class="lg:col-span-7 flex flex-col bg-light-surface-container">
+        <div class="relative flex-1 min-h-[340px] lg:min-h-[520px] flex items-center justify-center p-gutter-lg border-b border-light-outline-variant overflow-hidden">
+          <!-- Corner-pinned sweep captions -->
+          <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md font-label text-label-sm uppercase text-light-on-surface-variant">FIG. 01 // BOLA OFICIAL 62CM</span>
+          <span data-design-text-token="label-sm" class="absolute top-gutter-md right-gutter-md font-label text-label-sm uppercase text-light-on-surface-variant">MODO: 5v5 QUADRA</span>
+          <span data-design-text-token="label-sm" class="absolute bottom-gutter-md left-gutter-md font-label text-label-sm uppercase text-light-on-surface-variant">ESCALA: 01–99 ISS</span>
+          <span data-design-text-token="label-sm" class="absolute bottom-gutter-md right-gutter-md font-label text-label-sm uppercase text-accent">QUINTA · 20H30</span>
+
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjka_YrTxVeNNdkoILwDnHpWznIj0gp-BSsg17so_aANHMBzTIMXRCwyFfZaqZ2XiXh7KvO7b3Ru6gql2pVPOSs-4_eWgHX3fJr2csVQ_ICrnpfL0BlgRTnqY9WnVn4FkzvRRbp8LOlkXIuSEoZaktBTs-Bwr9zAe9Xc6W-C_LOt2OwuODLKqfbrEYWEdsI29w_YpttU0ueIl5ro1BAwYn9y32ZS8J7gCZUt8L1hKuSTsc7fapHp3C_RI" alt="Bola de futsal em estúdio minimalista" class="w-full max-w-md object-contain">
+        </div>
+
+        <!-- Spec Index Rows -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-light-outline-variant bg-light-surface">
+          <div class="p-gutter-md flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">01 / AUTOAVALIAÇÃO</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+              Dê suas próprias notas em 6 fundamentos e monte sua ficha técnica.
+            </p>
+          </div>
+          <div class="p-gutter-md flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">02 / MÉDIA POR TIME</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+              Cada grupo avalia você separadamente. Veja sua média real em cada pelada.
+            </p>
+          </div>
+          <div class="p-gutter-md flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">03 / CAMPINHO &amp; ISS</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+              Formação de dois times no campinho e tabela de elenco estilo Super Nintendo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    function switchAuthTab(tab) {
+      const btnEntrar = document.getElementById('tab-entrar');
+      const btnCadastrar = document.getElementById('tab-cadastrar');
+      const panelEntrar = document.getElementById('panel-entrar');
+      const panelCadastrar = document.getElementById('panel-cadastrar');
+
+      if (tab === 'entrar') {
+        btnEntrar.setAttribute('aria-selected', 'true');
+        btnCadastrar.setAttribute('aria-selected', 'false');
+        btnEntrar.className = 'py-gutter-sm px-gutter-md bg-light-primary text-light-on-primary font-label text-label-lg uppercase transition-colors duration-state-change';
+        btnCadastrar.className = 'py-gutter-sm px-gutter-md bg-light-surface text-light-on-surface hover:bg-light-surface-container font-label text-label-lg uppercase transition-colors duration-state-change';
+        panelEntrar.classList.remove('hidden');
+        panelEntrar.classList.add('flex');
+        panelCadastrar.classList.add('hidden');
+        panelCadastrar.classList.remove('flex');
+      } else {
+        btnCadastrar.setAttribute('aria-selected', 'true');
+        btnEntrar.setAttribute('aria-selected', 'false');
+        btnCadastrar.className = 'py-gutter-sm px-gutter-md bg-light-primary text-light-on-primary font-label text-label-lg uppercase transition-colors duration-state-change';
+        btnEntrar.className = 'py-gutter-sm px-gutter-md bg-light-surface text-light-on-surface hover:bg-light-surface-container font-label text-label-lg uppercase transition-colors duration-state-change';
+        panelCadastrar.classList.remove('hidden');
+        panelCadastrar.classList.add('flex');
+        panelEntrar.classList.add('hidden');
+        panelEntrar.classList.remove('flex');
+      }
+    }
+  </script>
+
+
+</body></html>

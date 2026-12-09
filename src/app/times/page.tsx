@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TopBar } from '@/components/TopBar';
 import { createClient } from '@/lib/supabase/server';
 import { createTeam } from './actions';
 
@@ -10,27 +11,49 @@ export default async function TeamsPage({ searchParams }: Props) {
   const { data: teams } = await supabase.from('teams').select('id, name').order('created_at');
 
   return (
-    <main className="screen stack">
-      <header className="row" style={{ justifyContent: 'space-between' }}>
-        <h1 className="title">MEUS TIMES</h1>
-        <form action="/auth/signout" method="post"><button className="btn">Sair</button></form>
-      </header>
-      {erro && <p className="alert">{erro}</p>}
+    <div className="frame">
+      <TopBar current="times" />
+      <main className="workspace w-8-4">
+        <div className="main">
+          <div className="section strong tinted roomy">
+            <div className="stack-xs">
+              <span className="label accent">Seus times ({String(teams?.length ?? 0).padStart(2, '0')})</span>
+              <h1 className="headline">Meus times</h1>
+            </div>
+          </div>
+          <section className="section roomy">
+            {erro && <p className="alert" role="alert">{erro}</p>}
+            {teams?.length ? (
+              <ul className="list">
+                {teams.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/times/${t.id}`}>
+                      <span>{t.name}</span>
+                      <span className="label muted">Abrir campinho</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">Nenhum time ainda. Crie o primeiro ao lado ou entre por um link de convite.</p>
+            )}
+          </section>
+        </div>
 
-      <section className="panel">
-        <ul className="roster">
-          {teams?.length ? teams.map((t) => (
-            <li key={t.id} style={{ gridTemplateColumns: '1fr' }}>
-              <Link href={`/times/${t.id}`}>▶ {t.name}</Link>
-            </li>
-          )) : <p className="muted">Nenhum time ainda.</p>}
-        </ul>
-      </section>
-
-      <form action={createTeam} className="panel row">
-        <input className="input" name="name" placeholder="Nome do time" minLength={2} maxLength={40} required style={{ flex: 1 }} />
-        <button className="btn btn-primary">Criar</button>
-      </form>
-    </main>
+        <aside className="rail">
+          <form action={createTeam} className="card strong" style={{ gap: 'var(--gm)' }}>
+            <div className="stack-xs">
+              <span className="label accent">Criar novo time</span>
+              <h2 className="headline-md">Nova pelada semanal</h2>
+            </div>
+            <label className="field">
+              <span>Nome do time</span>
+              <input className="input" name="name" placeholder="Ex: Sábado na Laje FC" minLength={2} maxLength={40} required />
+            </label>
+            <button className="btn btn-dark btn-block">Criar time</button>
+          </form>
+        </aside>
+      </main>
+    </div>
   );
 }

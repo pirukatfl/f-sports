@@ -18,27 +18,37 @@ export default async function InvitePage({ params }: Props) {
   const { data: teamName } = user
     ? await supabase.rpc('invite_team_name', { invite: token })
     : { data: null };
+  const invalid = user && !teamName;
 
   return (
-    <main className="screen center">
-      <section className="panel stack center-text" style={{ width: 'min(100%, 360px)' }}>
-        <h1 className="title">CONVITE</h1>
-        {!user ? (
-          <>
-            <p>Entre para aceitar o convite.</p>
-            <Link className="btn" href={`/login?next=/convite/${token}`}>Entrar</Link>
-          </>
-        ) : teamName ? (
-          <>
-            <p>Você foi chamado para <b>{teamName}</b>.</p>
+    <div className="frame narrow">
+      <header className="topbar">
+        <span className="brand label-lg">f-sport</span>
+        <span className="label muted">Convite de time</span>
+      </header>
+      <main className="section grow" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>
+        <div className="stack" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
+          <span className="label accent">{invalid ? 'Convite' : 'Você foi convidado'}</span>
+          <h1 className="display">{teamName ?? (invalid ? 'Convite inválido' : 'Entre para ver o time')}</h1>
+          <p className="muted">
+            {invalid
+              ? 'Este link expirou ou não existe mais. Peça um novo link para quem te convidou.'
+              : 'Entre no grupo para aparecer na escalação do campinho, dar notas para a galera e receber sua média neste time.'}
+          </p>
+        </div>
+
+        <div className="stack" style={{ gap: 'var(--gs)', paddingBottom: 'var(--gm)' }}>
+          {!user ? (
+            <Link className="btn btn-accent btn-block" href={`/login?next=/convite/${token}`}>Entrar para aceitar</Link>
+          ) : teamName ? (
             <form action={accept.bind(null, token)}>
-              <button className="btn btn-primary btn-block">Entrar no time</button>
+              <button className="btn btn-accent btn-block">Aceitar e entrar no time</button>
             </form>
-          </>
-        ) : (
-          <p className="alert">Convite inválido ou expirado.</p>
-        )}
-      </section>
-    </main>
+          ) : (
+            <Link className="btn btn-block" href="/times">Ir para meus times</Link>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

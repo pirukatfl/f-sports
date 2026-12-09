@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Times de futsal com elenco, escalação e avaliação de habilidades.',
     start_url: '/times',
     display: 'standalone',
-    background_color: '#0b1a3a',
-    theme_color: '#0b1a3a',
+    background_color: '#f6f8fb',
+    theme_color: '#f6f8fb',
     lang: 'pt-BR',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

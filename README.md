@@ -1,6 +1,6 @@
 # F-sports
 
-PWA para montar times de futsal, convidar a galera por link e avaliar habilidades, com visual 16-bit.
+PWA para montar times de futsal, convidar a galera por link e avaliar habilidades, com visual de ficha técnica inspirado em jogos de futebol 16-bit (design system em `docs/DESIGN.md`).
 
 ## Rodando localmente
 1. `npm install`
