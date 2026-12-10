@@ -63,7 +63,7 @@ Resume signal: type "aplicado" and paste the pre-flight and block 2-8 results (a
 
 ### Recorded results (to be filled after human apply)
 
-Pending.
+- 2026-12-10: user applied `20261211000000_escalacao.sql` in the Supabase SQL Editor ("Success" after a first attempt that ran the verify file before the migration). Check `select prosecdef from pg_proc where proname = 'set_lineup_slot'` returned `false` (function exists, security invoker). Blocks 3–8 of 02-verify.sql not reported; covered by the in-app human checks.
 
 ## Deviations from Plan
 
