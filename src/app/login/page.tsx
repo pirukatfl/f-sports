@@ -58,7 +58,7 @@ export default async function LoginPage({ searchParams }: Props) {
               {cadastro && (
                 <label className="field">
                   <span>Nome e apelido de quadra</span>
-                  <input className="input" name="name" placeholder='Ex: Rafael "Canhoto"' required />
+                  <input className="input" name="name" minLength={2} maxLength={40} placeholder='Ex: Rafael "Canhoto"' required />
                 </label>
               )}
               <label className="field">
