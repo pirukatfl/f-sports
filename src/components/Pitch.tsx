@@ -1,4 +1,4 @@
-import { SLOT_POSITION, spotLabel } from '@/lib/lineup';
+import { SLOT_POSITION, firstName, spotLabel } from '@/lib/lineup';
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
@@ -43,7 +43,7 @@ export function Pitch({
             ) : (
               <span className="dot">{selected ? SLOT_POSITION[slot] : '--'}</span>
             )}
-            <span className="name">{p ? p.name.split(' ')[0] : 'vago'}</span>
+            <span className="name">{p ? firstName(p.name) : 'vago'}</span>
           </>
         );
         if (!editable || (!p && !selected)) {
