@@ -99,7 +99,13 @@ export function LineupBoard({
   // Salvamento único do painel: desabilita os controles (isPending) e traduz o resultado em mensagem.
   function save(call: () => Promise<LineupResult>, okText: string) {
     startTransition(async () => {
-      const res = await call();
+      let res: LineupResult;
+      try {
+        res = await call();
+      } catch {
+        // Falha de rede ou 5xx: a action rejeita em vez de devolver { ok: false }.
+        res = { ok: false, error: lineupError(undefined) };
+      }
       if (res.ok) {
         setMessage({ kind: 'ok', text: okText });
       } else if (res.gone) {
