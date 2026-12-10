@@ -1,0 +1,85 @@
+# Roadmap: F-sports
+
+## Overview
+
+A base já tem login, times, convite por link e a página do time com campinho e elenco. Este roadmap completa o produto do briefing em quatro fatias verticais: primeiro o perfil com foto (para o elenco ganhar rosto), depois a escalação feita pelo dono, em seguida as duas notas de habilidade, e por fim o polimento de PWA e a publicação em produção.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Perfil com foto** - Editar nome, enviar foto e exibi-la nas listas; barra inferior mobile
+- [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
+- [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
+- [ ] **Phase 4: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
+
+## Phase Details
+
+### Phase 1: Perfil com foto
+**Goal**: O usuário tem nome e foto próprios, e a foto aparece ao lado do nome em todo lugar que lista jogadores
+**Mode:** mvp
+**Depends on**: Nothing (first phase)
+**Requirements**: PERF-01, PERF-02, PERF-03, PERF-04
+**Success Criteria** (what must be TRUE):
+  1. Usuário abre "Meu perfil", troca o nome e vê o novo nome no elenco do time
+  2. Usuário envia uma foto pelo celular e ela aparece no elenco, no campinho e na lista de times
+  3. Usuário sem foto aparece com avatar de iniciais, sem imagem quebrada
+  4. No mobile, a barra inferior leva a Campinho, Times, Avaliar e Perfil
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 2: Escalação
+**Goal**: O dono monta a escalação do time (posição, número, titulares) e todos os membros veem o resultado no campinho
+**Mode:** mvp
+**Depends on**: Phase 1
+**Requirements**: ESC-01, ESC-02, ESC-03, ESC-04, ESC-05, ESC-06
+**Success Criteria** (what must be TRUE):
+  1. Dono escolhe um jogador, define posição e número, e o elenco mostra os novos valores
+  2. Dono coloca 5 jogadores como titulares (slots 1–5) e o campinho mostra cada um no seu lugar; os outros ficam no banco
+  3. A escalação funciona por toque e por teclado, no fluxo "selecionar jogador → escolher destino"
+  4. Um membro que não é dono vê a escalação mas não encontra controles de edição, e o banco rejeita alterações dele
+  5. Dono remove um jogador e um jogador sai do time; o elenco atualiza
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 3: Habilidades
+**Goal**: Cada jogador tem duas notas por habilidade: a própria e a média dos colegas em cada time
+**Mode:** mvp
+**Depends on**: Phase 1
+**Requirements**: HAB-01, HAB-02, HAB-03, HAB-04, HAB-05
+**Success Criteria** (what must be TRUE):
+  1. Usuário define a autoavaliação das 7 habilidades e a vê no perfil
+  2. Usuário abre "Avaliar", escolhe um colega de um time, envia notas e consegue alterá-las depois
+  3. Ninguém consegue avaliar a si mesmo nem alguém de fora dos seus times (bloqueado pela RLS)
+  4. A ficha do jogador no time mostra, por habilidade, autoavaliação e média do time com o número de votos
+  5. A nota geral no elenco reflete a média dos colegas naquele time, com uma casa decimal
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 4: PWA e produção
+**Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade
+**Mode:** mvp
+**Depends on**: Phase 3
+**Requirements**: PWA-01, PWA-02, PWA-03
+**Success Criteria** (what must be TRUE):
+  1. No Android e no iOS, o app pode ser adicionado à tela inicial com nome e ícone próprios
+  2. Sem internet, o app abre uma tela offline em português
+  3. A URL de produção na Vercel faz login com Google e email, e um link de convite gerado lá funciona em outro aparelho
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Perfil com foto | 0/TBD | Not started | - |
+| 2. Escalação | 0/TBD | Not started | - |
+| 3. Habilidades | 0/TBD | Not started | - |
+| 4. PWA e produção | 0/TBD | Not started | - |

@@ -1,0 +1,104 @@
+# Requirements: F-sports
+
+**Defined:** 2026-12-10
+**Core Value:** Montar o time e ver o elenco escalado no campinho, com foto, número, posição e nota de cada jogador, num link que qualquer pessoa da pelada consegue abrir e entrar.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases. Login, times e convite por link já estão prontos na base (ver PROJECT.md › Validated).
+
+### Perfil
+
+- [ ] **PERF-01**: Usuário edita o próprio nome de exibição
+- [ ] **PERF-02**: Usuário envia uma foto de perfil (salva em `avatars/<user_id>/`) e pode trocá-la
+- [ ] **PERF-03**: A foto do usuário aparece ao lado do nome no elenco, no campinho e nas listas de times; sem foto, aparece um avatar padrão com as iniciais
+- [ ] **PERF-04**: Usuário navega entre Campinho, Times, Avaliar e Perfil pela barra inferior no mobile
+
+### Escalação
+
+- [ ] **ESC-01**: Dono define a posição de cada jogador (GOL, FIX, ALA ou PIV)
+- [ ] **ESC-02**: Dono define o número da camisa de cada jogador
+- [ ] **ESC-03**: Dono coloca um jogador como titular num slot de 1 a 5 ou o manda para o banco
+- [ ] **ESC-04**: Dono escala por uma interação estilo menu de jogo (selecionar jogador e depois o destino), funcionando no toque e no teclado
+- [ ] **ESC-05**: Membro que não é dono vê o elenco e o campinho, sem controles de edição
+- [ ] **ESC-06**: Dono remove um jogador do time, e um jogador pode sair do time
+
+### Habilidades
+
+- [ ] **HAB-01**: Usuário dá a si mesmo uma nota de 1 a 10 em cada habilidade (autoavaliação global)
+- [ ] **HAB-02**: Usuário dá nota de 1 a 10 por habilidade para cada colega de um time em que joga, e pode alterar a nota depois
+- [ ] **HAB-03**: Usuário não consegue avaliar a si mesmo nem jogadores de times dos quais não participa
+- [ ] **HAB-04**: Na ficha do jogador dentro de um time aparecem, por habilidade, a autoavaliação e a média do time (com o número de votos)
+- [ ] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, com uma casa decimal
+
+### PWA e produção
+
+- [ ] **PWA-01**: Usuário instala o app na tela inicial (Android e iOS) com nome e ícones próprios
+- [ ] **PWA-02**: Sem conexão, o app mostra uma tela offline em vez de erro do navegador
+- [ ] **PWA-03**: App publicado na Vercel com Supabase de produção (URLs de redirect e login Google configurados)
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Conta
+
+- **CONTA-01**: Usuário redefine a senha por link no email
+- **CONTA-02**: Usuário confirma o email no cadastro
+
+### Times
+
+- **TIME-01**: Dono edita nome e escudo do time
+- **TIME-02**: Dono passa a posse do time para outro membro
+- **TIME-03**: Dono revoga um link de convite antes de expirar
+
+### Habilidades
+
+- **HAB-06**: Ocultar a média do time até ter um número mínimo de votos
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Outros esportes | Foco inicial é futsal (5 titulares, GOL/FIX/ALA/PIV) |
+| Torneios e campeonatos | Fora do núcleo "montar time e avaliar" |
+| Agendamento de quadras | Outro produto |
+| Chat | A conversa já acontece no grupo da pelada |
+| Busca de usuários para convidar | Convite é por link; protótipo 04 deixa isso de fora |
+| Arte copiada de jogos existentes | Só inspiração; arte própria |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| PERF-01 | Phase 1 | Pending |
+| PERF-02 | Phase 1 | Pending |
+| PERF-03 | Phase 1 | Pending |
+| PERF-04 | Phase 1 | Pending |
+| ESC-01 | Phase 2 | Pending |
+| ESC-02 | Phase 2 | Pending |
+| ESC-03 | Phase 2 | Pending |
+| ESC-04 | Phase 2 | Pending |
+| ESC-05 | Phase 2 | Pending |
+| ESC-06 | Phase 2 | Pending |
+| HAB-01 | Phase 3 | Pending |
+| HAB-02 | Phase 3 | Pending |
+| HAB-03 | Phase 3 | Pending |
+| HAB-04 | Phase 3 | Pending |
+| HAB-05 | Phase 3 | Pending |
+| PWA-01 | Phase 4 | Pending |
+| PWA-02 | Phase 4 | Pending |
+| PWA-03 | Phase 4 | Pending |
+
+**Coverage:**
+- v1 requirements: 18 total
+- Mapped to phases: 18
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-12-10*
+*Last updated: 2026-12-10 after roadmap creation*
