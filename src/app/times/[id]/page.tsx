@@ -91,6 +91,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <section className="section strong tinted">
                 {pitchHead}
                 <Pitch players={players} />
+                {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
               </section>
 
               <section className="section">
