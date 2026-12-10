@@ -78,7 +78,6 @@ button, input { font: inherit; color: inherit; }
   .topbar { grid-template-columns: repeat(5, 1fr); }
   .topbar .wide { display: flex; }
   .mobile-only { display: none; }
-  .bottomnav { display: none; }
 }
 .brand::before {
   content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none;
@@ -258,3 +257,4 @@ button, input { font: inherit; color: inherit; }
 @media (max-width: 1023px) {
   .frame:has(.bottomnav) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
+@media (min-width: 1024px) { .bottomnav { display: none; } }

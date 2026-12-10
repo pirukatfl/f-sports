@@ -32,7 +32,7 @@ export default async function PerfilPage({ searchParams }: Props) {
   const name = profile?.name ?? '';
   const via = user.app_metadata.provider === 'google' ? 'Google' : 'e-mail';
   const times = !count ? 'Ainda sem times' : count === 1 ? 'Participa de 1 time' : `Participa de ${count} times`;
-  const erroMsg = erro ? ERROS[erro] : undefined;
+  const erroMsg = erro && Object.hasOwn(ERROS, erro) ? ERROS[erro] : undefined;
   const okMsg = ok ? OKS[ok] : undefined;
 
   return (
