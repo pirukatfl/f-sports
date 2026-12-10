@@ -44,6 +44,7 @@ export function LineupBoard({
   const [isPending, startTransition] = useTransition();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
+  const rosterHeadRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<Element | null>(null);
   const focusSlot = useRef<number | null>(null);
 
@@ -144,6 +145,9 @@ export function LineupBoard({
     setSelected(null);
     setMessage(null);
     openerRef.current = null;
+    setNotice({ kind: 'ok', text: `${name} saiu do elenco.` });
+    // O painel e seus botões desmontam: sem isto o foco cairia no body.
+    rosterHeadRef.current?.focus();
     return null;
   }
 
@@ -172,9 +176,9 @@ export function LineupBoard({
       </section>
 
       <section className="section">
-        {rosterHead}
+        <div ref={rosterHeadRef} tabIndex={-1}>{rosterHead}</div>
         <div role="status" aria-live="polite">
-          {notice && <p className="alert">{notice.text}</p>}
+          {notice && <p className={notice.kind === 'ok' ? 'alert ok' : 'alert'}>{notice.text}</p>}
         </div>
         <RosterPanel players={players} meId={meId} selectedId={selected} onSelect={toggle} disabled={isPending} />
       </section>
