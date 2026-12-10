@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { createClient } from '@/lib/supabase/server';
 import { createTeam } from './actions';
@@ -54,6 +55,7 @@ export default async function TeamsPage({ searchParams }: Props) {
           </form>
         </aside>
       </main>
+      <BottomNav current="times" />
     </div>
   );
 }
