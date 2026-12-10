@@ -140,6 +140,7 @@ button, input { font: inherit; color: inherit; }
 }
 .input::placeholder { color: var(--outline); }
 .input:focus { outline: none; border-color: var(--accent); }
+.input.short { width: 80px; }
 .input.boxed { padding: var(--gs) var(--gm); background: var(--surface-container); border: 1px solid var(--on-surface); border-radius: var(--r-md); font-size: 12px; }
 .divider { display: flex; align-items: center; gap: var(--gm); }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--outline-variant); }

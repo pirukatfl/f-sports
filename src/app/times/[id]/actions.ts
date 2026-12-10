@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { isUuid, lineupError, parseSlot, type LineupResult } from '@/lib/lineup';
+import { isUuid, lineupError, numberTaken, parseNumber, parsePosition, parseSlot, type LineupResult } from '@/lib/lineup';
 
 /** Manda o jogador para um slot (1..5) ou para o banco (null). Troca com o ocupante numa única chamada ao banco. */
 export async function moveToSlot(teamId: string, userId: string, slot: number | null): Promise<LineupResult> {
@@ -25,6 +25,69 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
     }
     return { ok: false, error: lineupError(error.code) };
   }
+
+  revalidatePath(`/times/${teamId}`);
+  return { ok: true };
+}
+
+/** Define a posição do jogador. A RLS filtra quem não é dono para 0 linhas, então "sem erro" não é sucesso: confere com .select(). */
+export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: lineupError('42501') };
+
+  const pos = parsePosition(position);
+  if (!isUuid(teamId) || !isUuid(userId) || pos === null) return { ok: false, error: lineupError(undefined) };
+
+  const { data, error } = await supabase
+    .from('team_members')
+    .update({ position: pos })
+    .eq('team_id', teamId)
+    .eq('user_id', userId)
+    .select('user_id');
+  if (error) return { ok: false, error: lineupError(error.code) };
+  if (!data || data.length === 0) return { ok: false, error: lineupError('42501') };
+
+  revalidatePath(`/times/${teamId}`);
+  return { ok: true };
+}
+
+/** Define (1..99) ou tira (vazio) o número. Sem checagem prévia: só a unique (team_id, number) é livre de corrida. */
+export async function setNumber(teamId: string, userId: string, raw: string): Promise<LineupResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: lineupError('42501') };
+
+  if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, error: lineupError(undefined) };
+  const n = parseNumber(raw);
+  if (n === undefined) return { ok: false, error: lineupError('23514') };
+
+  const { data, error } = await supabase
+    .from('team_members')
+    .update({ number: n })
+    .eq('team_id', teamId)
+    .eq('user_id', userId)
+    .select('user_id');
+  if (error) {
+    if (error.code === '23505' && n !== null) {
+      // Número repetido (team_members_team_number_key): só agora consulta quem o tem, para dizer o nome.
+      const { data: other } = await supabase
+        .from('team_members')
+        .select('profiles(name)')
+        .eq('team_id', teamId)
+        .eq('number', n)
+        .neq('user_id', userId)
+        .maybeSingle();
+      const prof = (Array.isArray(other?.profiles) ? other.profiles[0] : other?.profiles) as { name: string } | null | undefined;
+      return { ok: false, error: numberTaken(prof?.name ?? 'outro jogador') };
+    }
+    return { ok: false, error: lineupError(error.code) };
+  }
+  if (!data || data.length === 0) return { ok: false, error: lineupError('42501') };
 
   revalidatePath(`/times/${teamId}`);
   return { ok: true };

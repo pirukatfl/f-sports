@@ -13,6 +13,10 @@ import {
   spotLabel,
   destLabel,
   ownerHint,
+  POSITIONS,
+  parsePosition,
+  parseNumber,
+  numberTaken,
 } from '../src/lib/lineup.ts';
 
 const base = { avatar_url: null, overall: null };
@@ -97,4 +101,25 @@ test('ownerHint', () => {
   assert.equal(ownerHint([A], undefined), 'Só você no elenco por enquanto. Chame a pelada com o link de convite.');
   assert.equal(ownerHint([{ ...A, slot: null }, C], undefined), 'Nenhum titular ainda. Escolha um jogador e mande para um slot.');
   assert.equal(ownerHint(players, undefined), 'Escolha um jogador no campinho ou no elenco para escalar.');
+});
+
+test('POSITIONS e parsePosition', () => {
+  assert.deepEqual([...POSITIONS], ['GOL', 'FIX', 'ALA', 'PIV']);
+  for (const p of ['GOL', 'FIX', 'ALA', 'PIV']) assert.equal(parsePosition(p), p);
+  for (const v of ['gol', '', 'ZAG', '__proto__', 'toString', null, undefined, 1]) assert.equal(parsePosition(v), null);
+});
+
+test('parseNumber', () => {
+  assert.equal(parseNumber(''), null);
+  assert.equal(parseNumber('   '), null);
+  assert.equal(parseNumber('7'), 7);
+  assert.equal(parseNumber('07'), 7);
+  assert.equal(parseNumber(' 10 '), 10);
+  assert.equal(parseNumber('1'), 1);
+  assert.equal(parseNumber('99'), 99);
+  for (const v of ['0', '00', '100', '1.5', 'e', '-3', '1e1', '7a', '٣', null, undefined, 7]) assert.equal(parseNumber(v), undefined);
+});
+
+test('numberTaken', () => {
+  assert.equal(numberTaken('Bruno Lima'), 'Número já usado por Bruno Lima. Escolha outro.');
 });
