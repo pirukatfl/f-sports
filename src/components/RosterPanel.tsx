@@ -1,26 +1,57 @@
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
-function Row({ p, me }: { p: Player; me: boolean }) {
+type Pick = { selectedId?: string | null; onSelect?: (userId: string) => void; disabled?: boolean };
+
+function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean } & Pick) {
+  const selected = p.user_id === selectedId;
+  const cls = [me ? 'me' : '', selected ? 'sel' : ''].filter(Boolean).join(' ') || undefined;
+  const content = (
+    <>
+      <Avatar src={p.avatar_url} name={p.name} />
+      {p.name}
+      {me && <span className="muted"> (você)</span>}
+      {p.role === 'owner' && <span className="tag tag-outline">Dono</span>}
+    </>
+  );
   return (
-    <tr className={me ? 'me' : undefined}>
+    <tr className={cls}>
       <td className="num muted">{p.number != null ? String(p.number).padStart(2, '0') : '--'}</td>
       <td className="label">{p.position ?? '---'}</td>
       <td>
-        <span className="row" style={{ flexWrap: 'nowrap' }}>
-          <Avatar src={p.avatar_url} name={p.name} />
-          {p.name}{me && <span className="muted"> (você)</span>}
-        </span>
+        {onSelect ? (
+          <button
+            type="button"
+            className="pick"
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={() => onSelect(p.user_id)}
+          >
+            {content}
+          </button>
+        ) : (
+          <span className="row" style={{ flexWrap: 'nowrap' }}>{content}</span>
+        )}
       </td>
       <td className={`r score${me ? ' accent' : ''}`}>{p.overall?.toFixed(1) ?? '-'}</td>
     </tr>
   );
 }
 
-/** Tabela de elenco: titulares (slot 1..5) e reservas, estilo lista de jogo de futebol 16-bit. */
-export function RosterPanel({ players, meId }: { players: Player[]; meId?: string }) {
+/** Tabela de elenco: titulares (slot 1..5) e reservas, estilo lista de jogo de futebol 16-bit.
+ *  Sem onSelect é só leitura (Server Component, sem hooks); com onSelect cada atleta vira um botão. */
+export function RosterPanel({
+  players,
+  meId,
+  selectedId,
+  onSelect,
+  disabled,
+}: { players: Player[]; meId?: string } & Pick) {
   const starters = players.filter((p) => p.slot).sort((a, b) => a.slot! - b.slot!);
   const bench = players.filter((p) => !p.slot);
+  const row = (p: Player) => (
+    <Row key={p.user_id} p={p} me={p.user_id === meId} selectedId={selectedId} onSelect={onSelect} disabled={disabled} />
+  );
   return (
     <div className="table-wrap">
       <table className="table">
@@ -33,11 +64,11 @@ export function RosterPanel({ players, meId }: { players: Player[]; meId?: strin
           </tr>
         </thead>
         <tbody>
-          {starters.map((p) => <Row key={p.user_id} p={p} me={p.user_id === meId} />)}
+          {starters.map(row)}
           {bench.length > 0 && (
             <tr className="sep"><td colSpan={4} className="label">Reservas</td></tr>
           )}
-          {bench.map((p) => <Row key={p.user_id} p={p} me={p.user_id === meId} />)}
+          {bench.map(row)}
         </tbody>
       </table>
     </div>
