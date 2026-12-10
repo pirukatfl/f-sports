@@ -4,10 +4,13 @@ import { TopBar } from '@/components/TopBar';
 import { createClient } from '@/lib/supabase/server';
 import { createTeam } from './actions';
 
-type Props = { searchParams: Promise<{ erro?: string }> };
+type Props = { searchParams: Promise<{ erro?: string; ok?: string | string[]; time?: string | string[] }> };
 
 export default async function TeamsPage({ searchParams }: Props) {
-  const { erro } = await searchParams;
+  const { erro, ok, time } = await searchParams;
+  // Só o código exato 'saiu' mostra algo; o nome vem da URL, então é cortado e só vira texto (React escapa).
+  const label = typeof time === 'string' && time.trim() ? Array.from(time.trim()).slice(0, 40).join('') : 'time';
+  const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
   const supabase = await createClient();
   const { data: teams } = await supabase.from('teams').select('id, name').order('created_at');
 
@@ -23,6 +26,7 @@ export default async function TeamsPage({ searchParams }: Props) {
             </div>
           </div>
           <section className="section roomy">
+            {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
             {erro && <p className="alert" role="alert">{erro}</p>}
             {teams?.length ? (
               <ul className="list">
