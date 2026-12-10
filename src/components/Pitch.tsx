@@ -63,7 +63,7 @@ export function Pitch({
             className={cls}
             style={style}
             data-slot={slot}
-            aria-pressed={p !== undefined && p.user_id === selectedId}
+            aria-pressed={p && p.user_id === selectedId ? true : undefined}
             aria-label={spotLabel(slot, p, selected)}
             disabled={disabled}
             onClick={() => onPick(slot)}
