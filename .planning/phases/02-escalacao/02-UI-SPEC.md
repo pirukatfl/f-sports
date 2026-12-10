@@ -251,7 +251,7 @@ Inspiração: o cursor de menu dos jogos de futebol 16-bit. Desenho próprio, fe
 ### 10. Sair do time (membro, D-07) — confirmação inline
 
 - No card "Sua ficha neste time" do trilho, abaixo do texto de notas, separado por 8px: `button.btn.btn-sm.danger` "Sair do time". Só para quem não é dono.
-- Confirmação inline no mesmo lugar: `p` (14px) "Sair do {nome do time}? Você sai do elenco e só volta com um novo convite." + `button.btn.btn-sm.danger` **"Sair do time"** (confirma) e `button.btn.btn-sm` **"Ficar no time"** (cancela, recebe o foco). Confirmar mostra "Saindo…".
+- Confirmação inline no mesmo lugar: `p` (14px) "Sair do {nome do time}? Você sai do elenco e, para voltar, precisa entrar de novo por um link de convite." + `button.btn.btn-sm.danger` **"Sair do time"** (confirma) e `button.btn.btn-sm` **"Ficar no time"** (cancela, recebe o foco). Confirmar mostra "Saindo…".
 - Sucesso: redireciona para `/times?ok=…` com "Você saiu do {nome do time}." A página `/times` hoje só lê `?erro=`; ela passa a ler `?ok=` e mostrar `.alert.ok` com `role="status"`. O cookie do último time (`fs_last_team`) é apagado se apontar para o time que o usuário deixou, para o item "Campinho" da barra inferior não levar a uma página inexistente.
 - Erro: `.alert` no card, botões de volta ao normal.
 
@@ -296,7 +296,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Caixa alta só via CS
 | Error: falha ao remover | Não foi possível remover {nome}. Tente de novo. |
 | Error: falha ao sair | Não foi possível sair do time. Tente de novo. |
 | Destructive confirmation | Remover do time: "Remover {nome} do time? {Primeiro nome} sai do elenco e do campinho." com **Remover do time** (confirma) e **Manter no time** (cancela) |
-| Destructive confirmation | Sair do time: "Sair do {nome do time}? Você sai do elenco e só volta com um novo convite." com **Sair do time** (confirma) e **Ficar no time** (cancela) |
+| Destructive confirmation | Sair do time: "Sair do {nome do time}? Você sai do elenco e, para voltar, precisa entrar de novo por um link de convite." com **Sair do time** (confirma) e **Ficar no time** (cancela) |
 | Confirmação: em andamento | Removendo… / Saindo… |
 
 Termo "Fechar" em vez de "Cancelar" (D-02 fala em "Cancelar"): como cada mudança salva na hora (D-06), "Cancelar" sugeriria desfazer o que já foi salvo. O comportamento é o mesmo do D-02: tira a seleção. **(Claude's choice)**

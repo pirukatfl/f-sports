@@ -7,7 +7,7 @@ export function LeaveTeam({ teamId, teamName }: { teamId: string; teamName: stri
   return (
     <ConfirmInline
       trigger="Sair do time"
-      question={`Sair do ${teamName}? Você sai do elenco e só volta com um novo convite.`}
+      question={`Sair do ${teamName}? Você sai do elenco e, para voltar, precisa entrar de novo por um link de convite.`}
       confirmLabel="Sair do time"
       cancelLabel="Ficar no time"
       pendingLabel="Saindo…"
