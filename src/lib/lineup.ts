@@ -14,6 +14,13 @@ export function isUuid(v: unknown): v is string {
   return typeof v === 'string' && UUID.test(v);
 }
 
+export const POSITIONS: readonly Position[] = ['GOL', 'FIX', 'ALA', 'PIV'];
+
+/** Posição válida ou null. Pertinência em array, nunca busca por chave de objeto ('__proto__', 'toString'). */
+export function parsePosition(v: unknown): Position | null {
+  return typeof v === 'string' ? (POSITIONS.find((p) => p === v) ?? null) : null;
+}
+
 /** null = banco; 1..5 = titular; undefined = inválido. */
 export function parseSlot(v: unknown): number | null | undefined {
   if (v === null) return null;

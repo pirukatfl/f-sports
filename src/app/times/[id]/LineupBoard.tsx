@@ -4,9 +4,20 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { RosterPanel } from '@/components/RosterPanel';
-import { SLOTS, SLOT_POSITION, benchLabel, describeMove, destLabel, firstName, nowLine, ownerHint } from '@/lib/lineup';
-import type { Player } from '@/lib/types';
-import { moveToSlot } from './actions';
+import {
+  POSITIONS,
+  SLOTS,
+  SLOT_POSITION,
+  benchLabel,
+  describeMove,
+  destLabel,
+  firstName,
+  nowLine,
+  ownerHint,
+  type LineupResult,
+} from '@/lib/lineup';
+import type { Player, Position } from '@/lib/types';
+import { moveToSlot, setPosition } from './actions';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
 
@@ -81,13 +92,12 @@ export function LineupBoard({
     else select(userId);
   }
 
-  function move(target: number | null) {
-    if (!sel || target === sel.slot) return;
-    const text = describeMove(players, sel.user_id, target);
+  // Salvamento único do painel: desabilita os controles (isPending) e traduz o resultado em mensagem.
+  function save(call: () => Promise<LineupResult>, okText: string) {
     startTransition(async () => {
-      const res = await moveToSlot(teamId, sel.user_id, target);
+      const res = await call();
       if (res.ok) {
-        setMessage({ kind: 'ok', text });
+        setMessage({ kind: 'ok', text: okText });
       } else if (res.gone) {
         setSelected(null);
         setMessage(null);
@@ -96,6 +106,18 @@ export function LineupBoard({
         setMessage({ kind: 'erro', text: res.error });
       }
     });
+  }
+
+  function move(target: number | null) {
+    if (!sel || target === sel.slot) return;
+    const userId = sel.user_id;
+    save(() => moveToSlot(teamId, userId, target), describeMove(players, userId, target));
+  }
+
+  function changePosition(pos: Position) {
+    if (!sel || pos === sel.position) return;
+    const userId = sel.user_id;
+    save(() => setPosition(teamId, userId, pos), `Posição salva: ${pos}.`);
   }
 
   function pick(slot: number) {
@@ -179,6 +201,25 @@ export function LineupBoard({
                   <span>Banco</span>
                   <span className="label">{benchLabel(players, sel.user_id)}</span>
                 </button>
+              </div>
+            </div>
+
+            <div className="stack-xs">
+              <span className="label muted">Posição</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--gs)' }}>
+                {POSITIONS.map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    className="btn"
+                    style={{ minHeight: 44 }}
+                    aria-pressed={sel.position === pos}
+                    disabled={isPending}
+                    onClick={() => changePosition(pos)}
+                  >
+                    {pos}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

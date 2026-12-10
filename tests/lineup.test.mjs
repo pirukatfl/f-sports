@@ -13,6 +13,8 @@ import {
   spotLabel,
   destLabel,
   ownerHint,
+  POSITIONS,
+  parsePosition,
 } from '../src/lib/lineup.ts';
 
 const base = { avatar_url: null, overall: null };
@@ -97,4 +99,10 @@ test('ownerHint', () => {
   assert.equal(ownerHint([A], undefined), 'Só você no elenco por enquanto. Chame a pelada com o link de convite.');
   assert.equal(ownerHint([{ ...A, slot: null }, C], undefined), 'Nenhum titular ainda. Escolha um jogador e mande para um slot.');
   assert.equal(ownerHint(players, undefined), 'Escolha um jogador no campinho ou no elenco para escalar.');
+});
+
+test('POSITIONS e parsePosition', () => {
+  assert.deepEqual([...POSITIONS], ['GOL', 'FIX', 'ALA', 'PIV']);
+  for (const p of ['GOL', 'FIX', 'ALA', 'PIV']) assert.equal(parsePosition(p), p);
+  for (const v of ['gol', '', 'ZAG', '__proto__', 'toString', null, undefined, 1]) assert.equal(parsePosition(v), null);
 });
