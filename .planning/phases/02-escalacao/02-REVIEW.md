@@ -24,6 +24,7 @@ findings:
   total: 11
   necessity: 0
 status: issues_found
+fix_status: WR-01..WR-05 tratados (WR-04 parcial), IN-01 e IN-05 parciais; IN-02, IN-03, IN-04, IN-06 abertos
 ---
 
 # Phase 2: Code Review Report
@@ -61,6 +62,8 @@ Necessity category: the reference was read. No finding qualifies; the redundant 
 ### WR-01: Rejected Server Action in `save()` crashes the page (no try/catch, no error boundary)
 
 **File:** `src/app/times/[id]/LineupBoard.tsx:100-113`
+**Fix status:** Fixed. `save()` agora captura a rejeição e mostra o erro em pt-BR no painel.
+
 **Issue:** `save()` runs `await call()` inside `startTransition(async ...)` with no `try/catch`. If `moveToSlot`, `setPosition` or `setNumber` rejects, the error is rethrown to the nearest error boundary. A rejection happens on a network failure or a 5xx from the action endpoint. For a PWA used on a phone at the court this is the common failure. The repo has no `src/app/error.tsx`, so the user gets Next's default error screen and loses the selection. The generic copy "Verifique a conexão e tente de novo" (`lineup.ts:46`) is only reachable for database errors that come back normally, never for a real connection failure. `ConfirmInline` does catch (`ConfirmInline.tsx:54-58`), so only the panel's save path is exposed.
 **Fix:**
 ```ts
@@ -80,24 +83,32 @@ function save(call: () => Promise<LineupResult>, okText: string) {
 ### WR-02: Keyboard focus is dropped after most panel actions
 
 **File:** `src/app/times/[id]/LineupBoard.tsx:219`, `:251`, `:279`, `:262`
+**Fix status:** Fixed. Os controles do painel deixam de usar `disabled` (usam `aria-disabled` e ignoram toques durante o salvamento); o formulário de número usa `key={sel.user_id}`, sem remontar após salvar.
+
 **Issue:** While saving, every destination, position and number control gets `disabled={isPending}`. A disabled element that has focus loses it. Only the pitch-slot path restores it (`focusSlot`, lines 60-64). After pressing a destination or position button, or pressing Enter in the number field, focus falls back to `<body>` and is not restored. Screen-reader and keyboard users then have to find their way back to the panel after each change. For the number form there is a second cause: after a successful save `key={`${sel.user_id}:${sel.number ?? ''}`}` (line 262) changes and the whole `<form>` remounts, which also discards focus. This is the accessibility of the "select, then destination" interaction the phase is about (D-02).
 **Fix:** Do not disable controls during the save. Use `aria-disabled` and ignore clicks while `isPending`. Alternatively generalise `focusSlot` to remember the last activated element (by `data-` attribute) and refocus it when `isPending` goes false. For the number form, do not use the number in `key`. Key on `sel.user_id` only, and sync the input with `defaultValue` plus a ref reset on success.
 
 ### WR-03: Roster has no `ORDER BY`, so rows jump after every edit
 
 **File:** `src/app/times/[id]/page.tsx:26-29`, `src/components/RosterPanel.tsx:50-51`
+**Fix status:** Fixed. Consulta com `.order('joined_at').order('user_id')`.
+
 **Issue:** `team_members` is read without ordering. Starters are sorted by slot, but the bench (`filter(p => !p.slot)`) keeps whatever order Postgres returns. After an `UPDATE` the new row version normally moves in the heap, so an edited player tends to jump to a different position in the bench on the next revalidation. The owner is repeatedly editing, so the row they just changed (position or number) visibly moves under their cursor while the panel stays open. Not a data bug, but a real usability defect in the main flow.
 **Fix:** Add a stable order: `.order('joined_at').order('user_id')` on the query, or sort the bench in `RosterPanel` (for example by `joined_at`, which then has to be selected as well).
 
 ### WR-04: A removed player can rejoin immediately with the old invite link, and the confirmation copy says otherwise
 
 **File:** `src/app/times/[id]/LeaveTeam.tsx:10`, `supabase/migrations/20261209000000_init.sql:80-89` (`accept_invite`), `src/app/times/[id]/actions.ts:61`
+**Fix status:** Partially fixed (por decisão de produto). O comportamento do convite NÃO mudou; só o texto de "Sair do time" (e o UI-SPEC) deixou de prometer que não dá para voltar. A reentrada com link antigo segue possível e fica como decisão futura.
+
 **Issue:** `team_invites` tokens are team-wide, reusable and valid for 7 days. `accept_invite` re-inserts the caller with `on conflict do nothing`. A player the owner removes (ESC-06) can open the invite link they already hold and be back in the team, with no slot or number, within seconds. The leave dialog also promises "só volta com um novo convite", which is not true while any old token is valid. The ratings are gone (D-08), but the removal itself is not enforceable.
 **Fix:** Decide the product rule and enforce it in the DB. Options: invalidate the team's open invites when `removeMember` runs (`delete from team_invites where team_id = ...`, which needs an owner delete policy), make tokens single-use, or keep a `removed` list that `accept_invite` checks. At minimum, change the copy to match the real behaviour.
 
 ### WR-05: `aria-pressed` on pitch slot buttons in "destination" mode gives wrong semantics
 
 **File:** `src/components/Pitch.tsx:66`
+**Fix status:** Fixed. `aria-pressed` só no slot do jogador selecionado.
+
 **Issue:** Every editable slot button gets `aria-pressed`, which is `false` for empty slots and for other players' slots once a player is selected. In that mode the button is an action ("Mandar Bruno para o slot 3, ALA (vago).", from `spotLabel`), not a toggle. Screen readers announce "toggle button, not pressed" on top of that label, which is misleading. The same applies when nothing is selected and the button means "Selecionar" (also not a toggle). `aria-pressed` is only correct for the currently selected player's own slot.
 **Fix:** `aria-pressed={p && p.user_id === selectedId ? true : undefined}`. Do not emit the attribute on the other slots.
 
@@ -106,6 +117,8 @@ function save(call: () => Promise<LineupResult>, okText: string) {
 ### IN-01: Escape handler duplicates `close()`
 
 **File:** `src/app/times/[id]/LineupBoard.tsx:66-85`
+**Fix status:** Fixed. Esc chama `close()` via ref e o listener só existe com painel aberto. (Limpar `selected` quando o jogador sai não foi feito: `sel` já é derivado.)
+
 **Issue:** The effect body (lines 76-82) copies the logic of `close()` instead of calling it. Any later change to focus restoration has to be made twice. The effect also stays attached when `selected` points to a player who has since left the team (`sel` is undefined but `selected` is still set).
 **Fix:** Reuse `close` through a ref or `useEffectEvent`-style pattern, and clear `selected` when `sel` is missing.
 
@@ -130,6 +143,8 @@ function save(call: () => Promise<LineupResult>, okText: string) {
 ### IN-05: Small accessibility and consistency nits
 
 **File:** `src/app/times/[id]/LineupBoard.tsx:175`, `:187`, `:209`, `:243`; `src/components/Pitch.tsx:46`
+**Fix status:** Partially fixed. `Pitch` usa `firstName()`. Os demais itens (aria-live duplicado, role redundante, estilos inline) ficam abertos.
+
 **Issue:**
 - `ownerHint` is an `aria-live` region and the picker also moves focus to the heading, so a selection is announced twice.
 - `role="region"` on a `<section>` with `aria-label` is redundant.
