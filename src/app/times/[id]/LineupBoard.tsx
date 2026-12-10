@@ -19,7 +19,8 @@ import {
   type LineupResult,
 } from '@/lib/lineup';
 import type { Player, Position } from '@/lib/types';
-import { moveToSlot, setNumber, setPosition } from './actions';
+import { ConfirmInline } from '@/components/ConfirmInline';
+import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
 
@@ -131,6 +132,19 @@ export function LineupBoard({
     if (slot === sel.slot) return;
     focusSlot.current = slot;
     move(slot);
+  }
+
+  // Remoção (D-07): copia id e nome antes do await, pois `sel` muda depois da revalidação.
+  async function removeSelected() {
+    if (!sel) return null;
+    const id = sel.user_id;
+    const name = sel.name;
+    const res = await removeMember(teamId, id);
+    if (!res.ok) return `Não foi possível remover ${name}. Tente de novo.`;
+    setSelected(null);
+    setMessage(null);
+    openerRef.current = null;
+    return null;
   }
 
   // Formulário próprio (sem SubmitButton/action): o valor digitado precisa ficar no campo quando há erro.
@@ -268,6 +282,22 @@ export function LineupBoard({
               <p className="muted">De 1 a 99, sem repetir no time. Deixe vazio para tirar o número.</p>
             </form>
           </div>
+
+          {sel.role !== 'owner' && (
+            <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
+              <ConfirmInline
+                key={sel.user_id}
+                trigger="Remover do time"
+                question={`Remover ${sel.name} do time? ${firstName(sel.name)} sai do elenco e do campinho.`}
+                confirmLabel="Remover do time"
+                cancelLabel="Manter no time"
+                pendingLabel="Removendo…"
+                groupLabel={`Confirmar remoção de ${sel.name}`}
+                disabled={isPending}
+                onConfirm={removeSelected}
+              />
+            </div>
+          )}
         </section>
       )}
     </>

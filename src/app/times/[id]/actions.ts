@@ -54,6 +54,31 @@ export async function setPosition(teamId: string, userId: string, position: stri
   return { ok: true };
 }
 
+/**
+ * O dono remove um jogador do time. O dono nunca remove a si mesmo; a policy "dono remove ou jogador sai" e o filtro de role
+ * só deixam apagar linha de não-dono. As notas do jogador neste time saem junto (cascade). "Sem erro" com 0 linhas não é sucesso.
+ */
+export async function removeMember(teamId: string, userId: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  if (!isUuid(teamId) || !isUuid(userId) || userId === user.id) return { ok: false };
+
+  const { data, error } = await supabase
+    .from('team_members')
+    .delete()
+    .eq('team_id', teamId)
+    .eq('user_id', userId)
+    .neq('role', 'owner')
+    .select('user_id');
+
+  // Revalida em qualquer desfecho: se o jogador já tinha saído, a lista precisa atualizar.
+  revalidatePath(`/times/${teamId}`);
+  return { ok: !error && Boolean(data?.length) };
+}
+
 /** Define (1..99) ou tira (vazio) o número. Sem checagem prévia: só a unique (team_id, number) é livre de corrida. */
 export async function setNumber(teamId: string, userId: string, raw: string): Promise<LineupResult> {
   const supabase = await createClient();
