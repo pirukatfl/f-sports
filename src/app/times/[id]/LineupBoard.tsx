@@ -96,7 +96,8 @@ export function LineupBoard({
     else select(userId);
   }
 
-  // Salvamento único do painel: desabilita os controles (isPending) e traduz o resultado em mensagem.
+  // Salvamento único do painel: ignora toques enquanto salva (isPending) e traduz o resultado em mensagem.
+  // Os controles do painel não usam `disabled`: um botão desabilitado perde o foco do teclado.
   function save(call: () => Promise<LineupResult>, okText: string) {
     startTransition(async () => {
       let res: LineupResult;
@@ -119,13 +120,13 @@ export function LineupBoard({
   }
 
   function move(target: number | null) {
-    if (!sel || target === sel.slot) return;
+    if (!sel || isPending || target === sel.slot) return;
     const userId = sel.user_id;
     save(() => moveToSlot(teamId, userId, target), describeMove(players, userId, target));
   }
 
   function changePosition(pos: Position) {
-    if (!sel || pos === sel.position) return;
+    if (!sel || isPending || pos === sel.position) return;
     const userId = sel.user_id;
     save(() => setPosition(teamId, userId, pos), `Posição salva: ${pos}.`);
   }
@@ -222,7 +223,7 @@ export function LineupBoard({
                       className="btn dest"
                       aria-pressed={sel.slot === n}
                       aria-label={destLabel(players, sel, n)}
-                      disabled={isPending}
+                      aria-disabled={isPending || undefined}
                       onClick={() => move(n)}
                     >
                       <span>{n} · {SLOT_POSITION[n]}</span>
@@ -235,7 +236,7 @@ export function LineupBoard({
                   className="btn dest"
                   aria-pressed={sel.slot === null}
                   aria-label={destLabel(players, sel, null)}
-                  disabled={isPending}
+                  aria-disabled={isPending || undefined}
                   onClick={() => move(null)}
                 >
                   <span>Banco</span>
@@ -254,7 +255,7 @@ export function LineupBoard({
                     className="btn"
                     style={{ minHeight: 44 }}
                     aria-pressed={sel.position === pos}
-                    disabled={isPending}
+                    aria-disabled={isPending || undefined}
                     onClick={() => changePosition(pos)}
                   >
                     {pos}
@@ -265,7 +266,7 @@ export function LineupBoard({
 
             <form
               noValidate
-              key={`${sel.user_id}:${sel.number ?? ''}`}
+              key={sel.user_id}
               className="stack-xs"
               onSubmit={submitNumber}
             >
@@ -282,9 +283,9 @@ export function LineupBoard({
                     autoComplete="off"
                     defaultValue={sel.number ?? ''}
                     placeholder="--"
-                    disabled={isPending}
+                    readOnly={isPending}
                   />
-                  <button type="submit" className="btn btn-sm btn-accent" disabled={isPending}>
+                  <button type="submit" className="btn btn-sm btn-accent" aria-disabled={isPending || undefined}>
                     {isPending ? 'Salvando…' : 'Salvar número'}
                   </button>
                 </div>
