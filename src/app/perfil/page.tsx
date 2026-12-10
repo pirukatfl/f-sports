@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { createClient, getUser } from '@/lib/supabase/server';
@@ -75,6 +76,7 @@ export default async function PerfilPage({ searchParams }: Props) {
           </div>
         </section>
       </main>
+      <BottomNav current="perfil" />
     </div>
   );
 }

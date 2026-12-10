@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
+import { RememberTeam } from '@/components/RememberTeam';
 import { RosterPanel } from '@/components/RosterPanel';
 import { TopBar } from '@/components/TopBar';
 import { createClient, getUser } from '@/lib/supabase/server';
@@ -122,6 +124,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
           </section>
         </aside>
       </main>
+      <BottomNav current="campinho" teamId={team.id} />
+      <RememberTeam id={team.id} />
     </div>
   );
 }
