@@ -164,8 +164,10 @@ button, input { font: inherit; color: inherit; }
 .spec > div + div { border-top: 1px solid var(--outline-variant); }
 
 /* Avatar */
-.avatar { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--on-surface); object-fit: cover; background: var(--surface-container); font-size: 11px; font-weight: 600; flex: none; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--on-surface); object-fit: cover; background: var(--surface-container); font-size: 11px; font-weight: 500; flex: none; }
 .avatar.sm { width: 24px; height: 24px; }
+.avatar.lg { width: 64px; height: 64px; font: 500 28px/32px var(--font-display), sans-serif; }
+@media (min-width: 1024px) { .avatar.lg { width: 80px; height: 80px; } }
 
 /* Tabela de elenco (lista estilo jogo de futebol 16-bit) */
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); }
