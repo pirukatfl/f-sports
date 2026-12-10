@@ -21,6 +21,21 @@ export function parsePosition(v: unknown): Position | null {
   return typeof v === 'string' ? (POSITIONS.find((p) => p === v) ?? null) : null;
 }
 
+/** Número da camisa digitado: null = vazio (tira o número); 1..99; undefined = inválido. Só dígitos ASCII. */
+export function parseNumber(v: unknown): number | null | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim();
+  if (t === '') return null;
+  if (!/^[0-9]{1,2}$/.test(t)) return undefined;
+  const n = Number(t);
+  return n >= 1 && n <= 99 ? n : undefined;
+}
+
+/** Erro de número repetido no time (D-05). */
+export function numberTaken(name: string): string {
+  return `Número já usado por ${name}. Escolha outro.`;
+}
+
 /** null = banco; 1..5 = titular; undefined = inválido. */
 export function parseSlot(v: unknown): number | null | undefined {
   if (v === null) return null;

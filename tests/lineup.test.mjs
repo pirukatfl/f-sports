@@ -15,6 +15,8 @@ import {
   ownerHint,
   POSITIONS,
   parsePosition,
+  parseNumber,
+  numberTaken,
 } from '../src/lib/lineup.ts';
 
 const base = { avatar_url: null, overall: null };
@@ -105,4 +107,19 @@ test('POSITIONS e parsePosition', () => {
   assert.deepEqual([...POSITIONS], ['GOL', 'FIX', 'ALA', 'PIV']);
   for (const p of ['GOL', 'FIX', 'ALA', 'PIV']) assert.equal(parsePosition(p), p);
   for (const v of ['gol', '', 'ZAG', '__proto__', 'toString', null, undefined, 1]) assert.equal(parsePosition(v), null);
+});
+
+test('parseNumber', () => {
+  assert.equal(parseNumber(''), null);
+  assert.equal(parseNumber('   '), null);
+  assert.equal(parseNumber('7'), 7);
+  assert.equal(parseNumber('07'), 7);
+  assert.equal(parseNumber(' 10 '), 10);
+  assert.equal(parseNumber('1'), 1);
+  assert.equal(parseNumber('99'), 99);
+  for (const v of ['0', '00', '100', '1.5', 'e', '-3', '1e1', '7a', '٣', null, undefined, 7]) assert.equal(parseNumber(v), undefined);
+});
+
+test('numberTaken', () => {
+  assert.equal(numberTaken('Bruno Lima'), 'Número já usado por Bruno Lima. Escolha outro.');
 });

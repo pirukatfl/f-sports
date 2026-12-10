@@ -12,12 +12,14 @@ import {
   describeMove,
   destLabel,
   firstName,
+  lineupError,
   nowLine,
   ownerHint,
+  parseNumber,
   type LineupResult,
 } from '@/lib/lineup';
 import type { Player, Position } from '@/lib/types';
-import { moveToSlot, setPosition } from './actions';
+import { moveToSlot, setNumber, setPosition } from './actions';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
 
@@ -131,6 +133,20 @@ export function LineupBoard({
     move(slot);
   }
 
+  // Formulário próprio (sem SubmitButton/action): o valor digitado precisa ficar no campo quando há erro.
+  function submitNumber(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!sel || isPending) return;
+    const value = String(new FormData(e.currentTarget).get('number') ?? '');
+    const n = parseNumber(value);
+    if (n === undefined) {
+      setMessage({ kind: 'erro', text: lineupError('23514') });
+      return;
+    }
+    const userId = sel.user_id;
+    save(() => setNumber(teamId, userId, value), n === null ? 'Número removido.' : `Número salvo: ${n}.`);
+  }
+
   return (
     <>
       <section className="section strong tinted">
@@ -222,6 +238,35 @@ export function LineupBoard({
                 ))}
               </div>
             </div>
+
+            <form
+              noValidate
+              key={`${sel.user_id}:${sel.number ?? ''}`}
+              className="stack-xs"
+              onSubmit={submitNumber}
+            >
+              <label className="field">
+                <span className="label muted">Número da camisa</span>
+                <div className="row">
+                  <input
+                    className="input short"
+                    name="number"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={2}
+                    autoComplete="off"
+                    defaultValue={sel.number ?? ''}
+                    placeholder="--"
+                    disabled={isPending}
+                  />
+                  <button type="submit" className="btn btn-sm btn-accent" disabled={isPending}>
+                    {isPending ? 'Salvando…' : 'Salvar número'}
+                  </button>
+                </div>
+              </label>
+              <p className="muted">De 1 a 99, sem repetir no time. Deixe vazio para tirar o número.</p>
+            </form>
           </div>
         </section>
       )}
