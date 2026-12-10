@@ -102,7 +102,7 @@ export async function setNumber(teamId: string, userId: string, raw: string): Pr
       // Número repetido (team_members_team_number_key): só agora consulta quem o tem, para dizer o nome.
       const { data: other } = await supabase
         .from('team_members')
-        .select('profiles(name)')
+        .select('profiles!team_members_user_id_fkey(name)')
         .eq('team_id', teamId)
         .eq('number', n)
         .neq('user_id', userId)

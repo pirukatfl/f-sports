@@ -25,7 +25,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, profiles(name, avatar_url)')
+      .select('user_id, role, position, number, slot, profiles!team_members_user_id_fkey(name, avatar_url)')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
