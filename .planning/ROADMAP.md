@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Usuário envia uma foto pelo celular e ela aparece no elenco, no campinho e na lista de times
   3. Usuário sem foto aparece com avatar de iniciais, sem imagem quebrada
   4. No mobile, a barra inferior leva a Campinho, Times, Avaliar e Perfil
-**Plans**: 4/5 plans executed
+**Plans**: 5/5 plans executed
 
 Plans:
 **Wave 1**
@@ -41,7 +41,7 @@ Plans:
 - [x] 01-04-PLAN.md — Foto de perfil: enviar, trocar e remover em /perfil — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-05-PLAN.md — Barra inferior mobile (Campinho, Times, Avaliar, Perfil) — wave 3
+- [x] 01-05-PLAN.md — Barra inferior mobile (Campinho, Times, Avaliar, Perfil) — wave 3
 **UI hint**: yes
 
 ### Phase 2: Escalação
@@ -91,7 +91,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Perfil com foto | 4/5 | In Progress | - |
+| 1. Perfil com foto | 5/5 | In Progress | - |
 | 2. Escalação | 0/TBD | Not started | - |
 | 3. Habilidades | 0/TBD | Not started | - |
 | 4. PWA e produção | 0/TBD | Not started | - |
