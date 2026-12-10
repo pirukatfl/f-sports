@@ -29,13 +29,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Usuário envia uma foto pelo celular e ela aparece no elenco, no campinho e na lista de times
   3. Usuário sem foto aparece com avatar de iniciais, sem imagem quebrada
   4. No mobile, a barra inferior leva a Campinho, Times, Avaliar e Perfil
-**Plans**: 5 plans
+**Plans**: 3/5 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md — Nome editável: /perfil salva o nome e o TopBar leva ao perfil (walking skeleton) — wave 1
-- [ ] 01-02-PLAN.md — Regra do nome no banco, cadastro seguro e limites do bucket (migration aplicada por humano) — wave 1
-- [ ] 01-03-PLAN.md — Rostos: Avatar com 2 iniciais e fallback, foto no campinho — wave 1
+- [x] 01-01-PLAN.md — Nome editável: /perfil salva o nome e o TopBar leva ao perfil (walking skeleton) — wave 1
+- [x] 01-02-PLAN.md — Regra do nome no banco, cadastro seguro e limites do bucket (migration aplicada por humano) — wave 1
+- [x] 01-03-PLAN.md — Rostos: Avatar com 2 iniciais e fallback, foto no campinho — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-04-PLAN.md — Foto de perfil: enviar, trocar e remover em /perfil — wave 2
@@ -91,7 +91,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Perfil com foto | 0/5 | Planned | - |
+| 1. Perfil com foto | 3/5 | In Progress | - |
 | 2. Escalação | 0/TBD | Not started | - |
 | 3. Habilidades | 0/TBD | Not started | - |
 | 4. PWA e produção | 0/TBD | Not started | - |
