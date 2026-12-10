@@ -57,3 +57,40 @@ export function describeMove(players: Player[], userId: string, slot: number | n
     ? `Troca feita: ${first} no slot ${slot}, ${firstQ} no banco.`
     : `Troca feita: ${first} no slot ${slot}, ${firstQ} no slot ${old}.`;
 }
+
+/** Linha "Agora" do painel (UI-SPEC §6). */
+export function nowLine(p: Player): string {
+  const where = p.slot ? `slot ${p.slot}` : 'banco';
+  return `Agora: ${where} · ${p.position ?? 'sem posição'} · ${p.number != null ? `nº ${p.number}` : 'sem número'}`;
+}
+
+/** Nome acessível de um slot do campinho. */
+export function spotLabel(slot: number, occupant: Player | undefined, selected: Player | undefined): string {
+  const role = SLOT_POSITION[slot];
+  if (!selected) {
+    if (!occupant) return `Slot ${slot}, ${role}: vago.`;
+    const num = occupant.number != null ? `, número ${occupant.number}` : '';
+    return `Slot ${slot}, ${role}: ${occupant.name}${num}. Selecionar.`;
+  }
+  if (!occupant) return `Mandar ${selected.name} para o slot ${slot}, ${role} (vago).`;
+  if (occupant.user_id === selected.user_id) return `Slot ${slot}, ${role}: ${occupant.name}, selecionado.`;
+  return `Mandar ${selected.name} para o slot ${slot}, ${role}. Troca com ${occupant.name}.`;
+}
+
+/** Nome acessível de um botão de destino do painel (null = banco). */
+export function destLabel(players: Player[], selected: Player, slot: number | null): string {
+  const first = firstName(selected.name);
+  const where = slot === null ? 'Banco' : `Slot ${slot}, ${SLOT_POSITION[slot]}`;
+  if ((selected.slot ?? null) === slot) return `${where}, onde ${first} está.`;
+  if (slot === null) return `Banco, ${benchLabel(players, selected.user_id)}.`;
+  const occupant = players.find((p) => p.slot === slot);
+  return occupant ? `${where}, ocupado por ${firstName(occupant.name)}. Troca de lugar.` : `${where}, vago.`;
+}
+
+/** Dica sob o campinho para o dono (UI-SPEC §7). */
+export function ownerHint(players: Player[], selected: Player | undefined): string {
+  if (selected) return `Escolha o destino de ${firstName(selected.name)}: um slot do campinho ou o banco.`;
+  if (players.length <= 1) return 'Só você no elenco por enquanto. Chame a pelada com o link de convite.';
+  if (!players.some((p) => p.slot)) return 'Nenhum titular ainda. Escolha um jogador e mande para um slot.';
+  return 'Escolha um jogador no campinho ou no elenco para escalar.';
+}
