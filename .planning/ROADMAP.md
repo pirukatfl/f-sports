@@ -55,19 +55,19 @@ Plans:
   3. A escalação funciona por toque e por teclado, no fluxo "selecionar jogador → escolher destino"
   4. Um membro que não é dono vê a escalação mas não encontra controles de edição, e o banco rejeita alterações dele
   5. Dono remove um jogador e um jogador sai do time; o elenco atualiza
-**Plans**: 5 plans
+**Plans**: 5/5 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 02-01-PLAN.md — Regras da escalação no banco: número único, dono só mexe em posição/número/slot, troca atômica, dono não sai, notas em cascata (migration aplicada por humano) — wave 1
-- [ ] 02-02-PLAN.md — Escalar titulares: selecionar jogador → destino no painel e no campinho, toque e teclado; membro sem controles (tracer) — wave 1
+- [x] 02-01-PLAN.md — Regras da escalação no banco: número único, dono só mexe em posição/número/slot, troca atômica, dono não sai, notas em cascata (migration aplicada por humano) — wave 1
+- [x] 02-02-PLAN.md — Escalar titulares: selecionar jogador → destino no painel e no campinho, toque e teclado; membro sem controles (tracer) — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-03-PLAN.md — Posição e número da camisa no painel (único por time, mensagem "Número já usado por…") — wave 2
-- [ ] 02-04-PLAN.md — Sair do time com confirmação inline (membro) e mensagem em /times — wave 2
+- [x] 02-03-PLAN.md — Posição e número da camisa no painel (único por time, mensagem "Número já usado por…") — wave 2
+- [x] 02-04-PLAN.md — Sair do time com confirmação inline (membro) e mensagem em /times — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-05-PLAN.md — Remover jogador do time com confirmação inline (dono) e suíte completa — wave 3
+- [x] 02-05-PLAN.md — Remover jogador do time com confirmação inline (dono) e suíte completa — wave 3
 **UI hint**: yes
 
 ### Phase 3: Habilidades
@@ -104,6 +104,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Perfil com foto | 5/5 | In Progress | - |
-| 2. Escalação | 0/5 | Planned | - |
+| 2. Escalação | 5/5 | In Progress | - |
 | 3. Habilidades | 0/TBD | Not started | - |
 | 4. PWA e produção | 0/TBD | Not started | - |
