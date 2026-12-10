@@ -36,7 +36,7 @@ Fora desta fase: notas de habilidade (fase 3), transferir a posse do time, apaga
 
 ### Remover e sair
 - **D-07:** "Remover do time" (dono, em outro jogador) e "Sair do time" (membro, para si) pedem **confirmação** antes. O dono **não pode sair** do próprio time — a policy atual já impede (`role <> 'owner'`); o botão "Sair" não aparece para o dono. Quem sai é levado para `/times`.
-- **D-08:** Ao remover/sair, as notas daquele jogador no time somem junto se houver cascade; o planejador confirma no schema e não cria nada novo além do necessário.
+- **D-08:** Ao remover/sair, as notas daquele jogador no time somem junto. Hoje não há cascade (`peer_ratings` aponta para `teams` e `profiles`), então a migration da fase adiciona FKs compostas `(team_id, rated_id)` e `(team_id, rater_id)` para `team_members on delete cascade` (decisão do orquestrador, recomendada pela pesquisa; também impede que ex-membro edite notas antigas). Na troca de slot, o jogador deslocado para um slot também recebe a posição do slot se não tiver posição.
 
 ### Segurança (vale para o planejador)
 - **D-09:** A policy "dono escala" (`for update using is_team_owner(team_id)`) não tem `with check` nem restrição de colunas: hoje o dono poderia mudar `role`, `user_id` ou `team_id` de uma linha. A migration da fase deve fechar isso (ex.: `with check` + revogar update de colunas que não sejam `position, number, slot`, ou passar tudo por função `security definer`). O dono não pode rebaixar a si mesmo nem promover outro a dono nesta fase.
