@@ -1,10 +1,52 @@
+'use client';
+
 /* eslint-disable @next/next/no-img-element */
-export function Avatar({ src, name, size }: { src: string | null; name: string; size?: 'sm' }) {
-  const cls = `avatar${size ? ` ${size}` : ''}`;
-  if (src) return <img className={cls} src={src} alt={name} />;
+import { useEffect, useRef, useState } from 'react';
+import { initials } from '@/lib/initials';
+
+type AvatarProps = {
+  src: string | null;
+  name: string;
+  size?: 'sm' | 'lg';
+  /** Padrão true: o nome já aparece ao lado, então o avatar é decorativo. */
+  decorative?: boolean;
+  /** Quando informado (mesmo vazio), substitui a lista de classes padrão. */
+  className?: string;
+};
+
+export function Avatar({ src, name, size, decorative = true, className }: AvatarProps) {
+  // Guarda o src que falhou: um src novo (?v= novo) é tentado de novo.
+  const [failed, setFailed] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const showImg = Boolean(src) && src !== failed;
+
+  // Erro disparado antes da hidratação nunca chega ao onError do React.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (src && img && img.complete && img.naturalWidth === 0) setFailed(src);
+  }, [src]);
+
+  const cls = className ?? `avatar${size ? ` ${size}` : ''}`;
+
+  if (showImg && src) {
+    return (
+      <img
+        ref={imgRef}
+        className={cls}
+        src={src}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(src)}
+        alt={decorative ? '' : 'Sua foto de perfil'}
+        aria-hidden={decorative ? true : undefined}
+      />
+    );
+  }
   return (
-    <span className={`${cls} center`} aria-label={name}>
-      {name.slice(0, 1).toUpperCase()}
+    <span
+      className={cls ? `${cls} center` : 'center'}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Sem foto: iniciais de ${name}` })}
+    >
+      {initials(name)}
     </span>
   );
 }

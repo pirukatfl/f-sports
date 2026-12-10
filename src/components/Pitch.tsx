@@ -1,4 +1,5 @@
 import type { Player } from '@/lib/types';
+import { Avatar } from './Avatar';
 
 // Posições (x%, y%) dos 5 slots numa formação 1-2-1 atacando para a direita.
 const SPOTS: Record<number, [number, number]> = {
@@ -18,7 +19,14 @@ export function Pitch({ players }: { players: Player[] }) {
         const p = bySlot.get(Number(slot));
         return (
           <div key={slot} className={`spot${p ? '' : ' empty'}`} style={{ left: `${x}%`, top: `${y}%` }}>
-            <span className="dot">{p?.number != null ? String(p.number).padStart(2, '0') : '--'}</span>
+            {p ? (
+              <span className="dot face">
+                <Avatar src={p.avatar_url} name={p.name} className="" />
+                {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
+              </span>
+            ) : (
+              <span className="dot">--</span>
+            )}
             <span className="name">{p ? p.name.split(' ')[0] : 'vago'}</span>
           </div>
         );
