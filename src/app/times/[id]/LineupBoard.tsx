@@ -1,0 +1,189 @@
+'use client';
+
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { Avatar } from '@/components/Avatar';
+import { Pitch } from '@/components/Pitch';
+import { RosterPanel } from '@/components/RosterPanel';
+import { SLOTS, SLOT_POSITION, benchLabel, describeMove, destLabel, firstName, nowLine, ownerHint } from '@/lib/lineup';
+import type { Player } from '@/lib/types';
+import { moveToSlot } from './actions';
+
+type Message = { kind: 'ok' | 'erro'; text: string };
+
+/** Editor da escalação, só para o dono: escolhe um jogador (elenco ou campinho) e depois o destino. */
+export function LineupBoard({
+  teamId,
+  players,
+  meId,
+  pitchHead,
+  rosterHead,
+}: {
+  teamId: string;
+  players: Player[];
+  meId: string;
+  pitchHead: React.ReactNode;
+  rosterHead: React.ReactNode;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const pitchRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<Element | null>(null);
+  const focusSlot = useRef<number | null>(null);
+
+  // Derivado a cada render: as props revalidadas trazem os valores novos; quem saiu do time fecha o painel.
+  const sel = players.find((p) => p.user_id === selected);
+
+  // Ao abrir a seleção, o foco vai para o nome no painel.
+  useEffect(() => {
+    if (selected) titleRef.current?.focus();
+  }, [selected]);
+
+  // Botões desabilitados perdem o foco durante o salvamento: depois de uma troca pelo campinho, volta para o slot tocado.
+  useEffect(() => {
+    if (isPending || focusSlot.current === null) return;
+    pitchRef.current?.querySelector<HTMLElement>(`[data-slot="${focusSlot.current}"]`)?.focus();
+    focusSlot.current = null;
+  }, [isPending]);
+
+  function close() {
+    setSelected(null);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  }
+
+  // Esc fecha a seleção a partir do campinho, do elenco ou do painel (D-02).
+  useEffect(() => {
+    if (selected === null) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      setSelected(null);
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected]);
+
+  function select(userId: string) {
+    openerRef.current = document.activeElement;
+    setSelected(userId);
+    setMessage(null);
+    setNotice(null);
+  }
+
+  function toggle(userId: string) {
+    if (userId === selected) close();
+    else select(userId);
+  }
+
+  function move(target: number | null) {
+    if (!sel || target === sel.slot) return;
+    const text = describeMove(players, sel.user_id, target);
+    startTransition(async () => {
+      const res = await moveToSlot(teamId, sel.user_id, target);
+      if (res.ok) {
+        setMessage({ kind: 'ok', text });
+      } else if (res.gone) {
+        setSelected(null);
+        setMessage(null);
+        setNotice({ kind: 'erro', text: res.error });
+      } else {
+        setMessage({ kind: 'erro', text: res.error });
+      }
+    });
+  }
+
+  function pick(slot: number) {
+    if (!sel) {
+      const occupant = players.find((p) => p.slot === slot);
+      if (occupant) select(occupant.user_id);
+      return;
+    }
+    if (slot === sel.slot) return;
+    focusSlot.current = slot;
+    move(slot);
+  }
+
+  return (
+    <>
+      <section className="section strong tinted">
+        {pitchHead}
+        <div ref={pitchRef}>
+          <Pitch players={players} selectedId={selected} onPick={pick} disabled={isPending} />
+        </div>
+        <p className="muted" aria-live="polite">{ownerHint(players, sel)}</p>
+      </section>
+
+      <section className="section">
+        {rosterHead}
+        <div role="status" aria-live="polite">
+          {notice && <p className="alert">{notice.text}</p>}
+        </div>
+        <RosterPanel players={players} meId={meId} selectedId={selected} onSelect={toggle} disabled={isPending} />
+      </section>
+
+      {sel && (
+        <section className="picker" role="region" aria-label={`Escalar ${sel.name}`}>
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <div className="row">
+              <Avatar src={sel.avatar_url} name={sel.name} decorative />
+              <div className="stack-xs">
+                <span className="label accent">Escalando</span>
+                <h2 ref={titleRef} tabIndex={-1}>{sel.name}</h2>
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={close}>Fechar</button>
+          </div>
+
+          <p className="muted">{nowLine(sel)}</p>
+
+          <p role="status" aria-live="polite">
+            {isPending ? 'Salvando…' : message?.kind === 'ok' ? message.text : ''}
+          </p>
+          {message?.kind === 'erro' && <p className="alert" role="alert">{message.text}</p>}
+
+          <div className="picker-body">
+            <div className="stack-xs">
+              <span className="label muted">Destino</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--gs)' }}>
+                {SLOTS.map((n) => {
+                  const occupant = players.find((p) => p.slot === n);
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      className="btn dest"
+                      aria-pressed={sel.slot === n}
+                      aria-label={destLabel(players, sel, n)}
+                      disabled={isPending}
+                      onClick={() => move(n)}
+                    >
+                      <span>{n} · {SLOT_POSITION[n]}</span>
+                      <span className="label">{occupant ? firstName(occupant.name) : 'vago'}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="btn dest"
+                  aria-pressed={sel.slot === null}
+                  aria-label={destLabel(players, sel, null)}
+                  disabled={isPending}
+                  onClick={() => move(null)}
+                >
+                  <span>Banco</span>
+                  <span className="label">{benchLabel(players, sel.user_id)}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

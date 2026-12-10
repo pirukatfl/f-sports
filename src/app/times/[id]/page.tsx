@@ -9,6 +9,7 @@ import { TopBar } from '@/components/TopBar';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
+import { LineupBoard } from './LineupBoard';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
 
@@ -19,7 +20,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
-    supabase.from('teams').select('id, name').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -46,10 +47,25 @@ export default async function TeamPage({ params, searchParams }: Props) {
       overall: avg(overall.get(m.user_id) ?? []),
     };
   });
+  // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
+  const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
   const myAvg = user ? avg(overall.get(user.id) ?? []) : null;
   const myVotes = Math.max(0, ...(avgs ?? []).filter((a) => a.user_id === user?.id).map((a) => a.votes));
   const teamAvg = avg(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
+
+  const pitchHead = (
+    <div className="row between">
+      <span className="row label"><span className="legend" />Titulares · média {teamAvg?.toFixed(1) ?? '-'}</span>
+      <span className="label muted">Formação 1-2-1</span>
+    </div>
+  );
+  const rosterHead = (
+    <div className="row between">
+      <span className="label accent">02 // Lista de elenco</span>
+      <span className="small muted">Média = nota dos colegas neste time</span>
+    </div>
+  );
 
   return (
     <div className="frame">
@@ -67,21 +83,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          <section className="section strong tinted">
-            <div className="row between">
-              <span className="row label"><span className="legend" />Titulares · média {teamAvg?.toFixed(1) ?? '-'}</span>
-              <span className="label muted">Formação 1-2-1</span>
-            </div>
-            <Pitch players={players} />
-          </section>
+          {isOwner ? (
+            <LineupBoard teamId={team.id} players={players} meId={user.id} pitchHead={pitchHead} rosterHead={rosterHead} />
+          ) : (
+            <>
+              <section className="section strong tinted">
+                {pitchHead}
+                <Pitch players={players} />
+              </section>
 
-          <section className="section">
-            <div className="row between">
-              <span className="label accent">02 // Lista de elenco</span>
-              <span className="small muted">Média = nota dos colegas neste time</span>
-            </div>
-            <RosterPanel players={players} meId={user?.id} />
-          </section>
+              <section className="section">
+                {rosterHead}
+                <RosterPanel players={players} meId={user?.id} />
+              </section>
+            </>
+          )}
         </div>
 
         <aside className="rail">
