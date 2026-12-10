@@ -199,11 +199,18 @@ button, input { font: inherit; color: inherit; }
 .pitch .box.r { right: 0; border-right-width: 0; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spot .dot {
-  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
   font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.spot .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; }
+.spot .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.spot .dot.face { position: relative; }
+.spot .dot.face > :not(.no) { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.spot .no {
+  position: absolute; right: -8px; bottom: -4px; height: 16px; min-width: 20px; padding: 0 4px;
+  display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--on-primary);
+  border: 1px solid #fff; font-size: 11px; line-height: 14px; font-weight: 500;
+}
 .spot.empty .dot { background: transparent; border-style: dashed; color: var(--pitch-line); }
 .spot.empty .name { background: transparent; color: var(--pitch-line); }
 
