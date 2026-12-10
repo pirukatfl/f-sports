@@ -9,6 +9,7 @@ import { TopBar } from '@/components/TopBar';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
+import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
@@ -123,6 +124,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <p className="small muted">
               {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
             </p>
+            {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
 
           <section className="stack" style={{ gap: 'var(--gs)', marginTop: 'auto' }}>
