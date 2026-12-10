@@ -71,18 +71,20 @@ export function LineupBoard({
   }
 
   // Esc fecha a seleção a partir do campinho, do elenco ou do painel (D-02).
+  // Sempre chama a versão mais recente de close(), sem religar o listener a cada render.
+  const closeRef = useRef(close);
   useEffect(() => {
-    if (selected === null) return;
+    closeRef.current = close;
+  });
+  const open = sel !== undefined;
+  useEffect(() => {
+    if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      setSelected(null);
-      const opener = openerRef.current;
-      openerRef.current = null;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (e.key === 'Escape') closeRef.current();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [open]);
 
   function select(userId: string) {
     openerRef.current = document.activeElement;
