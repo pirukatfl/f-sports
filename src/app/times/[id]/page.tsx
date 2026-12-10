@@ -26,7 +26,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase
       .from('team_members')
       .select('user_id, role, position, number, slot, profiles(name, avatar_url)')
-      .eq('team_id', id),
+      .eq('team_id', id)
+      .order('joined_at')
+      .order('user_id'),
     supabase.from('team_skill_averages').select('user_id, avg_score, votes').eq('team_id', id),
   ]);
   if (!team) notFound();
