@@ -35,7 +35,7 @@ export default async function PerfilPage({ searchParams }: Props) {
 
   return (
     <div className="frame">
-      <TopBar />
+      <TopBar current="perfil" />
       <main className="grow">
         <section className="section strong tinted roomy">
           {/* Plano 01-04 envolve este bloco com os controles de foto. */}
