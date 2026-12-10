@@ -7,7 +7,7 @@
 **Phase:** 02-escalacao
 **Areas discussed:** Onde se edita, Slot ocupado, Slot e posição, Número repetido, Salvar
 
-As perguntas foram enviadas ao usuário no thread do projeto com recomendação; as recomendações foram adotadas até resposta em contrário.
+O usuário confirmou todas as recomendações ("vá nas recomendadas").
 
 | Área | Opções | Adotada |
 |------|--------|---------|

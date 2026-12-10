@@ -16,7 +16,7 @@ Fora desta fase: notas de habilidade (fase 3), transferir a posse do time, apaga
 <decisions>
 ## Implementation Decisions
 
-> As decisões D-01 a D-05 foram enviadas ao usuário como recomendações e adotadas para não travar o fluxo. Se o usuário responder diferente, este arquivo é atualizado e os planos são refeitos.
+> As decisões D-01 a D-05 foram confirmadas pelo usuário em 2026-12-10 ("vá nas recomendadas").
 
 ### Onde se edita
 - **D-01:** A edição acontece **direto na página do time** (`/times/[id]`), sem modo separado. O dono toca (ou foca e aperta Enter) num jogador no elenco ou num slot do campinho; isso seleciona o jogador e abre um painel/menu com: posição (GOL/FIX/ALA/PIV), número da camisa e destino ("Slot 1…5" ou "Banco"), mais "Remover do time". Para membro comum, nada disso é renderizado (ESC-05).
