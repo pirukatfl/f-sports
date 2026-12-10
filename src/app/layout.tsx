@@ -18,7 +18,7 @@ export const viewport: Viewport = { themeColor: '#f6f8fb', width: 'device-width'
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${mono.variable}`}>
-      <body>
+      <body suppressHydrationWarning>
         {children}
         <RegisterSW />
       </body>
