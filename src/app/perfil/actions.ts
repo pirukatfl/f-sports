@@ -45,3 +45,23 @@ export async function saveAvatar(): Promise<{ ok: boolean }> {
   revalidatePath('/', 'layout');
   return { ok: true };
 }
+
+// Remove o arquivo e depois zera a coluna. Nunca volta para a foto do Google.
+// Se a coluna falhar, a URL antiga dá 404 e o Avatar cai para as iniciais.
+export async function removeAvatar(): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+
+  // Remover um arquivo que não existe (só tinha foto do Google) não é erro.
+  const { error: storageError } = await supabase.storage.from('avatars').remove([`${user.id}/${AVATAR_FILE}`]);
+  if (storageError) return { ok: false };
+
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', user.id);
+  if (error) return { ok: false };
+
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
