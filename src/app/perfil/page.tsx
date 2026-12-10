@@ -4,6 +4,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { updateName } from './actions';
+import { PhotoControls } from './PhotoControls';
 
 export const metadata: Metadata = { title: 'Meu perfil' };
 
@@ -38,12 +39,13 @@ export default async function PerfilPage({ searchParams }: Props) {
       <TopBar current="perfil" />
       <main className="grow">
         <section className="section strong tinted roomy">
-          {/* Plano 01-04 envolve este bloco com os controles de foto. */}
-          <div className="stack-xs" style={{ maxWidth: 640, width: '100%' }}>
-            <span className="label accent">Meu perfil</span>
-            <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>{name}</h1>
-            <span className="muted">{`Conectado via ${via} · ${times}`}</span>
-          </div>
+          <PhotoControls userId={user.id} name={name} avatarUrl={profile?.avatar_url ?? null}>
+            <div className="stack-xs" style={{ minWidth: 0 }}>
+              <span className="label accent">Meu perfil</span>
+              <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>{name}</h1>
+              <span className="muted">{`Conectado via ${via} · ${times}`}</span>
+            </div>
+          </PhotoControls>
         </section>
 
         <section className="section roomy">

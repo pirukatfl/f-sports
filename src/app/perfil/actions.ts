@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
 
 export async function updateName(form: FormData) {
@@ -23,4 +24,24 @@ export async function updateName(form: FormData) {
 
   revalidatePath('/', 'layout');
   redirect('/perfil?ok=nome');
+}
+
+// A URL é montada aqui: o cliente nunca informa qual URL gravar (D-04).
+export async function saveAvatar(): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+
+  const { publicUrl } = supabase.storage.from('avatars').getPublicUrl(`${user.id}/${AVATAR_FILE}`).data;
+  // ?v= força o CDN e o navegador a buscar a foto nova no mesmo caminho.
+  const { error } = await supabase
+    .from('profiles')
+    .update({ avatar_url: `${publicUrl}?v=${Date.now()}` })
+    .eq('id', user.id);
+  if (error) return { ok: false };
+
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }
