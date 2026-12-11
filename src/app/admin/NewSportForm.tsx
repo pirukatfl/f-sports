@@ -1,0 +1,112 @@
+'use client';
+
+import { useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { FORMATION_COPY, formationIssue } from '@/lib/formation';
+import { adminError } from '@/lib/sports';
+import { createSport, type AdminResult } from './actions';
+
+const GENERIC = adminError(undefined);
+
+/**
+ * Card "Novo esporte" do trilho de /admin. Envio manual (onSubmit + transição), como o editor: um `<form action>`
+ * limparia o nome, a formação e o "Tem goleiro" a cada erro do servidor (WR-05). A formação é conferida aqui antes
+ * de enviar; o servidor confere tudo de novo. Sucesso: vai para o editor do esporte novo.
+ */
+export function NewSportForm() {
+  const router = useRouter();
+  const formationRef = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<AdminResult | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <form
+      className="card strong"
+      style={{ gap: 'var(--gm)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (isPending) return;
+        const fd = new FormData(e.currentTarget);
+        const issue = formationIssue(fd.get('formation'), fd.get('goalkeeper') === 'on');
+        if (issue) {
+          setResult({ ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC });
+          formationRef.current?.focus();
+          return;
+        }
+        setResult(null);
+        startTransition(async () => {
+          let r: Awaited<ReturnType<typeof createSport>>;
+          try {
+            r = await createSport(fd);
+          } catch {
+            r = { ok: false, msg: GENERIC };
+          }
+          if (r.ok && r.key) {
+            // Fica em "Criando…" até o editor abrir; ele mostra "Esporte criado…".
+            router.push(`/admin/esportes/${r.key}?ok=criado`);
+            return;
+          }
+          startTransition(() => setResult(r));
+        });
+      }}
+    >
+      <div className="stack-xs">
+        <span className="label accent">Novo esporte</span>
+        <h2 className="headline-md">Cadastrar esporte</h2>
+      </div>
+      <label className="field">
+        <span>Nome</span>
+        <input
+          className="input"
+          name="label"
+          minLength={2}
+          maxLength={40}
+          required
+          placeholder="Ex: Futebol society"
+          readOnly={isPending}
+        />
+      </label>
+      <div className="stack-xs">
+        <label className="field">
+          <span>Formação</span>
+          <input
+            ref={formationRef}
+            className="input"
+            name="formation"
+            inputMode="text"
+            autoComplete="off"
+            required
+            placeholder="Ex: 2-3-1"
+            readOnly={isPending}
+            aria-describedby="novo-formacao-ajuda"
+          />
+        </label>
+        <p className="muted" id="novo-formacao-ajuda">
+          Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2.
+        </p>
+      </div>
+      <label className="check">
+        <input type="checkbox" name="goalkeeper" defaultChecked />
+        <span>Tem goleiro</span>
+      </label>
+      {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {isPending ? '' : (result?.msg ?? '')}
+      </p>
+      {!isPending && result && !result.ok && (
+        <p className="alert" aria-hidden="true">
+          {result.msg}
+        </p>
+      )}
+      <button
+        type="submit"
+        className="btn btn-accent btn-block"
+        // Só aria-disabled: `disabled` tiraria o foco do botão durante o envio.
+        aria-disabled={isPending}
+        style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
+      >
+        {isPending ? 'Criando…' : 'Criar esporte'}
+      </button>
+    </form>
+  );
+}

@@ -10,6 +10,7 @@ import {
   SKILL_KEY_TRIES,
   activation,
   adminErro,
+  adminOk,
   adminError,
   duplicateMsg,
   entryMsg,
@@ -48,18 +49,22 @@ const sameName = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.to
 // Toda action exportada começa com requireAdmin(): Server Actions são endpoints POST públicos.
 // A barreira real é a RLS de admin no banco; nada de service role nem upsert (grants por coluna).
 
-export async function createSport(form: FormData) {
+/**
+ * Card "Novo esporte" (chamado pelo NewSportForm, sem `<form action>`; WR-05): devolve o erro como texto fixo,
+ * para o formulário manter o que foi digitado, ou a chave do esporte criado para o cliente abrir o editor.
+ */
+export async function createSport(form: FormData): Promise<AdminResult & { key?: string }> {
   const supabase = await requireAdmin();
 
   const label = parseLabel(form.get('label'), 2, 40);
-  if (!label) redirect('/admin?erro=nome');
+  if (!label) return fail(adminErro('nome') ?? GENERIC);
   const goalkeeper = form.get('goalkeeper') === 'on';
   const issue = formationIssue(form.get('formation'), goalkeeper);
-  if (issue) redirect(`/admin?erro=formacao-${issue}`);
+  if (issue) return fail(FORMATION_COPY.get(issue) ?? GENERIC);
   const key = sportKey(label);
-  if (!key) redirect('/admin?erro=letras');
+  if (!key) return fail(adminErro('letras') ?? GENERIC);
   const formation = checkFormation(form.get('formation'), goalkeeper);
-  if (!formation) redirect('/admin?erro=formacao-caracteres');
+  if (!formation) return fail(GENERIC);
 
   // Novo esporte vai para o fim da lista.
   const { data: last, error: lastError } = await supabase
@@ -68,7 +73,7 @@ export async function createSport(form: FormData) {
     .order('sort', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (lastError) redirect('/admin?erro=generico');
+  if (lastError) return fail(adminError(lastError.code));
   const sort = (typeof last?.sort === 'number' ? last.sort : 0) + 1;
 
   // Nasce desativado (default do banco) e com desenho quadra; a formação vai aparada (só linhas de linha).
@@ -77,13 +82,11 @@ export async function createSport(form: FormData) {
     .insert({ key, label, formation: formation.lines.join('-'), has_goalkeeper: goalkeeper, shape: 'quadra', sort })
     .select('key')
     .single();
-  if (error) {
-    // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin.
-    redirect(`/admin?erro=${error.code === '23505' ? 'repetido' : error.code === '42501' ? 'permissao' : 'generico'}`);
-  }
+  // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin (adminError).
+  if (error) return fail(error.code === '23505' ? (adminErro('repetido') ?? GENERIC) : adminError(error.code));
 
   revalidatePath('/admin');
-  redirect(`/admin/esportes/${key}?ok=criado`);
+  return { ok: true, msg: adminOk('criado', label) ?? '', key };
 }
 
 /** Seção 01 do editor (D-05): renomeia e ativa/desativa. Ativar exige o checklist; desativar não pede nada. */

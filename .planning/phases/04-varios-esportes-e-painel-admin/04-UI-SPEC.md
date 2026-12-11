@@ -196,8 +196,10 @@ Layout `.workspace.w-8-4`, o mesmo de `/times`.
 2. `label.field` "Nome" + `input.input` (`name="label"`, `minLength=2`, `maxLength=40`, `required`, placeholder "Ex: Futebol society").
 3. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `required`, placeholder "Ex: 2-3-1") + `p.muted` "Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2."
 4. `label.check`: checkbox `name="goalkeeper"` (marcado por padrão) + "Tem goleiro".
-5. Alertas do formulário.
-6. `SubmitButton` `.btn.btn-accent.btn-block` **"Criar esporte"**, pendente **"Criando…"**.
+5. Alertas do formulário: `p.sr-only` `role="status"` `aria-live="polite"` sempre montado + `.alert` visível (padrão do editor).
+6. Botão `.btn.btn-accent.btn-block` **"Criar esporte"**, pendente **"Criando…"** (`aria-disabled` durante o envio).
+
+Envio manual (componente cliente `NewSportForm`, `onSubmit` + transição, como o editor): um erro (formação inválida, conferida antes de enviar; nome, letras ou esporte repetido, conferidos no servidor) aparece no card **sem limpar o que foi digitado** nem desmarcar "Tem goleiro" **(revisão WR-05)**.
 
 Esporte novo nasce **desativado** e com desenho Quadra. Sucesso: redireciona para o editor com `.alert.ok` "Esporte criado. Cadastre posições e habilidades e depois ative." **(Claude's choice: um esporte sem posições nem habilidades não pode aparecer para quem cria time)**.
 

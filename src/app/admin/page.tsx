@@ -1,16 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BottomNav } from '@/components/BottomNav';
-import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
-import { FORMATION_COPY, formationText, parseFormation } from '@/lib/formation';
-import { adminErro, plural, sportSummary, teamsLabel } from '@/lib/sports';
-import { createSport } from './actions';
+import { formationText, parseFormation } from '@/lib/formation';
+import { plural, sportSummary, teamsLabel } from '@/lib/sports';
+import { NewSportForm } from './NewSportForm';
 
 export const metadata: Metadata = { title: 'Admin · Esportes' };
-
-type Props = { searchParams: Promise<{ erro?: string | string[] }> };
 
 type SportRow = {
   key: string;
@@ -23,18 +20,10 @@ type SportRow = {
 };
 type TeamRow = { sport: string; team_id: string; name: string; members: number; created_at: string };
 
-/** Só códigos fixos viram texto: formacao-{issue} pela copy da formação, o resto pelo mapa do admin. */
-function erroText(code: unknown): string | null {
-  if (typeof code !== 'string') return null;
-  if (code.startsWith('formacao-')) return FORMATION_COPY.get(code.slice('formacao-'.length)) ?? null;
-  return adminErro(code);
-}
-
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export default async function AdminPage({ searchParams }: Props) {
+export default async function AdminPage() {
   const supabase = await requireAdmin();
-  const { erro } = await searchParams;
 
   const [sportsRes, positionsRes, skillsRes, countsRes, teamsRes] = await Promise.all([
     supabase
@@ -63,7 +52,6 @@ export default async function AdminPage({ searchParams }: Props) {
   const groups = sports
     .map((s) => ({ key: s.key, label: s.label, teams: teams.filter((t) => t.sport === s.key) }))
     .filter((g) => g.teams.length > 0);
-  const erroMsg = erroText(erro);
 
   return (
     <div className="frame">
@@ -153,42 +141,7 @@ export default async function AdminPage({ searchParams }: Props) {
         </div>
 
         <aside className="rail">
-          <form action={createSport} className="card strong" style={{ gap: 'var(--gm)' }}>
-            <div className="stack-xs">
-              <span className="label accent">Novo esporte</span>
-              <h2 className="headline-md">Cadastrar esporte</h2>
-            </div>
-            <label className="field">
-              <span>Nome</span>
-              <input className="input" name="label" minLength={2} maxLength={40} required placeholder="Ex: Futebol society" />
-            </label>
-            <div className="stack-xs">
-              <label className="field">
-                <span>Formação</span>
-                <input
-                  className="input"
-                  name="formation"
-                  inputMode="text"
-                  autoComplete="off"
-                  required
-                  placeholder="Ex: 2-3-1"
-                />
-              </label>
-              <p className="muted">Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2.</p>
-            </div>
-            <label className="check">
-              <input type="checkbox" name="goalkeeper" defaultChecked />
-              <span>Tem goleiro</span>
-            </label>
-            {erroMsg && (
-              <p className="alert" role="alert">
-                {erroMsg}
-              </p>
-            )}
-            <SubmitButton className="btn btn-accent btn-block" pendingText="Criando…">
-              Criar esporte
-            </SubmitButton>
-          </form>
+          <NewSportForm />
         </aside>
       </main>
       <BottomNav />
