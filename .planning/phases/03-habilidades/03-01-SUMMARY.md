@@ -2,8 +2,8 @@
 phase: 03-habilidades
 plan: 01
 subsystem: database
-status: partial
-pending: "Task 3 (checkpoint:human-action, gate blocking-human): o usuário aplica a migration no SQL Editor do Supabase e roda 03-verify.sql"
+status: complete
+applied: "2026-12-11: usuário aplicou a migration no SQL Editor e respondeu \"pronto\"; resultados do pré-voo e do 03-verify.sql não foram informados"
 tags: [supabase, rls, migration, security-definer, anonimato, escala-40-99]
 requires:
   - supabase/migrations/20261209000000_init.sql (skills, self_ratings, peer_ratings, team_skill_averages, is_team_member)
@@ -72,7 +72,7 @@ Migration única que cria `sports` e torna `skills`/`teams` cientes do esporte, 
 - Tracer gate: verify re-executado de ponta a ponta, passou; o SQL não pode rodar aqui (sem CLI/psql/Docker), a execução real é a Task 3.
 - Task 2 automated chain: exit 0.
 
-## Task 3 — pendente (ação humana)
+## Task 3 — aplicada pelo usuário em 2026-12-11 ("pronto"; resultados dos blocos de conferência não informados)
 
 Resultados a registrar aqui quando o usuário responder "aplicado": pré-voo (nomes das constraints e contagem de notas por valor), sucesso da migration, blocos 2a-2h, 3a-3c, 4a-4m, e a página do time carregando.
 
