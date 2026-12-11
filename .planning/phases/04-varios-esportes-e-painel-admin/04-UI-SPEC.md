@@ -155,7 +155,7 @@ O acento **não** marca estado "Ativo" do esporte (isso é `.tag-dark`, tinta) n
 
 **Posição de cada vaga (x%, y%):**
 - `k` = número de colunas, `i` = índice da coluna (0 a k−1): `x = 8 + i × 62 / (k − 1)`; com `k = 1`, `x = 39`.
-- `n` = jogadores na coluna, `j` = índice na coluna (0 a n−1): `y = 50 + (j − (n − 1) / 2) × min(28, 78 / (n − 1))`; com `n = 1`, `y = 50`.
+- `n` = jogadores na coluna, `j` = índice na coluna (0 a n−1): `y = 50 + (j − (n − 1) / 2) × min(56, 78 / (n − 1))`; com `n = 1`, `y = 50`.
 - Futsal (`1-2-1` + goleiro, 4 colunas) dá (8, 50), (28.7, 50), (49.3, 22), (49.3, 78), (70, 50): praticamente o desenho atual. O time ocupa da área até a entrada do ataque, como hoje.
 
 **Formato (`shape`, escolhido pelo admin; Claude's choice: um campo `Desenho` no esporte, padrão Quadra):**
