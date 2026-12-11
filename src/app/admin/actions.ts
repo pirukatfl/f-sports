@@ -6,14 +6,23 @@ import { requireAdmin } from '@/lib/admin';
 import { FORMATION_COPY, checkFormation, formationIssue, formationText } from '@/lib/formation';
 import { isSportKey } from '@/lib/ratings';
 import {
+  MAX_ACTIVE,
   activation,
   adminErro,
   adminError,
+  duplicateMsg,
+  entryMsg,
   formationSavedMsg,
+  isEntryKey,
+  lastActiveMsg,
+  limitMsg,
   parseLabel,
   parsePositionKey,
   parseShape,
+  parseShort,
+  skillKey,
   sportKey,
+  type EntryKind,
 } from '@/lib/sports';
 
 /** Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. */
@@ -21,6 +30,14 @@ export type AdminResult = { ok: boolean; msg: string };
 
 const GENERIC = adminError(undefined);
 const fail = (msg: string): AdminResult => ({ ok: false, msg });
+
+// Tipo de item do formulário -> tabela. Map (e não objeto): '__proto__' ou 'toString' não encontram nada.
+const ENTRY_TABLE = new Map<string, { kind: EntryKind; table: 'positions' | 'skills' }>([
+  ['posicao', { kind: 'posicao', table: 'positions' }],
+  ['habilidade', { kind: 'habilidade', table: 'skills' }],
+]);
+const entryOf = (kind: unknown) => (typeof kind === 'string' ? ENTRY_TABLE.get(kind) : undefined);
+const sameName = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR');
 
 // Toda action exportada começa com requireAdmin(): Server Actions são endpoints POST públicos.
 // A barreira real é a RLS de admin no banco; nada de service role nem upsert (grants por coluna).
@@ -164,4 +181,111 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   // O editor e todas as páginas de time do esporte mudam.
   revalidatePath('/', 'layout');
   return { ok: true, msg: formationSavedMsg(formationText(f.lines, goalkeeper), f.starters) };
+}
+
+/**
+ * Seções 03 e 04 (D-03, ESP-03): adiciona uma posição (sigla imutável + nome) ou uma habilidade (nome + sigla
+ * curta opcional; chave `${esporte}_${slug}`). Entra no fim da lista. Limite de MAX_ACTIVE ativas por esporte.
+ */
+export async function addEntry(sport: string, kind: string, form: FormData): Promise<AdminResult> {
+  const supabase = await requireAdmin();
+  if (!isSportKey(sport)) return fail(GENERIC);
+  const entry = entryOf(kind);
+  if (!entry) return fail(GENERIC);
+
+  const label = parseLabel(form.get('label'), 2, 30);
+  if (!label) return fail(adminErro('nome-item') ?? GENERIC);
+
+  let key: string;
+  let short: string | null = null;
+  if (entry.kind === 'posicao') {
+    const sigla = parsePositionKey(form.get('key'));
+    if (!sigla) return fail(adminErro('sigla') ?? GENERIC);
+    key = sigla;
+  } else {
+    const parsed = parseShort(form.get('short'));
+    if (parsed === undefined) return fail(adminErro('sigla') ?? GENERIC);
+    short = parsed;
+    const k = skillKey(sport, label);
+    if (!k) return fail(adminErro('nome-item') ?? GENERIC);
+    key = k;
+  }
+  const name = entry.kind === 'posicao' ? key : label;
+
+  const { data: rows, error: readError } = await supabase.from(entry.table).select('key, label, sort, active').eq('sport', sport);
+  if (readError) return fail(adminError(readError.code));
+  const list: { key: string; label: string; sort: number; active: boolean }[] = rows ?? [];
+  // Habilidade: o banco não tem nome único; a sigla da posição é a chave primária (23505 abaixo).
+  if (entry.kind === 'habilidade' && list.some((r) => sameName(r.label, label))) return fail(duplicateMsg(entry.kind, label));
+  if (entry.kind === 'posicao' && list.some((r) => r.key === key)) return fail(duplicateMsg(entry.kind, key));
+  if (list.filter((r) => r.active).length >= MAX_ACTIVE) return fail(limitMsg(entry.kind));
+  const sort = list.reduce((max, r) => Math.max(max, r.sort), 0) + 1;
+
+  const row: { sport: string; key: string; label: string; sort: number; short?: string | null } =
+    entry.kind === 'posicao' ? { sport, key, label, sort } : { sport, key, label, short, sort };
+  const { error } = await supabase.from(entry.table).insert(row);
+  if (error) return fail(error.code === '23505' ? duplicateMsg(entry.kind, name) : adminError(error.code));
+
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: entryMsg(entry.kind, 'adicionada', name) };
+}
+
+/** Renomeia (e, na habilidade, troca ou tira a sigla curta). A sigla da posição e a chave nunca mudam. */
+export async function saveEntry(sport: string, kind: string, key: string, form: FormData): Promise<AdminResult> {
+  const supabase = await requireAdmin();
+  if (!isSportKey(sport)) return fail(GENERIC);
+  const entry = entryOf(kind);
+  if (!entry || !isEntryKey(entry.kind, key)) return fail(GENERIC);
+
+  const label = parseLabel(form.get('label'), 2, 30);
+  if (!label) return fail(adminErro('nome-item') ?? GENERIC);
+
+  let patch: { label: string; short?: string | null } = { label };
+  if (entry.kind === 'habilidade') {
+    const short = parseShort(form.get('short'));
+    if (short === undefined) return fail(adminErro('sigla') ?? GENERIC);
+    patch = { label, short };
+    const { data: others, error: readError } = await supabase.from('skills').select('key, label').eq('sport', sport).neq('key', key);
+    if (readError) return fail(adminError(readError.code));
+    if ((others ?? []).some((r: { label: string }) => sameName(r.label, label))) return fail(duplicateMsg(entry.kind, label));
+  }
+
+  const { data, error } = await supabase.from(entry.table).update(patch).eq('sport', sport).eq('key', key).select('key');
+  if (error) return fail(adminError(error.code));
+  if (!data?.length) return fail(adminError('42501'));
+
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: entryMsg(entry.kind, 'salva', entry.kind === 'posicao' ? key : label) };
+}
+
+/**
+ * Desativa ou reativa (D-05: nada é apagado). Um esporte ativo mantém pelo menos 1 posição e 1 habilidade ativas;
+ * reativar respeita o limite de MAX_ACTIVE.
+ */
+export async function setEntryActive(sport: string, kind: string, key: string, active: boolean): Promise<AdminResult> {
+  const supabase = await requireAdmin();
+  if (!isSportKey(sport)) return fail(GENERIC);
+  const entry = entryOf(kind);
+  if (!entry || !isEntryKey(entry.kind, key) || typeof active !== 'boolean') return fail(GENERIC);
+
+  const [sportRes, rowRes, countRes] = await Promise.all([
+    supabase.from('sports').select('active').eq('key', sport).maybeSingle(),
+    supabase.from(entry.table).select('label, active').eq('sport', sport).eq('key', key).maybeSingle(),
+    supabase.from(entry.table).select('key', { count: 'exact', head: true }).eq('sport', sport).eq('active', true),
+  ]);
+  const readError = sportRes.error ?? rowRes.error ?? countRes.error;
+  if (readError) return fail(adminError(readError.code));
+  if (!sportRes.data || !rowRes.data) return fail(GENERIC);
+  const activeCount = countRes.count ?? 0;
+
+  if (!active && rowRes.data.active && sportRes.data.active && activeCount <= 1) return fail(lastActiveMsg(entry.kind));
+  if (active && !rowRes.data.active && activeCount >= MAX_ACTIVE) return fail(limitMsg(entry.kind));
+
+  const { data, error } = await supabase.from(entry.table).update({ active }).eq('sport', sport).eq('key', key).select('key');
+  if (error) return fail(adminError(error.code));
+  if (!data?.length) return fail(adminError('42501'));
+
+  revalidatePath('/', 'layout');
+  const name = entry.kind === 'posicao' ? key : (rowRes.data.label as string);
+  return { ok: true, msg: entryMsg(entry.kind, active ? 'reativada' : 'desativada', name) };
 }

@@ -9,6 +9,7 @@ import { sportConfig } from '@/lib/formation';
 import { isSportKey } from '@/lib/ratings';
 import { activation, adminErro, adminOk, plural } from '@/lib/sports';
 import { saveSportStatus } from '../../actions';
+import { EntryList } from './EntryList';
 import { FormationEditor } from './FormationEditor';
 
 export const metadata: Metadata = { title: 'Admin · Esporte' };
@@ -26,7 +27,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
   const [{ key }, { ok, erro }] = await Promise.all([params, searchParams]);
   if (!isSportKey(key)) notFound();
 
-  const [sportRes, countsRes, positionsRes, skillsRes, activeRes, positionRowsRes, slotsRes] = await Promise.all([
+  const [sportRes, countsRes, positionsRes, skillsRes, activeRes, positionRowsRes, slotsRes, skillRowsRes] = await Promise.all([
     supabase
       .from('sports')
       .select('key, label, active, formation, has_goalkeeper, shape, starters, sort')
@@ -40,6 +41,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
     // Todas as posições (ativas e desativadas), na ordem do esporte; desempate pela chave.
     supabase.from('positions').select('key, label, sort, active').eq('sport', key).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', key).order('slot'),
+    supabase.from('skills').select('key, label, short, sort, active').eq('sport', key).order('sort').order('key'),
   ]);
   if (
     sportRes.error ||
@@ -48,7 +50,8 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
     skillsRes.error ||
     activeRes.error ||
     positionRowsRes.error ||
-    slotsRes.error
+    slotsRes.error ||
+    skillRowsRes.error
   ) {
     throw new Error('admin: leitura falhou');
   }
@@ -57,6 +60,8 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
   const positionRows = positionRowsRes.data ?? [];
   const cfg = sportConfig(sport, positionRows, slotsRes.data ?? []);
   if (!cfg) throw new Error('admin: formação do esporte inválida');
+  type Row = { key: string; label: string; short?: string | null; active: boolean };
+  const entries = (rows: Row[]) => rows.map((r) => ({ key: r.key, label: r.label, short: r.short ?? null, active: r.active }));
 
   const counts: { sport: string; teams: number }[] = countsRes.data ?? [];
   const teamCount = Number(counts.find((c) => c.sport === key)?.teams ?? 0);
@@ -169,6 +174,28 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               positions={cfg.positions}
               teams={teamCount}
             />
+          </div>
+        </section>
+
+        <section className="section roomy">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <div className="stack-xs">
+              <h2 className="label accent">03 // Posições</h2>
+              <p className="muted">A sigla aparece no campinho e no elenco e não muda depois de criada.</p>
+            </div>
+            <EntryList sport={key} kind="posicao" items={entries(positionRows)} />
+          </div>
+        </section>
+
+        <section className="section roomy">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <div className="stack-xs">
+              <h2 className="label accent">04 // Habilidades</h2>
+              <p className="muted">
+                Na ordem desta lista, as habilidades aparecem na autoavaliação, na avaliação dos colegas e na ficha.
+              </p>
+            </div>
+            <EntryList sport={key} kind="habilidade" items={entries(skillRowsRes.data ?? [])} />
           </div>
         </section>
       </main>
