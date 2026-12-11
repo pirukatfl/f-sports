@@ -26,10 +26,17 @@ export async function savePeerRatings(
   // D-08: nem chega ao banco (que também recusa pelo check peer_ratings_check).
   if (ratedId === user.id) return { ok: false, error: SELF_RATE };
 
-  // RLS esconde times dos quais o usuário não participa.
-  const { data: team, error: teamError } = await supabase.from('teams').select('sport').eq('id', teamId).maybeSingle();
+  // RLS esconde times dos quais o usuário não participa ("membros veem elenco" libera a leitura do colega).
+  const [{ data: team, error: teamError }, { data: member, error: memberError }] = await Promise.all([
+    supabase.from('teams').select('sport').eq('id', teamId).maybeSingle(),
+    supabase.from('team_members').select('user_id').eq('team_id', teamId).eq('user_id', ratedId).maybeSingle(),
+  ]);
   if (teamError) return { ok: false, error: ratingError(teamError.code, 'peer') };
   if (!team) return { ok: false, error: ratingError('42501', 'peer') };
+  if (memberError) return { ok: false, error: ratingError(memberError.code, 'peer') };
+  // O colega saiu do time: o WITH CHECK do RLS recusaria com 42501 antes da FK (23503),
+  // então a checagem vem antes de gravar, com o texto certo e a lista atualizada.
+  if (!member) return fail('23503');
 
   // Só as habilidades do esporte do time: nunca as chaves que o formulário trouxer.
   const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', team.sport);
@@ -79,8 +86,11 @@ export async function savePeerRatings(
   return { ok: true, cleared: parsed.set.length === 0 };
 }
 
-/** Texto fixo para o código; 23503 = o colega saiu do time no meio do caminho, a lista precisa atualizar. */
+/**
+ * Texto fixo para o código. 23503 = o colega saiu do time; 42501 na gravação = o RLS recusou
+ * (em geral pelo mesmo motivo, numa corrida com a checagem acima). Nos dois a lista precisa atualizar.
+ */
 function fail(code: string | undefined): RatingState {
-  if (code === '23503') revalidatePath('/avaliar');
+  if (code === '23503' || code === '42501') revalidatePath('/avaliar');
   return { ok: false, error: ratingError(code, 'peer') };
 }
