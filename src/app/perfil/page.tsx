@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
+import { fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { updateName } from './actions';
 import { PhotoControls } from './PhotoControls';
+import { SelfRatingForm } from './SelfRatingForm';
 
 export const metadata: Metadata = { title: 'Meu perfil' };
 
@@ -24,10 +27,48 @@ export default async function PerfilPage({ searchParams }: Props) {
   const [{ ok, erro }, supabase, user] = await Promise.all([searchParams, createClient(), getUser()]);
   if (!user) redirect('/login?next=/perfil');
 
-  const [{ data: profile }, { count }] = await Promise.all([
+  const [{ data: profile }, { count }, { data: teamRows }, { data: selfData }, { data: avgData }] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
+    // RLS devolve só os times do usuário.
+    supabase.from('teams').select('id, name, sport').order('created_at'),
+    supabase.from('self_ratings').select('skill, score').eq('user_id', user.id),
+    // Só agregados (média e votos), só dos times do usuário.
+    supabase.from('team_skill_averages').select('team_id, skill, avg_score, votes').eq('user_id', user.id),
   ]);
+
+  const teams: { id: string; name: string; sport: string }[] = teamRows ?? [];
+  const selfRows: { skill: string; score: number }[] = selfData ?? [];
+  const avgRows: { team_id: string; skill: string; avg_score: number | string; votes: number }[] = avgData ?? [];
+
+  // Média por time (D-02, HAB-05): inteira, das médias sem arredondar daquele time.
+  const teamAverages = teams.map((t) => {
+    const rows = avgRows.filter((r) => r.team_id === t.id);
+    const avgs = rows.map((r) => Number(r.avg_score)).filter((n) => Number.isFinite(n));
+    return { ...t, score: overall(avgs), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
+  });
+
+  // Autoavaliação por esporte (D-07): só os esportes dos times do usuário, por nome.
+  const sportKeys = [...new Set(teams.map((t) => t.sport).filter((s): s is string => typeof s === 'string'))];
+  let groups: { key: string; label: string; skills: Skill[] }[] = [];
+  if (sportKeys.length > 0) {
+    const [{ data: sports }, { data: skillRows }] = await Promise.all([
+      supabase.from('sports').select('key, label').in('key', sportKeys),
+      supabase.from('skills').select('key, label, short, sort, sport').in('sport', sportKeys).order('sort'),
+    ]);
+    const sportList: { key: string; label: string }[] = sports ?? [];
+    const skillList: { key: string; label: string; short: string | null; sport: string }[] = skillRows ?? [];
+    groups = sportKeys
+      .map((key) => ({
+        key,
+        label: sportList.find((s) => s.key === key)?.label ?? key,
+        skills: skillList
+          .filter((s) => s.sport === key)
+          .map((s) => ({ key: s.key, label: s.label, short: s.short ?? null })),
+      }))
+      .filter((g) => g.skills.length > 0)
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+  }
 
   const name = profile?.name ?? '';
   const via = user.app_metadata.provider === 'google' ? 'Google' : 'e-mail';
@@ -75,6 +116,58 @@ export default async function PerfilPage({ searchParams }: Props) {
             </form>
           </div>
         </section>
+
+        <section className="section roomy" id="autoavaliacao">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <span className="label accent">02 // Autoavaliação</span>
+            <h2 className="headline-md">Como você pontua seu próprio jogo</h2>
+            <p className="muted">Escala de 40 a 99. Seus colegas veem estas notas na sua ficha.</p>
+            {groups.length > 0 ? (
+              groups.map((g) => (
+                <SelfRatingForm
+                  key={g.key}
+                  sport={g.key}
+                  sportLabel={g.label}
+                  skills={g.skills}
+                  initial={initialValues(g.skills.map((s) => s.key), selfRows)}
+                  submitLabel={groups.length > 1 ? `Salvar autoavaliação de ${g.label}` : 'Salvar autoavaliação'}
+                />
+              ))
+            ) : (
+              <>
+                <p className="muted">Entre num time para se autoavaliar. As habilidades dependem do esporte do time.</p>
+                <Link className="btn" href="/times">
+                  Ir para Meus times
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+
+        {teamAverages.length > 0 && (
+          <section className="section roomy">
+            <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <span className="label accent">03 // Média por time</span>
+              <p className="muted">Cada time calcula a sua média só com as notas dos colegas daquele time.</p>
+              <ul className="list">
+                {teamAverages.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/times/${t.id}`} style={{ minHeight: 44 }}>
+                      <div className="stack-xs" style={{ minWidth: 0 }}>
+                        <span style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{t.name}</span>
+                        <span className="muted">{teamVotes(t.votes)}</span>
+                      </div>
+                      <div className="stack-xs" style={{ alignItems: 'flex-end' }}>
+                        <span className="label muted">Média do time</span>
+                        <span className="headline-md num accent">{fmt(t.score)}</span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
       </main>
       <BottomNav current="perfil" />
     </div>

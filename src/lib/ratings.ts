@@ -1,0 +1,196 @@
+// Regras puras das notas por habilidade (fase 3). Sem imports: este módulo é carregado direto pelo Node nos testes.
+
+/** Escala das notas (D-01) e posição inicial do range sem nota salva (UI-SPEC). */
+export const MIN = 40;
+export const MAX = 99;
+export const START = 70;
+
+/** Habilidade de um esporte, na ordem do banco. `short` só existe se o dado trouxer o código curto. */
+export type Skill = { key: string; label: string; short: string | null };
+/** Valor por habilidade; null = "Não sei" (nenhuma linha gravada, D-03). */
+export type RatingValues = Record<string, number | null>;
+/** Estado das Server Actions de nota (useActionState). */
+export type RatingState = { ok: null } | { ok: true; cleared: boolean } | { ok: false; error: string };
+
+/** Nota enviada pelo formulário: só dois dígitos ASCII de 40 a 99; o resto é undefined. */
+export function parseScore(v: unknown): number | undefined {
+  if (typeof v !== 'string' || !/^[0-9]{2}$/.test(v)) return undefined;
+  const n = Number(v);
+  return n >= MIN && n <= MAX ? n : undefined;
+}
+
+/**
+ * Lê os campos `s.{key}` só das habilidades permitidas (nunca as chaves do próprio formulário).
+ * Campo ausente = "Não sei" (vai para `clear`); qualquer valor inválido rejeita o formulário inteiro (null).
+ */
+export function parseRatings(
+  form: { get(name: string): unknown },
+  keys: readonly string[],
+): { set: { skill: string; score: number }[]; clear: string[] } | null {
+  const set: { skill: string; score: number }[] = [];
+  const clear: string[] = [];
+  for (const key of keys) {
+    const v = form.get('s.' + key);
+    if (v === null || v === undefined) {
+      clear.push(key);
+      continue;
+    }
+    const score = parseScore(v);
+    if (score === undefined) return null;
+    set.push({ skill: key, score });
+  }
+  return { set, clear };
+}
+
+/** Mesma regra do check de sports.key no banco. */
+export function isSportKey(v: unknown): v is string {
+  return typeof v === 'string' && /^[a-z][a-z0-9_]{1,29}$/.test(v);
+}
+
+const PEER_GENERIC = 'Não foi possível enviar a avaliação. Verifique a conexão e tente de novo.';
+const SELF_GENERIC = 'Não foi possível salvar a autoavaliação. Tente de novo.';
+// Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada.
+const PEER_ERRORS = new Map<string, string>([
+  ['42501', 'Você só pode avaliar colegas dos seus times.'],
+  ['23514', 'As notas vão de 40 a 99.'],
+  ['23503', 'Esse jogador não está mais no time. A lista foi atualizada.'],
+]);
+const SELF_ERRORS = new Map<string, string>([['23514', 'As notas vão de 40 a 99.']]);
+
+/** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */
+export function ratingError(code: string | undefined, scope: 'peer' | 'self'): string {
+  const map = scope === 'peer' ? PEER_ERRORS : SELF_ERRORS;
+  const generic = scope === 'peer' ? PEER_GENERIC : SELF_GENERIC;
+  return (code !== undefined && map.get(code)) || generic;
+}
+
+export const NOTHING_RATED = 'Dê nota a pelo menos uma habilidade.';
+export const SELF_RATE = 'Você não pode avaliar a si mesmo.';
+export const SELF_SAVED = 'Autoavaliação salva.';
+
+/** Média sem arredondar; null sem valores. */
+export function mean(ns: number[]): number | null {
+  if (ns.length === 0) return null;
+  return ns.reduce((a, b) => a + b, 0) / ns.length;
+}
+
+/** Nota geral inteira (D-02): média das médias sem arredondar, arredondada uma vez só. */
+export function overall(ns: number[]): number | null {
+  const m = mean(ns);
+  return m === null ? null : Math.round(m);
+}
+
+/** Número inteiro para exibir; `empty` quando não há nota ('-' em tabelas, '--' nos campos de nota). */
+export function fmt(n: number | null, empty = '-'): string {
+  return n === null ? empty : String(Math.round(n));
+}
+
+/** "Sua nota geral" ao vivo: média inteira só das habilidades dadas que têm nota. */
+export function liveScore(values: RatingValues, keys: readonly string[]): number | null {
+  const ns: number[] = [];
+  for (const k of keys) {
+    const v = Object.hasOwn(values, k) ? values[k] : null;
+    if (typeof v === 'number') ns.push(v);
+  }
+  return overall(ns);
+}
+
+/** Valores iniciais do formulário: toda habilidade presente, null sem linha salva. */
+export function initialValues(keys: readonly string[], rows: { skill: string; score: number }[]): RatingValues {
+  const out: RatingValues = {};
+  for (const k of keys) out[k] = rows.find((r) => r.skill === k)?.score ?? null;
+  return out;
+}
+
+/** Linha da ficha: autoavaliação e média dos colegas (sem arredondar) por habilidade. */
+export type SheetRow = { key: string; label: string; short: string | null; self: number | null; avg: number | null; votes: number };
+/** Dados simples e serializáveis da ficha (passam do servidor para o cliente). */
+export type SheetData = { rows: SheetRow[]; team: number | null; self: number | null; votes: number };
+
+/**
+ * Ficha de um jogador num time. `team` e `self` são as notas gerais inteiras (D-02).
+ * `votes` = maior número de votos de uma habilidade: o agregado nunca revela avaliadores distintos.
+ */
+export function buildSheet(
+  skills: Skill[],
+  selfRows: { user_id: string; skill: string; score: number }[],
+  avgRows: { user_id: string; skill: string; avg_score: number | string; votes: number }[],
+  userId: string,
+): SheetData {
+  const rows: SheetRow[] = skills.map((k) => {
+    const s = selfRows.find((r) => r.user_id === userId && r.skill === k.key);
+    const a = avgRows.find((r) => r.user_id === userId && r.skill === k.key);
+    // PostgREST pode mandar numeric como texto.
+    const avg = a ? Number(a.avg_score) : NaN;
+    return {
+      key: k.key,
+      label: k.label,
+      short: k.short,
+      self: s ? s.score : null,
+      avg: Number.isFinite(avg) ? avg : null,
+      votes: a ? a.votes : 0,
+    };
+  });
+  const avgs = rows.flatMap((r) => (r.avg === null ? [] : [r.avg]));
+  const selfs = rows.flatMap((r) => (r.self === null ? [] : [r.self]));
+  return {
+    rows,
+    team: overall(avgs),
+    self: overall(selfs),
+    votes: rows.reduce((m, r) => Math.max(m, r.votes), 0),
+  };
+}
+
+/** Linha de votos da ficha. */
+export function sheetVotes(n: number): string {
+  if (n <= 0) return 'Ainda sem notas dos colegas';
+  return n === 1 ? 'Avaliado por 1 colega' : `Avaliado por ${n} colegas`;
+}
+
+/** Linha de votos da "Média por time" em /perfil. */
+export function teamVotes(n: number): string {
+  if (n <= 0) return 'Ninguém avaliou você ainda';
+  return n === 1 ? '1 colega avaliou você' : `${n} colegas avaliaram você`;
+}
+
+function two(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** "nº 07 · ALA", com textos para número e posição ausentes. */
+export function shirtLine(number: number | null, position: string | null): string {
+  return `${number != null ? `nº ${two(number)}` : 'sem número'} · ${position ?? 'sem posição'}`;
+}
+
+/** Nome acessível de um colega na lista de /avaliar. */
+export function colleagueLabel(name: string, number: number | null, position: string | null, given: number | null): string {
+  const num = number != null ? `número ${two(number)}` : 'sem número';
+  const state = given == null ? 'pendente' : `sua nota ${given}`;
+  return `${name}, ${position ?? 'sem posição'}, ${num}: ${state}`;
+}
+
+/** Nova lista: pendentes primeiro, depois avaliados; em cada grupo por nome (pt-BR). */
+export function orderColleagues<T extends { name: string; given: number | null }>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const pa = a.given == null ? 0 : 1;
+    const pb = b.given == null ? 0 : 1;
+    return pa - pb || a.name.localeCompare(b.name, 'pt-BR');
+  });
+}
+
+/** Próximo colega pendente que não é o atual. */
+export function nextPending<T extends { user_id: string; given: number | null }>(ordered: T[], currentId: string): T | undefined {
+  return ordered.find((c) => c.given == null && c.user_id !== currentId);
+}
+
+/** Sucesso ao avaliar um colega (ou ao apagar todas as notas dadas a ele). */
+export function peerSaved(first: string, cleared: boolean): string {
+  return cleared ? `Suas notas para ${first} foram apagadas.` : `Avaliação de ${first} salva.`;
+}
+
+/** Time escolhido (D-06): o da URL, senão o do cookie, senão o primeiro. Pertinência em array, nunca objeto. */
+export function pickTeamId(ids: readonly string[], fromUrl?: string, fromCookie?: string): string | undefined {
+  if (fromUrl !== undefined && ids.includes(fromUrl)) return fromUrl;
+  if (fromCookie !== undefined && ids.includes(fromCookie)) return fromCookie;
+  return ids[0];
+}
