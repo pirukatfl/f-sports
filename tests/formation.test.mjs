@@ -7,7 +7,6 @@ import {
   checkFormation,
   formationIssue,
   FORMATION_COPY,
-  formationError,
   columnsOf,
   formationSpots,
   isDense,
@@ -70,16 +69,17 @@ test('checkFormation e formationIssue concordam', () => {
   }
 });
 
-test('FORMATION_COPY e formationError', () => {
+test('FORMATION_COPY', () => {
   assert.equal(FORMATION_COPY.get('vazia'), 'Escreva a formação, ex.: 1-2-1.');
   assert.equal(FORMATION_COPY.get('caracteres'), 'Use só números separados por hífen, ex.: 4-4-2.');
   assert.equal(FORMATION_COPY.get('linha'), 'Cada linha vai de 1 a 6 jogadores.');
   assert.equal(FORMATION_COPY.get('linhas'), 'Use no máximo 5 linhas.');
   assert.equal(FORMATION_COPY.get('titulares'), 'A formação passa de 15 titulares.');
   assert.equal(FORMATION_COPY.get('__proto__'), undefined);
-  assert.equal(formationError('1-2-1', true), null);
-  assert.equal(formationError('6-6-6', true), 'A formação passa de 15 titulares.');
-  assert.equal(formationError('', false), 'Escreva a formação, ex.: 1-2-1.');
+  // Como o editor e o card de criação usam: FORMATION_COPY.get(formationIssue(...)).
+  assert.equal(formationIssue('1-2-1', true), null);
+  assert.equal(FORMATION_COPY.get(formationIssue('6-6-6', true)), 'A formação passa de 15 titulares.');
+  assert.equal(FORMATION_COPY.get(formationIssue('', false)), 'Escreva a formação, ex.: 1-2-1.');
 });
 
 test('formationSpots', () => {

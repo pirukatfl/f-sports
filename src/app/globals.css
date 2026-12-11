@@ -233,7 +233,6 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .spot.empty .name { background: transparent; color: var(--pitch-line); }
 .pitch.dense .spot .dot { width: 32px; height: 32px; }
 .pitch.dense .spot .name { max-width: 48px; }
-.pitch.dense .spot .no { right: -8px; }
 
 /* Painel admin (fase 4): linhas editáveis de posições e habilidades e grade das sugestões por vaga. */
 .entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px; }
