@@ -20,7 +20,7 @@ import {
   type LineupResult,
 } from '@/lib/lineup';
 import type { SheetData } from '@/lib/ratings';
-import type { Player, Position } from '@/lib/types';
+import type { Player, Position, SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
 
@@ -35,6 +35,7 @@ export function LineupBoard({
   rosterHead,
   sheets,
   teamName,
+  sport,
 }: {
   teamId: string;
   players: Player[];
@@ -43,6 +44,7 @@ export function LineupBoard({
   rosterHead: React.ReactNode;
   sheets: Record<string, SheetData>;
   teamName: string;
+  sport: SportConfig;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -185,7 +187,16 @@ export function LineupBoard({
       <section className="section strong tinted">
         {pitchHead}
         <div ref={pitchRef}>
-          <Pitch players={players} selectedId={selected} onPick={pick} disabled={isPending} />
+          <Pitch
+            lines={sport.lines}
+            goalkeeper={sport.goalkeeper}
+            shape={sport.shape}
+            suggest={sport.suggest}
+            players={players}
+            selectedId={selected}
+            onPick={pick}
+            disabled={isPending}
+          />
         </div>
         <p className="muted" aria-live="polite">{ownerHint(players, sel)}</p>
       </section>
