@@ -78,6 +78,8 @@ export const NOTHING_RATED = 'Dê nota a pelo menos uma habilidade.';
 export const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo.';
 export const SELF_RATE = 'Você não pode avaliar a si mesmo.';
 export const SELF_SAVED = 'Autoavaliação salva.';
+/** Sucesso quando todas as notas enviadas eram "Não sei" sobre notas salvas (elas foram apagadas). */
+export const SELF_CLEARED = 'Notas da autoavaliação apagadas.';
 /** Upsert gravou, mas o delete dos "Não sei" falhou (as duas escritas não são atômicas). */
 export const PARTIAL_SAVE = 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.';
 

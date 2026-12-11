@@ -3,8 +3,11 @@
 import { useActionState, useState, useTransition } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
 import {
+  NOTHING_RATED,
+  SELF_CLEARED,
   SELF_SAVED,
   fmt,
+  hasRatingFields,
   liveScore,
   ratingError,
   type RatingState,
@@ -33,6 +36,7 @@ export function SelfRatingForm({
   submitLabel: string;
 }) {
   const [values, setValues] = useState<RatingValues>(initial);
+  const [guard, setGuard] = useState<string | null>(null);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
     try {
       return await saveSelfRatings(sport, prev, fd);
@@ -43,6 +47,7 @@ export function SelfRatingForm({
   }, INITIAL);
   const [, startTransition] = useTransition();
   const keys = skills.map((s) => s.key);
+  const error = guard ?? (state.ok === false ? state.error : null);
 
   return (
     <form
@@ -50,8 +55,14 @@ export function SelfRatingForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (isPending) return;
+        setGuard(null);
         // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
         const fd = new FormData(e.currentTarget);
+        // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (IN-04).
+        if (!hasRatingFields(fd)) {
+          setGuard(NOTHING_RATED);
+          return;
+        }
         startTransition(() => dispatch(fd));
       }}
     >
@@ -70,14 +81,14 @@ export function SelfRatingForm({
         idPrefix={`self-${sport}`}
         legend={`Autoavaliação de ${sportLabel}`}
       />
-      {state.ok === false && (
+      {error && (
         <p className="alert" role="alert">
-          {state.error}
+          {error}
         </p>
       )}
-      {state.ok === true && (
+      {!guard && state.ok === true && (
         <p className="alert ok" role="status">
-          {SELF_SAVED}
+          {state.cleared ? SELF_CLEARED : SELF_SAVED}
         </p>
       )}
       <button

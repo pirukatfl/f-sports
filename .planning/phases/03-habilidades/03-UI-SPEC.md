@@ -329,6 +329,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Ações da ficha | Avaliar {primeiro nome} / Editar autoavaliação |
 | Fechar a ficha | Fechar |
 | Sucesso: autoavaliação | Autoavaliação salva. |
+| Sucesso: autoavaliação só com "Não sei" sobre notas salvas | Notas da autoavaliação apagadas. |
 | Sucesso: avaliação | Avaliação de {primeiro nome} salva. |
 | Sucesso: notas apagadas | Suas notas para {primeiro nome} foram apagadas. |
 | Empty state heading (`/avaliar` sem times) | Você ainda não está em nenhum time |
@@ -339,7 +340,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Empty state body (desktop, sem colega aberto) | Toque num nome da lista para dar as notas. Você pode mudar depois. |
 | Empty state (`/perfil`, sem times) | Entre num time para se autoavaliar. As habilidades dependem do esporte do time. + botão **Ir para Meus times** |
 | Error: nota fora da faixa | As notas vão de 40 a 99. |
-| Error: nada marcado | Dê nota a pelo menos uma habilidade. |
+| Error: nada marcado (colegas e autoavaliação; checado no cliente e no servidor) | Dê nota a pelo menos uma habilidade. |
 | Error: avaliar a si mesmo (RLS) | Você não pode avaliar a si mesmo. |
 | Error: colega de fora do time (RLS) | Você só pode avaliar colegas dos seus times. |
 | Error: sessão expirada (Server Action sem usuário) | Sua sessão expirou. Entre de novo. |

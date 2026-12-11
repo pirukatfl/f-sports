@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
-import { PARTIAL_SAVE, SESSION_EXPIRED, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { NOTHING_RATED, PARTIAL_SAVE, SESSION_EXPIRED, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 export async function updateName(form: FormData) {
   const supabase = await createClient();
@@ -98,18 +98,24 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
   }
   // Duas requisições, sem transação (WR-02): se o delete falhar depois do upsert, revalida o que foi
   // gravado e o texto diz exatamente o que faltou.
+  let deleted = 0;
   if (parsed.clear.length > 0) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('self_ratings')
       .delete()
       .eq('user_id', user.id)
-      .in('skill', parsed.clear);
+      .in('skill', parsed.clear)
+      .select('skill');
     if (error) {
       if (parsed.set.length === 0) return { ok: false, error: ratingError(error.code, 'self') };
       revalidatePath('/', 'layout');
       return { ok: false, error: PARTIAL_SAVE };
     }
+    deleted = data?.length ?? 0;
   }
+
+  // Nada gravado e nada apagado: não diz "salva" (igual ao fluxo dos colegas, IN-04).
+  if (parsed.set.length === 0 && deleted === 0) return { ok: false, error: NOTHING_RATED };
 
   // A autoavaliação também aparece na ficha e em /avaliar.
   revalidatePath('/', 'layout');

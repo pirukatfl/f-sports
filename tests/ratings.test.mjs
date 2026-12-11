@@ -13,6 +13,7 @@ import {
   SESSION_EXPIRED,
   SELF_RATE,
   SELF_SAVED,
+  SELF_CLEARED,
   PARTIAL_SAVE,
   mean,
   overall,
@@ -127,6 +128,7 @@ test('textos fixos', () => {
   assert.equal(SESSION_EXPIRED, 'Sua sessão expirou. Entre de novo.');
   assert.equal(SELF_RATE, 'Você não pode avaliar a si mesmo.');
   assert.equal(SELF_SAVED, 'Autoavaliação salva.');
+  assert.equal(SELF_CLEARED, 'Notas da autoavaliação apagadas.');
   assert.equal(PARTIAL_SAVE, 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.');
 });
 
