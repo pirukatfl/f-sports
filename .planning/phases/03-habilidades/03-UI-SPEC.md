@@ -165,7 +165,7 @@ Comportamento:
 - **Valor inicial:** a nota salva. Sem nota salva, o `.skill` começa em **"Não sei" marcado**, o range fica em **70** e o valor mostra `--` **(Claude's choice: 70 é o meio da escala; começar em "Não sei" evita mandar nota que o usuário não escolheu)**.
 - **Mover o range** (toque, arraste ou teclado) desmarca "Não sei" na hora e mostra o número. O range **nunca** fica `disabled`: no estado "Não sei" ele só fica com o thumb em `--outline`. Assim, no celular, dar nota a uma habilidade pendente é um gesto só.
 - **Marcar "Não sei"** mostra `--` e faz o envio ignorar aquela habilidade. Desmarcar volta a mostrar o valor atual do range.
-- **Envio:** nada salva ao arrastar. Só o botão do formulário envia (D-04). Habilidade com "Não sei" = nenhuma linha gravada, ou a linha existente é apagada (D-03).
+- **Envio:** nada salva ao arrastar. Só o botão do formulário envia (D-04). Habilidade com nota vai como `s.{key}`. "Não sei" sobre uma nota que o formulário mostrou (ou numa habilidade mexida no formulário) vai como `c.{key}` e apaga a linha (D-03). Habilidade sem nenhum dos dois campos fica **inalterada** no banco: um formulário montado de uma leitura antiga nunca apaga notas que não mostrou (review CR-01). Se a leitura das notas falha, a página não monta o formulário (cai no `error.tsx`).
 - **Visual do `.range`:** `appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer`. Faixa (`::-webkit-slider-runnable-track`, `::-moz-range-track`): 4px de altura, fundo `--on-surface`, `border-radius: 2px`. Thumb (`::-webkit-slider-thumb`, `::-moz-range-thumb`): 20×20px, círculo, fundo `--accent`, borda 1px `--on-surface` (no webkit, `margin-top: -8px` para centralizar). Sem trilha preenchida, sem sombra **(Claude's choice: o número ao lado já mostra o valor; plano como o DESIGN.md pede)**. `.skill.unset .range` muda o thumb para `--outline`. Transição só de cor, 100ms (`--t-state`).
 - **Foco:** `.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }`; checkbox idem.
 - **Pendente (salvando):** o `fieldset` inteiro fica `disabled` (opacidade 0.5, `cursor: progress`) enquanto a Server Action roda.
@@ -374,7 +374,7 @@ Considerações de estado resolvidas: 19 cobertas, 3 por backstop, 0 sem resolu�
 | empty | `/avaliar` sem times | ✅ covered | Mostra "Você ainda não está em nenhum time" com "Ir para Meus times" (Copywriting) |
 | empty | Time só com o usuário | ✅ covered | Mostra "Só você neste time por enquanto" com "Abrir o time" |
 | empty | Desktop sem colega aberto | ✅ covered | A coluna de notas mostra "Escolha um colega" e a ajuda |
-| partial | Habilidade sem nota | ✅ covered | Sem nota salva, a linha começa em "Não sei" com `--` e range em 70; mover o range desmarca "Não sei"; habilidade em "Não sei" não é enviada e a nota antiga é apagada |
+| partial | Habilidade sem nota | ✅ covered | Sem nota salva, a linha começa em "Não sei" com `--` e range em 70; mover o range desmarca "Não sei"; "Não sei" sobre uma nota mostrada envia `c.{key}` e apaga a nota; habilidade sem nota e sem toque não é enviada (fica inalterada) |
 | partial | Colega sem autoavaliação | ✅ covered | "Auto dele" mostra `--` e cada linha mostra "Sem autoavaliação" |
 | partial | Jogador sem votos na ficha | ✅ covered | "Média do time" e a coluna Time mostram `-`, Votos mostra `0` e a linha de votos diz "Ainda sem notas dos colegas" |
 | partial | Jogador sem número ou posição | ✅ covered | Eyebrow mostra "sem número"/"sem posição"; lista de colegas mostra `--` e `---` |

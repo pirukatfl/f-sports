@@ -62,7 +62,12 @@ export default async function AvaliarPage({ searchParams }: Props) {
     );
   }
 
-  const [{ data: members }, { data: skillRows }, { data: given }, { data: avgs }] = await Promise.all([
+  const [
+    { data: members, error: membersError },
+    { data: skillRows, error: skillsError },
+    { data: given, error: givenError },
+    { data: avgs, error: avgsError },
+  ] = await Promise.all([
     supabase
       .from('team_members')
       // D-09: a FK precisa ser nomeada (duas relações com profiles; sem nome o PostgREST responde PGRST201).
@@ -76,6 +81,8 @@ export default async function AvaliarPage({ searchParams }: Props) {
     // Agregados do time (média e votos), nunca a nota de outro avaliador.
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', team.id),
   ]);
+  // Nunca montar o formulário de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
+  if (membersError || skillsError || givenError || avgsError) throw new Error('avaliar: leitura falhou');
 
   const skills: Skill[] = (skillRows ?? []).map((s) => ({ key: s.key, label: s.label, short: s.short ?? null }));
   const keys = skills.map((s) => s.key);
@@ -100,7 +107,8 @@ export default async function AvaliarPage({ searchParams }: Props) {
 
   let selfRows: { skill: string; score: number }[] = [];
   if (open) {
-    const { data } = await supabase.from('self_ratings').select('skill, score').eq('user_id', open.user_id);
+    const { data, error } = await supabase.from('self_ratings').select('skill, score').eq('user_id', open.user_id);
+    if (error) throw new Error('avaliar: leitura falhou');
     selfRows = (data ?? []).filter((r) => keys.includes(r.skill));
   }
   const openRows = open ? mine.filter((r) => r.rated_id === open.user_id) : [];

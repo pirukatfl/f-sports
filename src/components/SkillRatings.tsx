@@ -5,8 +5,9 @@ import { MAX, MIN, START, type RatingValues, type Skill } from '@/lib/ratings';
 
 /**
  * Lista de notas por habilidade (range 40..99 + "Não sei"), controlada pelo pai.
- * O range não tem name: só as habilidades com nota viram campos ocultos `s.{key}`,
- * então o servidor recebe exatamente o que foi avaliado (ausente = "Não sei").
+ * O range não tem name: habilidade com nota vira o campo oculto `s.{key}`; "Não sei" só vira
+ * `c.{key}` (apagar) se a habilidade tinha nota ao montar ou foi mexida aqui. Ausente = inalterada,
+ * então um formulário montado de uma leitura antiga nunca apaga notas que não mostrou.
  */
 export function SkillRatings({
   skills,
@@ -31,6 +32,16 @@ export function SkillRatings({
     for (const k of skills) out[k.key] = value[k.key] ?? START;
     return out;
   });
+  // Habilidades em que "Não sei" é uma escolha explícita: tinham nota ao montar ou o usuário mexeu.
+  const [explicit, setExplicit] = useState<Record<string, true>>(() => {
+    const out: Record<string, true> = {};
+    for (const k of skills) if (value[k.key] != null) out[k.key] = true;
+    return out;
+  });
+  const change = (key: string, v: number | null) => {
+    setExplicit((cur) => (cur[key] ? cur : { ...cur, [key]: true }));
+    onChange(key, v);
+  };
 
   return (
     <fieldset className="skills" disabled={disabled}>
@@ -60,7 +71,7 @@ export function SkillRatings({
                   <input
                     type="checkbox"
                     checked={v === null}
-                    onChange={(e) => onChange(k.key, e.target.checked ? null : p)}
+                    onChange={(e) => change(k.key, e.target.checked ? null : p)}
                   />
                   Não sei
                   <span className="sr-only">{` (${k.label})`}</span>
@@ -79,11 +90,12 @@ export function SkillRatings({
               onChange={(e) => {
                 const n = Number(e.target.value);
                 setPos((cur) => ({ ...cur, [k.key]: n }));
-                onChange(k.key, n);
+                change(k.key, n);
               }}
             />
             {hint && <p className="muted">{hint}</p>}
             {v !== null && <input type="hidden" name={`s.${k.key}`} value={v} />}
+            {v === null && Object.hasOwn(explicit, k.key) && <input type="hidden" name={`c.${k.key}`} value="1" />}
           </div>
         );
       })}

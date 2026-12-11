@@ -7,6 +7,7 @@ import { firstName } from '@/lib/lineup';
 import {
   NOTHING_RATED,
   fmt,
+  hasRatingFields,
   liveScore,
   peerSaved,
   ratingError,
@@ -108,13 +109,13 @@ export function PeerRatingForm({
           onSubmit={(e) => {
             e.preventDefault();
             setGuard(null);
-            // Tudo "Não sei" e nada salvo antes: não há o que enviar (sem chamada ao servidor).
-            if (!hadRatings && keys.every((k) => (values[k] ?? null) === null)) {
+            // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
+            const fd = new FormData(e.currentTarget);
+            // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (sem chamada ao servidor).
+            if (!hasRatingFields(fd)) {
               setGuard(NOTHING_RATED);
               return;
             }
-            // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
-            const fd = new FormData(e.currentTarget);
             startTransition(() => dispatch(fd));
           }}
         >

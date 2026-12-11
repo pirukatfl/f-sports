@@ -20,8 +20,10 @@ export function parseScore(v: unknown): number | undefined {
 }
 
 /**
- * Lê os campos `s.{key}` só das habilidades permitidas (nunca as chaves do próprio formulário).
- * Campo ausente = "Não sei" (vai para `clear`); qualquer valor inválido rejeita o formulário inteiro (null).
+ * Lê os campos só das habilidades permitidas (nunca as chaves do próprio formulário).
+ * `s.{key}` = nota (vai para `set`); `c.{key}` = "Não sei" explícito sobre uma nota salva (vai para `clear`);
+ * nenhum dos dois = habilidade inalterada (nunca apaga: o formulário pode ter vindo de uma leitura antiga).
+ * Com os dois campos vale a nota. Qualquer nota inválida rejeita o formulário inteiro (null).
  */
 export function parseRatings(
   form: { get(name: string): unknown },
@@ -32,7 +34,8 @@ export function parseRatings(
   for (const key of keys) {
     const v = form.get('s.' + key);
     if (v === null || v === undefined) {
-      clear.push(key);
+      const c = form.get('c.' + key);
+      if (c !== null && c !== undefined) clear.push(key);
       continue;
     }
     const score = parseScore(v);
@@ -40,6 +43,12 @@ export function parseRatings(
     set.push({ skill: key, score });
   }
   return { set, clear };
+}
+
+/** O formulário leva alguma nota (`s.`) ou algum "Não sei" explícito (`c.`)? Sem isso não há o que enviar. */
+export function hasRatingFields(form: { keys(): Iterable<string> }): boolean {
+  for (const k of form.keys()) if (k.startsWith('s.') || k.startsWith('c.')) return true;
+  return false;
 }
 
 /** Mesma regra do check de sports.key no banco. */

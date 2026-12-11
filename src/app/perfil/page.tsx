@@ -27,7 +27,7 @@ export default async function PerfilPage({ searchParams }: Props) {
   const [{ ok, erro }, supabase, user] = await Promise.all([searchParams, createClient(), getUser()]);
   if (!user) redirect('/login?next=/perfil');
 
-  const [{ data: profile }, { count }, { data: teamRows }, { data: selfData }, { data: avgData }] = await Promise.all([
+  const [{ data: profile }, { count }, { data: teamRows }, { data: selfData, error: selfError }, { data: avgData }] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
     // RLS devolve só os times do usuário.
@@ -36,6 +36,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     // Só agregados (média e votos), só dos times do usuário.
     supabase.from('team_skill_averages').select('team_id, skill, avg_score, votes').eq('user_id', user.id),
   ]);
+  // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
+  if (selfError) throw new Error('perfil: leitura falhou');
 
   const teams: { id: string; name: string; sport: string }[] = teamRows ?? [];
   const selfRows: { skill: string; score: number }[] = selfData ?? [];
@@ -52,10 +54,11 @@ export default async function PerfilPage({ searchParams }: Props) {
   const sportKeys = [...new Set(teams.map((t) => t.sport).filter((s): s is string => typeof s === 'string'))];
   let groups: { key: string; label: string; skills: Skill[] }[] = [];
   if (sportKeys.length > 0) {
-    const [{ data: sports }, { data: skillRows }] = await Promise.all([
+    const [{ data: sports }, { data: skillRows, error: skillsError }] = await Promise.all([
       supabase.from('sports').select('key, label').in('key', sportKeys),
       supabase.from('skills').select('key, label, short, sort, sport').in('sport', sportKeys).order('sort'),
     ]);
+    if (skillsError) throw new Error('perfil: leitura falhou');
     const sportList: { key: string; label: string }[] = sports ?? [];
     const skillList: { key: string; label: string; short: string | null; sport: string }[] = skillRows ?? [];
     groups = sportKeys
