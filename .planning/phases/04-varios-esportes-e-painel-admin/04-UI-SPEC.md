@@ -222,7 +222,7 @@ Coluna única: `main.grow` dentro do `.frame`, seções empilhadas, conteúdo de
 1. `h2.label.accent` "02 // Formação".
 2. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `spellCheck={false}`, placeholder "1-2-1", `aria-describedby` → ajuda e erro).
 3. `p.muted` ajuda: "Só os jogadores de linha, de trás para a frente, separados por hífen. O goleiro conta à parte. Ex.: 1-2-1 (futsal), 4-4-2 (futebol), 3-3 (vôlei)."
-4. `label.check`: checkbox `name="goalkeeper"` + **"Tem goleiro"** (marcado por padrão em esporte novo). Ajuda `p.muted`: "Com goleiro, a vaga 1 é dele e conta como mais um titular."
+4. `label.check`: checkbox `name="goalkeeper"` + **"Tem goleiro"** (marcado por padrão em esporte novo). Ajuda `p.muted`: "Com goleiro, a vaga 1 é dele e conta como mais um titular." **Com times usando o esporte, o checkbox fica `disabled`** e a ajuda acrescenta "Com times usando este esporte, o goleiro não pode ser ligado ou desligado." (o servidor recusa a mudança com o mesmo texto; sem times, continua livre) **(revisão WR-01: ligar ou desligar o goleiro renumeraria as vagas de linha, mas os jogadores ficam no número da vaga)**.
 5. **Contagem ao vivo** — `p.num` (14px/500, `aria-live="polite"`): **"5 titulares (goleiro + 1-2-1)"**; sem goleiro: **"6 titulares (3-3)"**; 1 titular: "1 titular (…)". Atualiza a cada tecla e ao marcar/desmarcar "Tem goleiro". Com a formação inválida: `p.muted` "-- titulares" **(substitui a caixa `.stat` "Titulares")**.
 6. `fieldset` sem borda com `legend.label.muted` "Desenho" + dois `label.check` com rádio: **"Quadra"** e **"Campo"**.
 7. **Prévia** — `span.label.muted` "Prévia" + `Pitch` só leitura com a formação digitada, o goleiro, o desenho escolhido e as sugestões atuais. Cada vaga aparece como `.spot.empty`: círculo com a sigla sugerida (ou o número da vaga sem sugestão) e pílula "Vaga {n}". `role="img"`, `aria-label` "Prévia do campinho: {5} titulares, goleiro e {1-2-1}" (sem goleiro: "Prévia do campinho: {6} titulares, {3-3}"). Atualiza ao vivo (formação e "Tem goleiro"); com a formação inválida, a prévia mantém o último desenho válido e fica com `opacity: 0.5`.
@@ -305,7 +305,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Checklist de ativação | Formação válida · Pelo menos 1 posição ativa · Pelo menos 1 habilidade ativa · OK / Falta · Complete a lista para ativar. |
 | Ajuda da formação | Só os jogadores de linha, de trás para a frente, separados por hífen. O goleiro conta à parte. Ex.: 1-2-1 (futsal), 4-4-2 (futebol), 3-3 (vôlei). |
 | Ajuda da formação (card de criação) | Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2. |
-| Goleiro | Tem goleiro · Com goleiro, a vaga 1 é dele e conta como mais um titular. |
+| Goleiro | Tem goleiro · Com goleiro, a vaga 1 é dele e conta como mais um titular. · (com times) Com times usando este esporte, o goleiro não pode ser ligado ou desligado. |
 | Contagem ao vivo | {T} titulares (goleiro + {formação}) / {T} titulares ({formação}) / 1 titular ({formação}) / -- titulares |
 | Desenho | Desenho · Quadra · Campo |
 | Prévia | Prévia · Vaga {n} |
@@ -350,6 +350,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Error: habilidade repetida | Já existe a habilidade {nome} neste esporte. |
 | Error: ativar incompleto | Para ativar, o esporte precisa de formação válida, 1 posição e 1 habilidade ativas. |
 | Error: desativar a última ativa | Um esporte ativo precisa de pelo menos 1 posição ativa. Desative o esporte antes. / Um esporte ativo precisa de pelo menos 1 habilidade ativa. Desative o esporte antes. |
+| Error: goleiro com times | Com times usando este esporte, o goleiro não pode ser ligado ou desligado. |
 | Error: sem permissão (RLS) | Só o admin pode mudar os esportes. |
 | Error: sessão expirada | Sua sessão expirou. Entre de novo. |
 | Error: genérico | Não foi possível salvar. Verifique a conexão e tente de novo. |

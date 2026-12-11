@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_ACTIVE,
+  GOALKEEPER_LOCKED,
   sportKey,
   skillKey,
   isEntryKey,
@@ -175,6 +176,8 @@ test('adminOk e adminErro: só códigos fixos', () => {
   assert.equal(adminErro('sigla'), 'A sigla tem de 2 a 4 letras, sem acento.');
   assert.equal(adminErro('nome-item'), 'O nome vai de 2 a 30 caracteres.');
   assert.equal(adminErro('confirmar'), 'Recarregue a página e confirme para diminuir os titulares.');
+  assert.equal(adminErro('goleiro'), 'Com times usando este esporte, o goleiro não pode ser ligado ou desligado.');
+  assert.equal(adminErro('goleiro'), GOALKEEPER_LOCKED);
   for (const c of ['__proto__', 'toString', 'hasOwnProperty', '', undefined, ['nome']]) assert.equal(adminErro(c), null);
 });
 

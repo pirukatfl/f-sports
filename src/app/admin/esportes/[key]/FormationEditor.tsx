@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { Pitch } from '@/components/Pitch';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue, previewLabel, startersOf } from '@/lib/formation';
-import { adminError, renumberSuggestions, shrinkQuestion } from '@/lib/sports';
+import { GOALKEEPER_LOCKED, adminError, renumberSuggestions, shrinkQuestion } from '@/lib/sports';
 import type { PitchShape } from '@/lib/types';
 import { saveFormation, type AdminResult } from '../../actions';
 
@@ -53,6 +53,8 @@ export function FormationEditor({
   // Só posições ativas aparecem; uma sugestão para posição desativada fica como "Sem sugestão".
   const known = new Set(positions.map((p) => p.key));
   const shrinking = parsed !== null && parsed.starters < starters && teams > 0;
+  // Com times no esporte, "Tem goleiro" fica travado (o servidor confere de novo).
+  const gkLocked = teams > 0;
 
   // Depois de confirmar, a confirmação some da tela: o foco vai para "Salvar formação".
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -152,10 +154,21 @@ export function FormationEditor({
 
       <div className="stack-xs">
         <label className="check">
-          <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => toggleGoalkeeper(e.target.checked)} />
+          <input
+            type="checkbox"
+            name="goalkeeper"
+            checked={gk}
+            disabled={gkLocked}
+            aria-describedby="goleiro-ajuda"
+            onChange={(e) => toggleGoalkeeper(e.target.checked)}
+          />
           <span>Tem goleiro</span>
         </label>
-        <p className="muted">Com goleiro, a vaga 1 é dele e conta como mais um titular.</p>
+        {/* Checkbox desabilitado não entra no FormData: o valor atual vai num campo oculto. */}
+        {gkLocked && gk && <input type="hidden" name="goalkeeper" value="on" />}
+        <p className="muted" id="goleiro-ajuda">
+          Com goleiro, a vaga 1 é dele e conta como mais um titular.{gkLocked && ` ${GOALKEEPER_LOCKED}`}
+        </p>
       </div>
 
       <p className={parsed ? 'num' : 'num muted'} style={parsed ? { fontWeight: 500 } : undefined} aria-live="polite">

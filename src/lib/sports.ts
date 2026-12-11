@@ -63,6 +63,12 @@ const OK_COPY = new Map<string, (label: string) => string>([
   ['desativado', (label) => `${label} desativado. Os times que já existem continuam funcionando.`],
 ]);
 
+/**
+ * Com times no esporte, "Tem goleiro" não muda: ligar ou desligar renumeraria as vagas de linha, mas os jogadores
+ * ficam no número da vaga (WR-01). Ajuda do editor e erro do servidor usam o mesmo texto.
+ */
+export const GOALKEEPER_LOCKED = 'Com times usando este esporte, o goleiro não pode ser ligado ou desligado.';
+
 const ERRO_COPY = new Map<string, string>([
   ['nome', 'O nome vai de 2 a 40 caracteres.'],
   ['letras', 'Use letras no nome do esporte.'],
@@ -73,6 +79,7 @@ const ERRO_COPY = new Map<string, string>([
   ['sigla', 'A sigla tem de 2 a 4 letras, sem acento.'],
   ['nome-item', 'O nome vai de 2 a 30 caracteres.'],
   ['confirmar', 'Recarregue a página e confirme para diminuir os titulares.'],
+  ['goleiro', GOALKEEPER_LOCKED],
 ]);
 
 /** Texto de ?ok= (código fixo) ou null; o valor cru da URL nunca é renderizado. */

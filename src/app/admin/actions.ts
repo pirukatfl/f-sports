@@ -134,9 +134,22 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   const shape = parseShape(form.get('shape'));
   if (!shape) return fail(GENERIC);
 
-  const { data: current, error: readError } = await supabase.from('sports').select('starters').eq('key', sport).maybeSingle();
+  const { data: current, error: readError } = await supabase
+    .from('sports')
+    .select('starters, has_goalkeeper')
+    .eq('key', sport)
+    .maybeSingle();
   if (readError) return fail(adminError(readError.code));
   if (!current) return fail(GENERIC);
+
+  // Com times no esporte, o goleiro não liga nem desliga (WR-01): as vagas de linha mudariam de número,
+  // mas os jogadores continuam no número da vaga. O checkbox desabilitado não é barreira; a contagem é de um RPC definer.
+  if (goalkeeper !== current.has_goalkeeper) {
+    const { data: counts, error: countError } = await supabase.rpc('sport_team_counts');
+    if (countError) return fail(adminError(countError.code));
+    const rows: { sport: string; teams: number }[] = counts ?? [];
+    if (Number(rows.find((c) => c.sport === sport)?.teams ?? 0) > 0) return fail(adminErro('goleiro') ?? GENERIC);
+  }
 
   // Menos titulares: o servidor confere de novo se algum time perde titulares (a contagem vem de um RPC definer).
   if (f.starters < current.starters) {
