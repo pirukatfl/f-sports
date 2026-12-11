@@ -18,6 +18,7 @@ Produto completo em `docs/BRIEFING.md`.
 - Rotas privadas são protegidas em `src/lib/supabase/proxy.ts` (lista `PUBLIC`).
 - Visual: siga `docs/DESIGN.md` e os protótipos em `docs/design/prototipos/`; use as classes e variáveis existentes antes de criar novas. Arte própria; não copiar sprites, logos ou telas de jogos existentes.
 - Textos da UI em português (pt-BR).
+- Admin com controle total: toda funcionalidade nova ou alterada no app também precisa aparecer no painel `/admin` (ver, criar, editar, desativar/remover quando fizer sentido), na mesma fase. Permissão de admin vem do banco (`is_admin()` + RLS), nunca de service role.
 
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run typecheck`

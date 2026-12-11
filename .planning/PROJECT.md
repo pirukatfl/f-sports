@@ -51,6 +51,7 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 - **Schema**: só muda via nova migration em `supabase/migrations/`, nunca editando uma aplicada.
 - **Arquitetura**: Server Components e Server Actions por padrão; `'use client'` só com interação no navegador.
 - **UI**: textos em pt-BR, seguindo `docs/DESIGN.md`.
+- **Admin com controle total** (regra do usuário, 2026-12-11): toda funcionalidade nova ou alterada no app precisa ter reflexo no painel `/admin` (ver, criar, editar, desativar/remover o que fizer sentido). Toda fase planeja e entrega a parte do admin junto; um recurso sem tela no admin não está pronto.
 
 ## Key Decisions
 
@@ -62,6 +63,7 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 | Notas dos colegas anônimas: cada um vê só as notas que deu e as médias do time | Fase 3 D-01; a média vem de uma função que só agrega para membros do time | — Pending |
 | Só o dono escala (posição, número, slot) | Policy "dono escala" já no schema | — Pending |
 | Deploy na Vercel | Sugerido no briefing para Next.js | — Pending |
+| Toda funcionalidade tem reflexo no painel /admin | Usuário quer controle total pelo admin (2026-12-11) | — Pending |
 | Roadmap em fatias verticais (modo MVP) | Cada fase entrega uma tela de ponta a ponta | — Pending |
 
 ## Evolution
