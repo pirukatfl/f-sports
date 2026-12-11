@@ -152,16 +152,19 @@ export function buildSheet(
   };
 }
 
+/** `n` = maior número de votos de uma habilidade, não de pessoas: o texto diz o que é contado (WR-03). */
+function perSkill(n: number): string {
+  return n === 1 ? 'Até 1 voto por habilidade' : `Até ${n} votos por habilidade`;
+}
+
 /** Linha de votos da ficha. */
 export function sheetVotes(n: number): string {
-  if (n <= 0) return 'Ainda sem notas dos colegas';
-  return n === 1 ? 'Avaliado por 1 colega' : `Avaliado por ${n} colegas`;
+  return n <= 0 ? 'Ainda sem notas dos colegas' : perSkill(n);
 }
 
 /** Linha de votos da "Média por time" em /perfil. */
 export function teamVotes(n: number): string {
-  if (n <= 0) return 'Ninguém avaliou você ainda';
-  return n === 1 ? '1 colega avaliou você' : `${n} colegas avaliaram você`;
+  return n <= 0 ? 'Ninguém avaliou você ainda' : perSkill(n);
 }
 
 function two(n: number): string {

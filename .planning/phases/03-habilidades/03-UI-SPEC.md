@@ -205,7 +205,7 @@ Página continua em coluna única (`main.grow`), com as seções empilhadas e `m
 **Seção 03 — `section.section.roomy`:**
 1. `.label.accent` "03 // Média por time" + `p.muted` "Cada time calcula a sua média só com as notas dos colegas daquele time."
 2. `ul.list`, uma linha por time (`a` para `/times/{id}`, `min-height: 44px`):
-   - esquerda (`.stack-xs`, `min-width: 0`): nome do time (14px/500, quebra linha) + `span.muted` com a linha de votos ("5 colegas avaliaram você", "1 colega avaliou você", "Ninguém avaliou você ainda");
+   - esquerda (`.stack-xs`, `min-width: 0`): nome do time (14px/500, quebra linha) + `span.muted` com a linha de votos ("Até 5 votos por habilidade", "Até 1 voto por habilidade", "Ninguém avaliou você ainda"; conta votos da habilidade mais votada, não pessoas: review WR-03);
    - direita (`.stack-xs`, alinhada à direita): `.label.muted` "Média do time" + valor `.headline-md.num.accent` (`-` sem votos).
 3. Sem times: a seção não aparece (o estado vazio da seção 02 já orienta).
 
@@ -255,7 +255,7 @@ Regras do envio (HAB-03 vive no banco; a UI só mostra o resultado):
 
 **Conteúdo da ficha (`.ficha`, igual para dono e membro):**
 
-1. **Resumo** (coluna esquerda no desktop): `.row` com dois `.stat`: **"Média do time"** (nota geral inteira, `-` sem votos) e **"Autoavaliação"** (média inteira da autoavaliação no esporte do time, `-` se não tem); abaixo, `p.muted` com os votos ("Avaliado por 5 colegas", "Avaliado por 1 colega", "Ainda sem notas dos colegas"); abaixo, a ação:
+1. **Resumo** (coluna esquerda no desktop): `.row` com dois `.stat`: **"Média do time"** (nota geral inteira, `-` sem votos) e **"Autoavaliação"** (média inteira da autoavaliação no esporte do time, `-` se não tem); abaixo, `p.muted` com os votos ("Até 5 votos por habilidade", "Até 1 voto por habilidade", "Ainda sem notas dos colegas"; o número é o da habilidade mais votada, não de pessoas: review WR-03); abaixo, a ação:
    - jogador ≠ usuário: `a.btn.btn-sm` **"Avaliar {primeiro nome}"** → `/avaliar?time={id}&colega={userId}`;
    - jogador = usuário: `a.btn.btn-sm` **"Editar autoavaliação"** → `/perfil#autoavaliacao`.
 2. **Tabela** (coluna direita no desktop): `.table-wrap > .table` com uma linha por habilidade do esporte do time, na ordem do banco. Colunas:
@@ -313,7 +313,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Ajuda da autoavaliação | Escala de 40 a 99. Seus colegas veem estas notas na sua ficha. |
 | Caixa no grupo do esporte | Sua nota geral |
 | Ajuda da "Média por time" | Cada time calcula a sua média só com as notas dos colegas daquele time. |
-| Votos na "Média por time" | {N} colegas avaliaram você / 1 colega avaliou você / Ninguém avaliou você ainda |
+| Votos na "Média por time" | Até {N} votos por habilidade / Até 1 voto por habilidade / Ninguém avaliou você ainda |
 | Título de `/avaliar` | Escolha um colega |
 | Rótulo do seletor de time | Time |
 | Estado do colega na lista | Pendente / Nota {NN} |
@@ -324,7 +324,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Próximo pendente | Avaliar {primeiro nome} |
 | Dica do elenco (membro) | Toque num jogador para ver a ficha. |
 | Caixas da ficha | Média do time · Autoavaliação |
-| Votos na ficha | Avaliado por {N} colegas / Avaliado por 1 colega / Ainda sem notas dos colegas |
+| Votos na ficha (também no card "Sua ficha neste time", com ponto final) | Até {N} votos por habilidade / Até 1 voto por habilidade / Ainda sem notas dos colegas |
 | Cabeçalhos da tabela da ficha | Habilidade · Auto · Time · Votos |
 | Ações da ficha | Avaliar {primeiro nome} / Editar autoavaliação |
 | Fechar a ficha | Fechar |

@@ -5,7 +5,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
-import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, sheetVotes, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
@@ -141,7 +141,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <span className="headline accent num">{fmt(myAvg)}</span>
             </div>
             <p className="small muted">
-              {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
+              {`${sheetVotes(myVotes)}.`}
             </p>
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>

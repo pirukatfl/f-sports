@@ -195,11 +195,12 @@ test('buildSheet', () => {
 
 test('sheetVotes e teamVotes', () => {
   assert.equal(sheetVotes(0), 'Ainda sem notas dos colegas');
-  assert.equal(sheetVotes(1), 'Avaliado por 1 colega');
-  assert.equal(sheetVotes(5), 'Avaliado por 5 colegas');
+  // Conta votos por habilidade, não pessoas: dois colegas em habilidades diferentes dão 1 (WR-03).
+  assert.equal(sheetVotes(1), 'Até 1 voto por habilidade');
+  assert.equal(sheetVotes(5), 'Até 5 votos por habilidade');
   assert.equal(teamVotes(0), 'Ninguém avaliou você ainda');
-  assert.equal(teamVotes(1), '1 colega avaliou você');
-  assert.equal(teamVotes(5), '5 colegas avaliaram você');
+  assert.equal(teamVotes(1), 'Até 1 voto por habilidade');
+  assert.equal(teamVotes(5), 'Até 5 votos por habilidade');
 });
 
 test('shirtLine', () => {
