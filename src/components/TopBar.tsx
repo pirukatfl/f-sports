@@ -20,7 +20,7 @@ export async function TopBar({ current, teamHref }: Props) {
       {teamHref ? (
         <Link href={teamHref} className="wide label-lg" {...page('campinho')}>Campinho</Link>
       ) : (
-        <span className="wide label muted">Futsal semanal</span>
+        <span className="wide label muted">Pelada semanal</span>
       )}
       <Link href="/times" className="wide label-lg" {...page('times')}>Meus times</Link>
       <Link href="/avaliar" className="wide label-lg" {...page('avaliar')}>Avaliar</Link>
