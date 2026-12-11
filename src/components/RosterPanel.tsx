@@ -48,7 +48,7 @@ function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean
   );
 }
 
-/** Tabela de elenco: titulares (slot 1..5) e reservas, estilo lista de jogo de futebol 16-bit.
+/** Tabela de elenco: titulares (slot 1..titulares do esporte) e reservas, estilo lista de jogo de futebol 16-bit.
  *  Sem onSelect é só leitura (Server Component, sem hooks); com onSelect cada atleta vira um botão. */
 export function RosterPanel({
   players,
