@@ -39,6 +39,13 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 - [ ] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
 - [ ] **ESP-05**: Campinho, escalação e avaliação usam posições, titulares e habilidades do esporte do time
 
+### Admin completo
+
+- [ ] **ADM-01**: Admin lista e busca usuários, vê perfil e times, edita nome/foto e bloqueia acesso
+- [ ] **ADM-02**: Admin lista todos os times e edita nome, dono e elenco (posição, número, titular/banco, remover)
+- [ ] **ADM-03**: Admin vê e revoga links de convite de qualquer time
+- [ ] **ADM-04**: Admin vê notas com autor e apaga nota abusiva; usuários comuns continuam sem ver autores
+
 ### PWA e produção
 
 - [ ] **PWA-01**: Usuário instala o app na tela inicial (Android e iOS) com nome e ícones próprios
@@ -102,6 +109,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ESP-03 | Phase 4 | Pending |
 | ESP-04 | Phase 4 | Pending |
 | ESP-05 | Phase 4 | Pending |
+| ADM-01 | Phase 04.1 | Pending |
+| ADM-02 | Phase 04.1 | Pending |
+| ADM-03 | Phase 04.1 | Pending |
+| ADM-04 | Phase 04.1 | Pending |
 | PWA-01 | Phase 5 | Pending |
 | PWA-02 | Phase 5 | Pending |
 | PWA-03 | Phase 5 | Pending |

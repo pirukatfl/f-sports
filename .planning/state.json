@@ -16,10 +16,15 @@
     {
       "number": "3",
       "name": "Habilidades",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "4",
+      "name": "Vários esportes e painel admin",
+      "status": "pending"
+    },
+    {
+      "number": "5",
       "name": "PWA e produção",
       "status": "pending"
     }
@@ -27,7 +32,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step (verify)",
-    "reason": "Phase 2 of 4 · 0% · ready to verify"
+    "reason": "Phase 2 of 6 · 0% · ready to verify"
   },
-  "updated_at": "2026-12-10T21:08:44.523Z"
+  "updated_at": "2026-12-11T13:35:31.045Z"
 }

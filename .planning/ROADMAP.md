@@ -16,6 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
 - [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
 - [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
+- [ ] **Phase 04.1: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
@@ -107,6 +108,22 @@ Plans:
   4. Campinho, escalação e avaliação usam as posições, o número de titulares e as habilidades do esporte do time
 **Plans**: TBD
 **UI hint**: yes
+
+### Phase 04.1: Admin completo (INSERTED)
+
+**Goal:** O admin controla pelo painel /admin tudo o que o app já faz (regra do usuário, 2026-12-11: toda funcionalidade tem reflexo no admin)
+**Mode:** mvp
+**Requirements**: ADM-01, ADM-02, ADM-03, ADM-04
+**Depends on:** Phase 4
+**Success Criteria** (what must be TRUE):
+  1. O admin lista e busca usuários, vê o perfil (nome, foto, times) e pode editar nome/foto ou bloquear o acesso
+  2. O admin lista todos os times, abre qualquer um e edita nome, dono, elenco (posição, número, titular/banco) e remove jogadores
+  3. O admin vê e revoga links de convite de qualquer time
+  4. O admin vê as notas (autoavaliação e notas dos colegas, com autor) e pode apagar uma nota abusiva; o anonimato continua valendo para os usuários comuns
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 04.1 to break down)
 
 ### Phase 5: PWA e produção
 **Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade
