@@ -22,8 +22,8 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 
 - [ ] Usuário edita o próprio nome e envia foto de perfil; a foto aparece ao lado do nome nas listas
 - [ ] Dono do time define posição (GOL/FIX/ALA/PIV), número e titulares (slot 1–5) com interação estilo menu de jogo
-- [ ] Usuário faz autoavaliação das habilidades (global, 1–10)
-- [ ] Usuário avalia os colegas de cada time em que joga (1–10 por habilidade)
+- [ ] Usuário faz autoavaliação das habilidades (global por esporte, notas de 40 a 99)
+- [ ] Usuário avalia os colegas de cada time em que joga (40 a 99 por habilidade; notas anônimas, só as médias aparecem)
 - [ ] Perfil/elenco mostram as duas notas por habilidade: autoavaliação e média do time
 - [ ] App instalável (PWA) com ícones e tela offline, publicado na Vercel com Supabase de produção
 
@@ -39,8 +39,8 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 
 - Brownfield: base Next.js 16 (App Router, `src/`), React 19, TypeScript strict, Supabase (Auth, Postgres com RLS, Storage `avatars`), PWA manual (`manifest.ts`, `public/sw.js`).
 - Briefing do produto: `docs/BRIEFING.md`. Design system: `docs/DESIGN.md` + protótipos em `docs/design/prototipos/` (03 Perfil e autoavaliação e 05 Avaliar colegas ainda não aplicados; barra inferior mobile entra junto com Perfil e Avaliar).
-- Habilidades fixas na tabela `skills`: Chute, Passe, Drible, Marcação, Velocidade, Físico, Goleiro.
-- `team_skill_averages` já calcula média e número de votos por time/jogador/habilidade, respeitando RLS.
+- Habilidades na tabela `skills`, por esporte (`skills.sport` → `sports.key`); hoje só futsal: Chute, Passe, Drible, Marcação, Velocidade, Físico, Goleiro.
+- `team_skill_averages` mostra média e número de votos por time/jogador/habilidade só para membros do time (função `team_skill_stats()`), sem expor notas individuais.
 - Usuários escrevem e usam o app em português (pt-BR).
 
 ## Constraints
@@ -58,7 +58,8 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 |----------|-----------|---------|
 | Supabase para Auth, banco e storage | Login Google/email, RLS e bucket de fotos num serviço só | ✓ Good |
 | Autoavaliação global, nota dos colegas por time | Briefing: duas pontuações, média separada em cada time | ✓ Good |
-| Notas de 1 a 10 com uma casa decimal na exibição | Padrão do design system (`8.4`) | ✓ Good |
+| Notas inteiras de 40 a 99; médias arredondadas para inteiro na exibição | Escala da ficha de jogo (fase 1 D-11, fase 3 D-00/D-02) | ✓ Good |
+| Notas dos colegas anônimas: cada um vê só as notas que deu e as médias do time | Fase 3 D-01; a média vem de uma função que só agrega para membros do time | — Pending |
 | Só o dono escala (posição, número, slot) | Policy "dono escala" já no schema | — Pending |
 | Deploy na Vercel | Sugerido no briefing para Next.js | — Pending |
 | Roadmap em fatias verticais (modo MVP) | Cada fase entrega uma tela de ponta a ponta | — Pending |
@@ -81,4 +82,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-10 after initialization*
+*Last updated: 2026-12-12 after phase 3 planning (escala 40-99, notas anônimas)*

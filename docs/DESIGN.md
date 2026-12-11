@@ -23,7 +23,7 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 ## Tipografia
 - **Archivo** (`--font-display`): `.display` (30→44px), `.headline` (28px), `.headline-md` (22px).
 - **Geist Mono** (`--font-mono`): corpo 14px, `.small` 12px, `.label` 11px caixa alta, `.label-lg` 13px caixa alta.
-- Números sempre com `.num` (tabular-nums). Notas com uma casa decimal (`8.4`, escala 1–10).
+- Números sempre com `.num` (tabular-nums). Notas inteiras de 40 a 99 (`84`); médias arredondadas para inteiro; sem nota: `-`.
 
 ## Layout
 - `.frame` (máx. 1280px, bordas laterais) · `.frame.narrow` (480px, telas de fluxo único como convite).
