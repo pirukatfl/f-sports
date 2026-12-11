@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
@@ -139,6 +140,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
           </div>
         </section>
       </main>
+      <BottomNav />
     </div>
   );
 }

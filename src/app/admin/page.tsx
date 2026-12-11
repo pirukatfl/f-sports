@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
@@ -190,6 +191,7 @@ export default async function AdminPage({ searchParams }: Props) {
           </form>
         </aside>
       </main>
+      <BottomNav />
     </div>
   );
 }
