@@ -31,6 +31,8 @@ import {
   sportSummary,
   plural,
   teamsLabel,
+  teamsCutMsg,
+  TEAM_LIST_LIMIT,
 } from '../src/lib/sports.ts';
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -309,4 +311,14 @@ test('sportSummary, plural, teamsLabel', () => {
   assert.equal(teamsLabel(1), '01 time');
   assert.equal(teamsLabel(0), '00 times');
   assert.equal(teamsLabel(12), '12 times');
+});
+
+test('teamsCutMsg: aviso só quando a lista de times foi cortada (IN-08)', () => {
+  assert.equal(TEAM_LIST_LIMIT, 1000);
+  assert.equal(teamsCutMsg(0, 0), null);
+  assert.equal(teamsCutMsg(12, 12), null);
+  assert.equal(
+    teamsCutMsg(1000, 1500),
+    'Mostrando 1000 de 1500 times: a lista para em 1000. A contagem de cada esporte inclui todos.',
+  );
 });

@@ -4,7 +4,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
 import { formationText, parseFormation } from '@/lib/formation';
-import { plural, sportSummary, teamsLabel } from '@/lib/sports';
+import { TEAM_LIST_LIMIT, plural, sportSummary, teamsCutMsg, teamsLabel } from '@/lib/sports';
 import { NewSportForm } from './NewSportForm';
 
 export const metadata: Metadata = { title: 'Admin · Esportes' };
@@ -35,7 +35,8 @@ export default async function AdminPage() {
     supabase.from('skills').select('sport').eq('active', true),
     // Contagens de todos os times: a RLS só mostraria os times do admin (RESEARCH Pitfall 4).
     supabase.rpc('sport_team_counts'),
-    supabase.rpc('teams_by_sport'),
+    // Limite explícito: sem ele o max-rows do PostgREST corta em silêncio (IN-08).
+    supabase.rpc('teams_by_sport').limit(TEAM_LIST_LIMIT),
   ]);
   if (sportsRes.error || positionsRes.error || skillsRes.error || countsRes.error || teamsRes.error) {
     throw new Error('admin: leitura falhou');
@@ -52,6 +53,9 @@ export default async function AdminPage() {
   const groups = sports
     .map((s) => ({ key: s.key, label: s.label, teams: teams.filter((t) => t.sport === s.key) }))
     .filter((g) => g.teams.length > 0);
+  // Totais vêm das contagens (todas as linhas); a lista pode ter sido cortada em TEAM_LIST_LIMIT.
+  const totalTeams = counts.reduce((sum, c) => sum + Number(c.teams), 0);
+  const cutMsg = teamsCutMsg(teams.length, totalTeams);
 
   return (
     <div className="frame">
@@ -116,11 +120,12 @@ export default async function AdminPage() {
           {/* Só leitura: o admin não é membro dos outros times, então /times/{id} daria 404 pela RLS. */}
           <section className="section roomy">
             <div className="stack">
-              <h2 className="label accent">Times por esporte ({pad(teams.length)})</h2>
+              <h2 className="label accent">Times por esporte ({pad(totalTeams)})</h2>
+              {cutMsg && <p className="muted">{cutMsg}</p>}
               {groups.length > 0 ? (
                 groups.map((g) => (
                   <div className="stack-xs" key={g.key}>
-                    <span className="label muted">{`${g.label} · ${plural(g.teams.length, 'time', 'times')}`}</span>
+                    <span className="label muted">{`${g.label} · ${plural(teamCount(g.key), 'time', 'times')}`}</span>
                     <ul className="list">
                       {g.teams.map((t) => (
                         <li key={t.team_id}>

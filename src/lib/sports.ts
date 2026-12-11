@@ -291,6 +291,15 @@ export function lastActiveMsg(kind: EntryKind): string {
   return `Um esporte ativo precisa de pelo menos 1 ${lower(kind)} ativa. Desative o esporte antes.`;
 }
 
+/** Máximo de linhas da lista "Times por esporte" no /admin (o max-rows padrão do PostgREST). */
+export const TEAM_LIST_LIMIT = 1000;
+
+/** Aviso quando a lista "Times por esporte" foi cortada (IN-08); null quando ela mostra todos os times. */
+export function teamsCutMsg(shown: number, total: number): string | null {
+  if (shown >= total) return null;
+  return `Mostrando ${shown} de ${plural(total, 'time', 'times')}: a lista para em ${TEAM_LIST_LIMIT}. A contagem de cada esporte inclui todos.`;
+}
+
 /** "Ala foi para o 2º lugar." */
 export function movedMsg(name: string, place: number): string {
   return `${name} foi para o ${place}º lugar.`;

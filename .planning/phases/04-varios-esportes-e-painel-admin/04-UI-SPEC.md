@@ -334,6 +334,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Sucesso: habilidade desativada | Habilidade {nome} desativada. Ela some das avaliações; as notas ficam guardadas. |
 | Sucesso: habilidade reativada | Habilidade {nome} reativada. As notas antigas voltam a contar. |
 | Sucesso: ordem | {Nome} foi para o {n}º lugar. |
+| Aviso: lista "Times por esporte" cortada | Mostrando {n} de {T} times: a lista para em 1000. A contagem de cada esporte inclui todos. (`p.muted` abaixo do título; o título e cada grupo usam as contagens de `sport_team_counts`; revisão IN-08) |
 | Empty state heading (`/admin` sem esportes) | Nenhum esporte ainda |
 | Empty state body (`/admin` sem esportes) | Cadastre o primeiro esporte no formulário "Novo esporte". |
 | Empty state (sem posições) | Nenhuma posição ainda. Adicione a primeira abaixo, ex.: GOL · Goleiro. |
