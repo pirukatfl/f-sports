@@ -87,7 +87,7 @@ Plans:
 
 ### Phase 4: Vários esportes e painel admin
 **Goal**: O app aceita vários esportes: um admin cadastra esportes, habilidades, posições e número de titulares no painel do Payload CMS (escolha do usuário em 2026-12-11), e cada time joga um esporte
-**Notes**: Payload 3 roda dentro do app Next em /admin, com login próprio de admin e tabelas num schema Postgres separado (`payload`) do mesmo Supabase. Os esportes e habilidades editados no Payload são copiados por hooks para `public.sports`/`public.skills`, que o app lê com RLS. O usuário fornece a connection string do banco no .env.local.
+**Notes**: Payload 3 roda dentro do app Next em /admin, com login próprio de admin e tabelas num schema Postgres separado (`payload`) do mesmo Supabase. Os esportes e habilidades editados no Payload são copiados por hooks para `public.sports`/`public.skills`, que o app lê com RLS. O usuário fornece a connection string do banco no .env.local. Hospedagem na Vercel: Payload usa a conexão em pool do Supabase (porta 6543) e migrations do Payload rodam no deploy (sem push em produção); uploads, se houver, vão para o Storage do Supabase.
 **Mode:** mvp
 **Depends on**: Phase 3
 **Requirements**: ESP-01, ESP-02, ESP-03, ESP-04, ESP-05
