@@ -15,7 +15,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 1: Perfil com foto** - Editar nome, enviar foto e exibi-la nas listas; barra inferior mobile
 - [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
 - [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
-- [ ] **Phase 4: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
+- [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel /admin
+- [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
 
@@ -84,10 +85,23 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
-### Phase 4: PWA e produção
-**Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade
+### Phase 4: Vários esportes e painel admin
+**Goal**: O app aceita vários esportes: um admin cadastra esportes, habilidades, posições e número de titulares num painel, e cada time joga um esporte
 **Mode:** mvp
 **Depends on**: Phase 3
+**Requirements**: ESP-01, ESP-02, ESP-03, ESP-04, ESP-05
+**Success Criteria** (what must be TRUE):
+  1. Um usuário marcado como admin abre /admin e cria, edita e desativa esportes; quem não é admin não acessa e o banco rejeita escrita dele
+  2. No painel, o admin define as habilidades, as posições e o número de titulares (e a formação) de cada esporte
+  3. Ao criar um time, o dono escolhe o esporte; times antigos são futsal
+  4. Campinho, escalação e avaliação usam as posições, o número de titulares e as habilidades do esporte do time
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 5: PWA e produção
+**Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade
+**Mode:** mvp
+**Depends on**: Phase 4
 **Requirements**: PWA-01, PWA-02, PWA-03
 **Success Criteria** (what must be TRUE):
   1. No Android e no iOS, o app pode ser adicionado à tela inicial com nome e ícone próprios
@@ -99,11 +113,12 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Perfil com foto | 5/5 | In Progress | - |
 | 2. Escalação | 5/5 | In Progress | - |
 | 3. Habilidades | 0/TBD | Not started | - |
-| 4. PWA e produção | 0/TBD | Not started | - |
+| 4. Vários esportes e painel admin | 0/TBD | Not started | - |
+| 5. PWA e produção | 0/TBD | Not started | - |

@@ -31,6 +31,14 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 - [ ] **HAB-04**: Na ficha do jogador dentro de um time aparecem, por habilidade, a autoavaliação e a média do time (com o número de votos)
 - [ ] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, com uma casa decimal
 
+### Vários esportes e painel admin
+
+- [ ] **ESP-01**: Admin (usuário marcado no banco) acessa /admin; quem não é admin não acessa e não consegue escrever nas tabelas de esportes
+- [ ] **ESP-02**: Admin cria, edita e desativa esportes (nome, número de titulares, formação)
+- [ ] **ESP-03**: Admin define as habilidades e as posições de cada esporte
+- [ ] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
+- [ ] **ESP-05**: Campinho, escalação e avaliação usam posições, titulares e habilidades do esporte do time
+
 ### PWA e produção
 
 - [ ] **PWA-01**: Usuário instala o app na tela inicial (Android e iOS) com nome e ícones próprios
@@ -62,7 +70,6 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Feature | Reason |
 |---------|--------|
-| Outros esportes | Foco inicial é futsal (5 titulares, GOL/FIX/ALA/PIV) |
 | Torneios e campeonatos | Fora do núcleo "montar time e avaliar" |
 | Agendamento de quadras | Outro produto |
 | Chat | A conversa já acontece no grupo da pelada |
@@ -90,9 +97,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HAB-03 | Phase 3 | Pending |
 | HAB-04 | Phase 3 | Pending |
 | HAB-05 | Phase 3 | Pending |
-| PWA-01 | Phase 4 | Pending |
-| PWA-02 | Phase 4 | Pending |
-| PWA-03 | Phase 4 | Pending |
+| ESP-01 | Phase 4 | Pending |
+| ESP-02 | Phase 4 | Pending |
+| ESP-03 | Phase 4 | Pending |
+| ESP-04 | Phase 4 | Pending |
+| ESP-05 | Phase 4 | Pending |
+| PWA-01 | Phase 5 | Pending |
+| PWA-02 | Phase 5 | Pending |
+| PWA-03 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 18 total
