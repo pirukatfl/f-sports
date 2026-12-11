@@ -69,6 +69,16 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
 
   const counts: { sport: string; teams: number }[] = countsRes.data ?? [];
   const teamCount = Number(counts.find((c) => c.sport === key)?.teams ?? 0);
+  // Diminuir para n titulares: quantos times têm alguém nas vagas que somem (IN-01). Só com times; no máximo 14 RPCs.
+  const over: Record<number, number> = {};
+  if (teamCount > 0) {
+    const targets = Array.from({ length: cfg.starters - 1 }, (_, i) => i + 1);
+    const res = await Promise.all(targets.map((n) => supabase.rpc('sport_teams_over', { p_sport: key, p_starters: n })));
+    res.forEach((r, i) => {
+      if (r.error) throw new Error('admin: leitura falhou');
+      over[targets[i]] = Number(r.data ?? 0);
+    });
+  }
   const createdMsg = ok === 'criado' ? adminOk('criado', sport.label) : null;
 
   // Seção 01: só códigos fixos da URL viram texto.
@@ -177,6 +187,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               suggest={stored}
               positions={cfg.positions}
               teams={teamCount}
+              over={over}
             />
           </div>
         </section>

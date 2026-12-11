@@ -25,6 +25,7 @@ export function FormationEditor({
   suggest,
   positions,
   teams,
+  over,
 }: {
   sportKey: string;
   formation: string;
@@ -34,6 +35,8 @@ export function FormationEditor({
   suggest: Record<number, string | null>;
   positions: { key: string; label: string }[];
   teams: number;
+  /** Diminuir para n titulares: quantos times têm alguém nas vagas acima de n (sport_teams_over). */
+  over: Record<number, number>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [text, setText] = useState(formation);
@@ -59,7 +62,9 @@ export function FormationEditor({
   const known = new Set(positions.map((p) => p.key));
   const shown: Record<number, string | null> = {};
   for (const [n, v] of Object.entries(slots)) shown[Number(n)] = v !== null && known.has(v) ? v : null;
-  const shrinking = parsed !== null && parsed.starters < starters && teams > 0;
+  // Só pede confirmação quando algum time tem alguém nas vagas que somem; a pergunta conta só esses times (IN-01).
+  const affected = parsed !== null && parsed.starters < starters ? (over[parsed.starters] ?? 0) : 0;
+  const shrinking = affected > 0;
   // Com times no esporte, "Tem goleiro" fica travado (o servidor confere de novo).
   const gkLocked = teams > 0;
 
@@ -282,7 +287,7 @@ export function FormationEditor({
         <ConfirmInline
           trigger="Salvar formação"
           triggerClassName="btn btn-accent btn-block"
-          question={shrinkQuestion(parsed.starters, starters, teams)}
+          question={shrinkQuestion(parsed.starters, starters, affected)}
           confirmLabel="Diminuir titulares"
           cancelLabel={`Manter ${starters} titulares`}
           pendingLabel="Salvando…"

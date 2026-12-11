@@ -301,7 +301,10 @@ export function formationSavedMsg(formation: string, starters: number): string {
   return `Formação salva: ${formation}, ${plural(starters, 'titular', 'titulares')}.`;
 }
 
-/** Confirmação de "Diminuir titulares": quem está nas vagas que somem vai para o banco. */
+/**
+ * Confirmação de "Diminuir titulares": quem está nas vagas que somem vai para o banco. `teams` = times com alguém
+ * nessas vagas (sport_teams_over), não todos os times do esporte (IN-01).
+ */
 export function shrinkQuestion(next: number, prev: number, teams: number): string {
   const slots = next + 1 === prev ? `na vaga ${prev}` : `nas vagas ${next + 1} a ${prev}`;
   return `Diminuir para ${plural(next, 'titular', 'titulares')}? Em ${plural(teams, 'time', 'times')}, quem está ${slots} vai para o banco.`;
