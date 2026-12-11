@@ -81,8 +81,17 @@ Plans:
   2. Usuário abre "Avaliar", escolhe um colega de um time, envia notas e consegue alterá-las depois
   3. Ninguém consegue avaliar a si mesmo nem alguém de fora dos seus times (bloqueado pela RLS)
   4. A ficha do jogador no time mostra, por habilidade, autoavaliação e média do time com o número de votos
-  5. A nota geral no elenco reflete a média dos colegas naquele time, com uma casa decimal
-**Plans**: TBD
+  5. A nota geral no elenco reflete a média dos colegas naquele time, como número inteiro (escala 40–99, D-02)
+**Plans**: 4 plans
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Regras das notas no banco: esportes, escala 40–99, notas dos colegas anônimas, quem avalia quem; docs na escala nova (migration aplicada por humano) — wave 1
+- [ ] 03-02-PLAN.md — Autoavaliação por esporte em /perfil e "Média por time" + contrato puro ratings.ts testado, SkillRatings e CSS da fase (tracer) — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-03-PLAN.md — Avaliar: /avaliar (time → colega → notas), enviar e alterar depois, barra inferior e topo — wave 2
+- [ ] 03-04-PLAN.md — Ficha do jogador no time (membro e dono) e nota geral inteira na página do time — wave 2
 **UI hint**: yes
 
 ### Phase 4: Vários esportes e painel admin
@@ -120,6 +129,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Perfil com foto | 5/5 | In Progress | - |
 | 2. Escalação | 5/5 | In Progress | - |
-| 3. Habilidades | 0/TBD | Not started | - |
+| 3. Habilidades | 0/4 | Planned | - |
 | 4. Vários esportes e painel admin | 0/TBD | Not started | - |
 | 5. PWA e produção | 0/TBD | Not started | - |
