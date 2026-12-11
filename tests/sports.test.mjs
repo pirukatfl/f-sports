@@ -12,6 +12,7 @@ import {
   parseShape,
   shiftSuggestions,
   slotSuggestion,
+  slotGroups,
   visibleSuggestions,
   moveOrder,
   adminError,
@@ -136,6 +137,20 @@ test('slotSuggestion: ativa ou já gravada; o resto vira null (WR-06)', () => {
   for (const v of ['PIV', '', null, 'G', 'GOLEIRO', 42, undefined]) assert.equal(slotSuggestion(v, allowed), null, String(v));
 });
 
+test('slotGroups: um grupo por sugestão, vagas 1-based na ordem', () => {
+  assert.deepEqual(slotGroups(['GOL', 'FIX', 'ALA', 'ALA', 'PIV']), [
+    ['GOL', [1]],
+    ['FIX', [2]],
+    ['ALA', [3, 4]],
+    ['PIV', [5]],
+  ]);
+  assert.deepEqual(slotGroups([null, 'ALA', null]), [
+    [null, [1, 3]],
+    ['ALA', [2]],
+  ]);
+  assert.deepEqual(slotGroups([]), []);
+});
+
 test('moveOrder: ordena por sort e chave, troca com o vizinho e renumera', () => {
   const list = [
     { key: 'GOL', sort: 1 },
@@ -198,6 +213,7 @@ test('adminOk e adminErro: só códigos fixos', () => {
   assert.equal(adminErro('confirmar'), 'Recarregue a página e confirme para diminuir os titulares.');
   assert.equal(adminErro('goleiro'), 'Com times usando este esporte, o goleiro não pode ser ligado ou desligado.');
   assert.equal(adminErro('goleiro'), GOALKEEPER_LOCKED);
+  assert.equal(adminErro('sugestoes'), 'A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo.');
   for (const c of ['__proto__', 'toString', 'hasOwnProperty', '', undefined, ['nome']]) assert.equal(adminErro(c), null);
 });
 

@@ -23,6 +23,7 @@ import {
   parseShape,
   parseShort,
   skillKey,
+  slotGroups,
   slotSuggestion,
   sportKey,
   type EntryKind,
@@ -135,12 +136,17 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   const shape = parseShape(form.get('shape'));
   if (!shape) return fail(GENERIC);
 
-  const { data: current, error: readError } = await supabase
-    .from('sports')
-    .select('starters, has_goalkeeper')
-    .eq('key', sport)
-    .maybeSingle();
+  // 1. Toda leitura e validação antes de escrever: um erro aqui não muda nada no banco (WR-03).
+  const [sportRes, positionsRes, storedRes] = await Promise.all([
+    supabase.from('sports').select('starters, has_goalkeeper').eq('key', sport).maybeSingle(),
+    supabase.from('positions').select('key').eq('sport', sport).eq('active', true),
+    // Sugestões gravadas antes de mudar a formação (o gatilho apaga as vagas que somem): as que apontam para
+    // posição desativada continuam valendo quando o editor as reenvia (WR-06).
+    supabase.from('sport_slots').select('position').eq('sport', sport),
+  ]);
+  const readError = sportRes.error ?? positionsRes.error ?? storedRes.error;
   if (readError) return fail(adminError(readError.code));
+  const current = sportRes.data;
   if (!current) return fail(GENERIC);
 
   // Com times no esporte, o goleiro não liga nem desliga (WR-01): as vagas de linha mudariam de número,
@@ -159,47 +165,44 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
     if (Number(over ?? 0) > 0 && form.get('confirm') !== '1') return fail(adminErro('confirmar') ?? GENERIC);
   }
 
-  // Sugestões gravadas antes de mudar a formação (o gatilho apaga as vagas que somem): as que apontam para posição
-  // desativada continuam valendo quando o editor as reenvia (WR-06).
-  const { data: storedSlots, error: storedError } = await supabase.from('sport_slots').select('position').eq('sport', sport);
-  if (storedError) return fail(adminError(storedError.code));
+  // Sugestões: posições ativas do esporte ou uma já gravada (WR-06); o resto vira "Sem sugestão" (null).
+  const allowed = new Set<string>((positionsRes.data ?? []).map((p) => p.key));
+  for (const s of storedRes.data ?? []) if (typeof s.position === 'string') allowed.add(s.position);
+  const groups = slotGroups(
+    Array.from({ length: f.starters }, (_, i) => slotSuggestion(form.get(`suggest.${i + 1}`), allowed)),
+  );
 
+  // 2. A formação. Daqui em diante o cache é revalidado em qualquer desfecho: o gatilho já pode ter criado
+  // ou apagado vagas (e mandado jogadores para o banco), e o editor e as páginas de time precisam ver isso.
   const { data, error } = await supabase
     .from('sports')
     .update({ formation: f.lines.join('-'), has_goalkeeper: goalkeeper, shape })
     .eq('key', sport)
     .select('starters');
-  if (error) return fail(adminError(error.code));
-  // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
-  if (!data?.length) return fail(adminError('42501'));
-
-  // Sugestões: posições ativas do esporte ou uma já gravada (WR-06); o resto vira "Sem sugestão" (null).
-  const { data: positions, error: posError } = await supabase
-    .from('positions')
-    .select('key')
-    .eq('sport', sport)
-    .eq('active', true);
-  if (posError) return fail(adminError(posError.code));
-  const allowed = new Set<string>((positions ?? []).map((p) => p.key));
-  for (const s of storedSlots ?? []) if (typeof s.position === 'string') allowed.add(s.position);
-  const groups = new Map<string | null, number[]>();
-  for (let n = 1; n <= f.starters; n++) {
-    const value = slotSuggestion(form.get(`suggest.${n}`), allowed);
-    const slots = groups.get(value);
-    if (slots) slots.push(n);
-    else groups.set(value, [n]);
+  if (error || !data?.length) {
+    revalidatePath('/', 'layout');
+    // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
+    return fail(adminError(error ? error.code : '42501'));
   }
+
+  // 3. As sugestões, só depois: as vagas novas nascem no gatilho do passo 2. Cada grupo confere as linhas gravadas;
+  // se algum falhar, a formação já está salva e a mensagem diz isso (sem RPC transacional: decisão do orquestrador).
+  let suggestionsOk = true;
   for (const [position, slots] of groups) {
-    const { error: slotError } = await supabase
+    const { data: rows, error: slotError } = await supabase
       .from('sport_slots')
       .update({ position })
       .eq('sport', sport)
-      .in('slot', slots);
-    if (slotError) return fail(adminError(slotError.code));
+      .in('slot', slots)
+      .select('slot');
+    if (slotError || (rows ?? []).length !== slots.length) {
+      suggestionsOk = false;
+      break;
+    }
   }
 
-  // O editor e todas as páginas de time do esporte mudam.
   revalidatePath('/', 'layout');
+  if (!suggestionsOk) return fail(adminErro('sugestoes') ?? GENERIC);
   return { ok: true, msg: formationSavedMsg(formationText(f.lines, goalkeeper), f.starters) };
 }
 

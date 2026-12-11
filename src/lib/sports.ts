@@ -80,6 +80,7 @@ const ERRO_COPY = new Map<string, string>([
   ['nome-item', 'O nome vai de 2 a 30 caracteres.'],
   ['confirmar', 'Recarregue a página e confirme para diminuir os titulares.'],
   ['goleiro', GOALKEEPER_LOCKED],
+  ['sugestoes', 'A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo.'],
 ]);
 
 /** Texto de ?ok= (código fixo) ou null; o valor cru da URL nunca é renderizado. */
@@ -187,6 +188,20 @@ export function slotSuggestion(raw: unknown, allowed: ReadonlySet<string>): stri
   if (raw === null || raw === '') return null;
   const key = parsePositionKey(raw);
   return key !== null && allowed.has(key) ? key : null;
+}
+
+/**
+ * Vagas agrupadas por sugestão (valores[0] = vaga 1), na ordem em que cada sugestão aparece primeiro:
+ * um UPDATE por grupo em vez de um por vaga.
+ */
+export function slotGroups(values: readonly (string | null)[]): [string | null, number[]][] {
+  const groups = new Map<string | null, number[]>();
+  values.forEach((v, i) => {
+    const slots = groups.get(v);
+    if (slots) slots.push(i + 1);
+    else groups.set(v, [i + 1]);
+  });
+  return [...groups];
 }
 
 type Ordered = { key: string; sort: number };
