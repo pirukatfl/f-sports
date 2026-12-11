@@ -5,6 +5,8 @@ import {
   GOALKEEPER_LOCKED,
   sportKey,
   skillKey,
+  skillKeyVariant,
+  SKILL_KEY_TRIES,
   isEntryKey,
   parseLabel,
   parsePositionKey,
@@ -248,6 +250,27 @@ test('formationSavedMsg e shrinkQuestion', () => {
   assert.equal(shrinkQuestion(3, 5, 2), 'Diminuir para 3 titulares? Em 2 times, quem está nas vagas 4 a 5 vai para o banco.');
   assert.equal(shrinkQuestion(4, 5, 1), 'Diminuir para 4 titulares? Em 1 time, quem está na vaga 5 vai para o banco.');
   assert.equal(shrinkQuestion(1, 11, 3), 'Diminuir para 1 titular? Em 3 times, quem está nas vagas 2 a 11 vai para o banco.');
+});
+
+test('skillKeyVariant: sufixo numérico quando a chave já existe (WR-04)', () => {
+  assert.equal(skillKeyVariant('futebol_passe', 1), 'futebol_passe');
+  assert.equal(skillKeyVariant('futebol_passe', 2), 'futebol_passe_2');
+  assert.equal(skillKeyVariant('futebol_passe', 12), 'futebol_passe_12');
+  // Chave de 40 caracteres: corta antes do sufixo, sem '_' sobrando.
+  const long = skillKey('abcdefghij_abcdefghij_abcdefghi', 'Finalização forte');
+  assert.equal(long, skillKey('abcdefghij_abcdefghij_abcdefghi', 'Finalização'));
+  const v = skillKeyVariant(long, 2);
+  assert.ok(v.length <= 40);
+  assert.ok(v.endsWith('_2'));
+  assert.notEqual(v, long);
+  assert.equal(isEntryKey('habilidade', v), true);
+  assert.equal(skillKeyVariant('a'.repeat(39) + '_x', 3), 'a'.repeat(38) + '_3');
+  // Prefixo cruzado: futebol + "Society passe" e futebol_society + "Passe" dão a mesma chave; a 2ª vira _2.
+  assert.equal(skillKey('futebol', 'Society passe'), skillKey('futebol_society', 'Passe'));
+  assert.equal(skillKeyVariant(skillKey('futebol_society', 'Passe'), 2), 'futebol_society_passe_2');
+  assert.equal(skillKeyVariant('Inválida', 1), null);
+  assert.ok(SKILL_KEY_TRIES >= 2);
+  for (let i = 1; i <= SKILL_KEY_TRIES; i++) assert.equal(isEntryKey('habilidade', skillKeyVariant(long, i)), true);
 });
 
 test('isEntryKey: formato das chaves de posição e habilidade', () => {

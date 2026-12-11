@@ -7,6 +7,7 @@ import { FORMATION_COPY, checkFormation, formationIssue, formationText } from '@
 import { isSportKey } from '@/lib/ratings';
 import {
   MAX_ACTIVE,
+  SKILL_KEY_TRIES,
   activation,
   adminErro,
   adminError,
@@ -23,6 +24,7 @@ import {
   parseShape,
   parseShort,
   skillKey,
+  skillKeyVariant,
   slotGroups,
   slotSuggestion,
   sportKey,
@@ -208,7 +210,7 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
 
 /**
  * Seções 03 e 04 (D-03, ESP-03): adiciona uma posição (sigla imutável + nome) ou uma habilidade (nome + sigla
- * curta opcional; chave `${esporte}_${slug}`). Entra no fim da lista. Limite de MAX_ACTIVE ativas por esporte.
+ * curta opcional; chave `${esporte}_${slug}`, com `_2`, `_3`… se já existir). Entra no fim da lista. Limite de MAX_ACTIVE ativas por esporte.
  */
 export async function addEntry(sport: string, kind: string, form: FormData): Promise<AdminResult> {
   const supabase = await requireAdmin();
@@ -244,10 +246,22 @@ export async function addEntry(sport: string, kind: string, form: FormData): Pro
   if (list.filter((r) => r.active).length >= MAX_ACTIVE) return fail(limitMsg(entry.kind));
   const sort = list.reduce((max, r) => Math.max(max, r.sort), 0) + 1;
 
-  const row: { sport: string; key: string; label: string; sort: number; short?: string | null } =
-    entry.kind === 'posicao' ? { sport, key, label, sort } : { sport, key, label, short, sort };
-  const { error } = await supabase.from(entry.table).insert(row);
-  if (error) return fail(error.code === '23505' ? duplicateMsg(entry.kind, name) : adminError(error.code));
+  if (entry.kind === 'posicao') {
+    const { error } = await supabase.from('positions').insert({ sport, key, label, sort });
+    if (error) return fail(error.code === '23505' ? duplicateMsg(entry.kind, name) : adminError(error.code));
+  } else {
+    // skills.key é única no app inteiro: o nome já foi conferido acima, então 23505 aqui é só a chave batendo
+    // com a de outro esporte (ou um corte em 40 caracteres). Tenta `_2`, `_3`… (WR-04).
+    let saved = false;
+    for (let attempt = 1; attempt <= SKILL_KEY_TRIES && !saved; attempt++) {
+      const candidate = skillKeyVariant(key, attempt);
+      if (!candidate) break;
+      const { error } = await supabase.from('skills').insert({ sport, key: candidate, label, short, sort });
+      if (!error) saved = true;
+      else if (error.code !== '23505') return fail(adminError(error.code));
+    }
+    if (!saved) return fail(GENERIC);
+  }
 
   revalidatePath('/', 'layout');
   return { ok: true, msg: entryMsg(entry.kind, 'adicionada', name) };

@@ -107,6 +107,21 @@ export function skillKey(sport: string, label: string): string | null {
   return SKILL_KEY.test(key) ? key : null;
 }
 
+/** Tentativas de chave de habilidade antes de desistir (WR-04). */
+export const SKILL_KEY_TRIES = 20;
+
+/**
+ * Chave alternativa quando a de `skillKey` já existe em outro lugar do app (corte em 40 caracteres ou prefixo de
+ * outro esporte; WR-04): tentativa 1 = a própria chave, 2 = `${chave}_2`, 3 = `${chave}_3`… sempre até 40
+ * caracteres. A chave nunca aparece e nunca muda, então não precisa ser bonita.
+ */
+export function skillKeyVariant(base: string, attempt: number): string | null {
+  if (attempt <= 1) return SKILL_KEY.test(base) ? base : null;
+  const suffix = `_${attempt}`;
+  const key = `${base.slice(0, 40 - suffix.length).replace(/_+$/, '')}${suffix}`;
+  return SKILL_KEY.test(key) ? key : null;
+}
+
 // Map (e não objeto) para que um tipo vindo do formulário como '__proto__' nunca encontre nada.
 const ENTRY_KEY = new Map<string, RegExp>([
   ['posicao', POSITION_KEY],
