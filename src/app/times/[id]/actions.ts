@@ -35,7 +35,9 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError(error.code), gone: true };
     }
-    if (error.code === '22023') {
+    // 23503 aqui é a FK da vaga (team_members_slot_fkey): o admin diminuiu os titulares entre a checagem e o
+    // UPDATE (IN-02). As posições gravadas por set_lineup_slot vêm de sport_slots, que já tem FK para positions.
+    if (error.code === '22023' || error.code === '23503') {
       // A vaga sumiu (o admin diminuiu os titulares): atualiza a página para o painel mostrar as vagas de agora.
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError('22023') };
