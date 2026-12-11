@@ -30,6 +30,11 @@ findings:
   total: 15
   necessity: 1
 status: issues_found
+fix_status:
+  fixed_at: 2026-12-11
+  fixed: 13
+  skipped: 2
+  open_for_human: [IN-01, IN-08]
 ---
 
 # Phase 03: Code Review Report
@@ -55,9 +60,35 @@ Scope: `git diff 5d1746f..HEAD`, excluding `.planning/`. I read the migration ag
 
 The migration is already applied (e2b2333), so every database fix below must go in a new migration.
 
+## Fix Status
+
+Fixes were applied on top of 6d3aae6, one commit per finding. There is no new migration: the database stays as applied. `npm test` passes 56/56, and `npm run typecheck` and `npm run build` are clean. The build ran in an isolated worktree with the main checkout's `node_modules` junctioned in and a temporary `turbopack.root` that was not committed.
+
+| Finding | Status | Commit | What changed |
+|---|---|---|---|
+| CR-01 | fixed: requires human verification | 722b29a | `parseRatings`: a missing field leaves the rating unchanged; only an explicit `c.{key}` deletes. `SkillRatings` sends `c.{key}` only for a skill that had a rating when the form mounted or that the user touched. The `/avaliar` and `/perfil` pages throw on a failed rating read. A new pt-BR `src/app/error.tsx` catches it. |
+| WR-01 | fixed | 8da0142 | The action reads `team_members` before writing and returns the 23503 text plus `revalidatePath('/avaliar')`. A 42501 on write also revalidates. |
+| WR-02 | fixed (partial-report variant, no RPC) | fe472af | The writes are still not atomic. When the delete fails after a successful upsert, both actions revalidate and return the new `PARTIAL_SAVE` text. |
+| WR-03 | fixed (copy variant) | 9ca6844 | The ficha, `/perfil` and the team rail now say "Até {n} votos por habilidade". |
+| WR-04 | fixed | 8470464 | The submit button stays focusable (`aria-disabled` only), and `onSubmit` ignores submits while pending. |
+| IN-01 | skipped (product decision) | n/a | Bring to UAT together with HAB-06. |
+| IN-02 | fixed (copy only, RLS unchanged) | af82053 | "Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha." |
+| IN-03 | fixed | 31dbb0f | New `SESSION_EXPIRED` text, "Sua sessão expirou. Entre de novo." |
+| IN-04 | fixed | 6b9ffb8 | Returns `NOTHING_RATED` when nothing was written or deleted, with a matching client guard. When only clears were applied, shows "Notas da autoavaliação apagadas." |
+| IN-05 | fixed | 346cef1 | Always-mounted `sr-only` live regions. The visible `.alert` copies them with `aria-hidden`. |
+| IN-06 | fixed | 4d3f1e1 | A `dirty` flag hides the old success message, the "Avaliar {next}" link and the guard after any edit. |
+| IN-07 | fixed | 14ed91a | `pointerdown`, Space and Enter on a "Não sei" range set the shown value. |
+| IN-08 | skipped (necessity, out of scope) | n/a | Removing the runtime guards is a separate decision about typing. |
+| IN-09 | fixed | 8494717 | `startTransition` imported from React, `two()` exported and reused, non-finite `avg_score` filtered on `/times/[id]`. |
+| IN-10 | fixed | b8971b6 | Gender-neutral copy ("Autoavaliação", "Autoavaliação: NN", "neste time ({time})"). Added `h1.sr-only.mobile-only` on `/avaliar` for when a colleague is open. |
+
+The UI-SPEC copy and behavior were updated in the same commits as each change.
+
 ## Critical Issues
 
 ### CR-01: Saved ratings are silently deleted when the form was built from a failed or stale read ("missing = delete")
+
+**Fix status:** fixed: requires human verification (722b29a)
 
 **File:** `src/lib/ratings.ts:26-44`, `src/app/avaliar/page.tsx:151-168,287-291`, `src/app/perfil/page.tsx:234-245,336`, `src/app/avaliar/actions.ts:60-72`, `src/app/perfil/actions.ts:99-106`
 
@@ -83,6 +114,8 @@ Do the same for `selfData` and `skillRows` in `src/app/perfil/page.tsx`.
 
 ### WR-01: The "colleague left the team" path (23503) cannot be reached; that case shows a misleading error and the list is not refreshed
 
+**Fix status:** fixed (8da0142)
+
 **File:** `src/app/avaliar/actions.ts:54-57,75,82-86`, `src/lib/ratings.ts:56`, `supabase/migrations/20261212000000_habilidades.sql:70-78`
 
 **Issue:**
@@ -105,6 +138,8 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### WR-02: Upsert and delete are not atomic; a partial save is reported as a failure and the list is not revalidated
 
+**Fix status:** fixed: partial-save message + revalidate, no RPC (fe472af)
+
 **File:** `src/app/avaliar/actions.ts:43-72`, `src/app/perfil/actions.ts:94-106`
 
 **Issue:** The rated skills are upserted in one PostgREST request and the "Não sei" skills are deleted in a second one. If the delete fails, the upsert stays committed, yet the user sees "Não foi possível enviar a avaliação…". Because of the early `return`, `revalidatePath` is never called, so the colleague's "Nota NN" and the averages stay stale until the next navigation. The database ends up in a state the user was told was not saved.
@@ -112,6 +147,8 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 **Fix:** Do both writes in one statement or transaction. One option is a `security invoker` RPC, e.g. `save_peer_ratings(p_team uuid, p_rated uuid, p_set jsonb, p_clear text[])`, that upserts and deletes in a single function body, so RLS still applies (new migration). At minimum, call `revalidatePath` on every exit after the first successful write.
 
 ### WR-03: Vote copy undercounts colleagues ("Avaliado por 1 colega" when two colleagues rated)
+
+**Fix status:** fixed: copy variant (9ca6844)
 
 **File:** `src/lib/ratings.ts:140,145-154`, `src/app/perfil/page.tsx:48`, `src/app/times/[id]/page.tsx:68,144`
 
@@ -123,6 +160,8 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### WR-04: Disabling the focused submit button drops keyboard focus to `<body>` on every save
 
+**Fix status:** fixed (8470464)
+
 **File:** `src/app/avaliar/PeerRatingForm.tsx:126,151`, `src/app/perfil/SelfRatingForm.tsx:68,85`
 
 **Issue:** While pending, both forms set `disabled` on the submit button and on the whole `<fieldset>`. Under the HTML focus-fixup rule, Chromium moves focus off an element that becomes disabled. A keyboard or screen-reader user who presses "Enviar avaliação" therefore ends up at the top of the document. On `/avaliar` they then have to tab back through the TopBar, the team switcher and the whole colleague list to reach "Avaliar {next}". The UI-SPEC sets a focus order; this breaks it after every submit. `aria-disabled` is set as well, but `disabled` wins.
@@ -133,11 +172,15 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### IN-01: Per-skill "Votos" and time differencing widen the accepted inference leak (T-03-21)
 
+**Fix status:** skipped: accepted product decision, take to UAT
+
 **File:** `src/components/PlayerSheet.tsx:69`, `supabase/migrations/20261212000000_habilidades.sql:101-106`
 **Issue:** The accepted leak is described as "1-2 votes". The ficha also shows the vote count for each skill. Together with "Não sei", that lets members fingerprint raters: for example, the only person who rates "Goleiro". Any member who reloads before and after a known colleague says "I just rated you" can also recover that colleague's exact score from `n·avg_n − (n−1)·avg_{n−1}`, at any team size. This is still D-01-compliant (no row exposes `rater_id` together with `score`).
 **Fix:** Bring this to UAT along with HAB-06. If it matters, hide the per-skill vote counts, or use the same minimum-vote threshold.
 
 ### IN-02: `/perfil` copy says only colleagues see self-ratings; any logged-in user can read them
+
+**Fix status:** fixed: copy only (af82053)
 
 **File:** `src/app/perfil/page.tsx:124`
 **Issue:** "Seus colegas veem estas notas na sua ficha." The policy "autoavaliação visível" is `using (true)`, so any authenticated user can query anyone's `self_ratings` (accepted decision 2). The copy understates who can see them.
@@ -145,11 +188,15 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### IN-03: An expired session is reported as an authorization error
 
+**Fix status:** fixed (31dbb0f)
+
 **File:** `src/app/avaliar/actions.ts:24`, `src/app/perfil/actions.ts:81`
 **Issue:** `!user` returns the 42501 text "Você só pode avaliar colegas dos seus times." (and the generic self text for `/perfil`). A user whose session expired gets a wrong explanation and no way to log back in.
 **Fix:** Add a fixed `SESSION_EXPIRED` message ("Sua sessão expirou. Entre de novo.") or `redirect('/login?next=/avaliar')`.
 
 ### IN-04: The self-assessment form reports "Autoavaliação salva." when nothing was saved
+
+**Fix status:** fixed (6b9ffb8)
 
 **File:** `src/app/perfil/actions.ts:110`, `src/app/perfil/SelfRatingForm.tsx:77-80`
 **Issue:** If everything is "Não sei" and nothing existed before, nothing is written, yet the form shows success. `cleared` is computed but never used. This is inconsistent with the peer flow, which returns `NOTHING_RATED`.
@@ -157,11 +204,15 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### IN-05: Live regions are mounted together with their text, so announcements are unreliable
 
+**Fix status:** fixed (346cef1)
+
 **File:** `src/app/avaliar/PeerRatingForm.tsx:131-147`, `src/app/perfil/SelfRatingForm.tsx:72-81`
 **Issue:** The `role="status"` and `role="alert"` paragraphs are created with their content already inside. NVDA and VoiceOver often skip a live region that is inserted already filled, so the success message may never be read (worse with WR-04).
 **Fix:** Always render an empty `<p role="status" aria-live="polite">` container and change only its text.
 
 ### IN-06: Success and guard messages stay visible after the user edits again
+
+**Fix status:** fixed (4d3f1e1)
 
 **File:** `src/app/avaliar/PeerRatingForm.tsx:53,110-115,136-147`, `src/app/perfil/SelfRatingForm.tsx:77-80`
 **Issue:** After "Avaliação de X salva.", moving a slider leaves the success message (and the "Avaliar {next}" link) visible even though the change is unsaved. `guard` (NOTHING_RATED) also stays until the next submit.
@@ -169,11 +220,15 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 
 ### IN-07: Clicking the thumb of a "Não sei" slider does nothing
 
+**Fix status:** fixed (14ed91a)
+
 **File:** `src/components/SkillRatings.tsx:74-84`
 **Issue:** When `v === null`, the range still shows its last position `p`. Clicking or tapping the thumb at that same value fires no `input` event, so the skill stays "Não sei". The user has to drag or uncheck the box, which is confusing on mobile.
 **Fix:** Add an `onPointerDown` (and `onKeyDown` for Space/Enter) that calls `onChange(k.key, p)` when `v === null`.
 
 ### IN-08: Impossible-state guard: `typeof k === 'string'` filters on NOT NULL text columns
+
+**Fix status:** skipped: necessity finding, out of scope
 
 **File:** `src/app/avaliar/actions.ts:37`, `src/app/perfil/actions.ts:87`, `src/app/perfil/page.tsx:256`
 **Category:** necessity
@@ -181,6 +236,8 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 **Fix:** Generate Supabase types (`supabase gen types`) or cast once (`as { key: string }[]`), and drop the runtime filters.
 
 ### IN-09: Small code-quality items
+
+**Fix status:** fixed (8494717)
 
 **File:** `src/app/avaliar/PeerRatingForm.tsx:4,62`, `src/app/perfil/SelfRatingForm.tsx:3,44`, `src/app/avaliar/page.tsx:210`
 **Issue:**
@@ -190,6 +247,8 @@ Alternatively, treat 42501 the same as 23503 in `fail()` and revalidate on both.
 **Fix:** Import `startTransition` directly; export and reuse `two`; filter in the same way everywhere.
 
 ### IN-10: Accessibility and pt-BR copy notes
+
+**Fix status:** fixed (b8971b6)
 
 **File:** `src/app/avaliar/page.tsx:131,140`, `src/app/avaliar/PeerRatingForm.tsx:91`, `src/app/avaliar/page.tsx:196`
 **Issue:**
