@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
+import { isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 export async function updateName(form: FormData) {
   const supabase = await createClient();
@@ -64,4 +65,47 @@ export async function removeAvatar(): Promise<{ ok: boolean }> {
 
   revalidatePath('/', 'layout');
   return { ok: true };
+}
+
+/**
+ * Autoavaliação de um esporte (D-03, D-04). Habilidades com nota são gravadas (upsert);
+ * as marcadas "Não sei" deste esporte são apagadas. Erros voltam como texto fixo,
+ * sem redirect, para o formulário manter os valores que o usuário deixou.
+ */
+export async function saveSelfRatings(sport: string, _prev: RatingState, form: FormData): Promise<RatingState> {
+  const supabase = await createClient();
+  // Server Actions são endpoints POST públicos: autentica aqui dentro.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: ratingError('42501', 'self') };
+  if (!isSportKey(sport)) return { ok: false, error: ratingError(undefined, 'self') };
+
+  // Só as habilidades deste esporte: o formulário de um esporte nunca apaga notas de outro.
+  const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', sport);
+  if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'self') };
+  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
+  if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'self') };
+
+  const parsed = parseRatings(form, keys);
+  if (!parsed) return { ok: false, error: ratingError('23514', 'self') };
+
+  // RLS "autoavaliação própria" (user_id = auth.uid()) e o check 40..99 são a barreira real.
+  if (parsed.set.length > 0) {
+    const rows = parsed.set.map((r) => ({ user_id: user.id, skill: r.skill, score: r.score }));
+    const { error } = await supabase.from('self_ratings').upsert(rows, { onConflict: 'user_id,skill' });
+    if (error) return { ok: false, error: ratingError(error.code, 'self') };
+  }
+  if (parsed.clear.length > 0) {
+    const { error } = await supabase
+      .from('self_ratings')
+      .delete()
+      .eq('user_id', user.id)
+      .in('skill', parsed.clear);
+    if (error) return { ok: false, error: ratingError(error.code, 'self') };
+  }
+
+  // A autoavaliação também aparece na ficha e em /avaliar.
+  revalidatePath('/', 'layout');
+  return { ok: true, cleared: parsed.set.length === 0 };
 }
