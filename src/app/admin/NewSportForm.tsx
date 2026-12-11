@@ -62,7 +62,7 @@ export function NewSportForm() {
           minLength={2}
           maxLength={40}
           required
-          placeholder="Ex: Futebol society"
+          placeholder="Ex.: Futebol society"
           readOnly={isPending}
         />
       </label>
@@ -76,7 +76,7 @@ export function NewSportForm() {
             inputMode="text"
             autoComplete="off"
             required
-            placeholder="Ex: 2-3-1"
+            placeholder="Ex.: 2-3-1"
             readOnly={isPending}
             aria-describedby="novo-formacao-ajuda"
           />

@@ -338,7 +338,7 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
                 />
               </label>
               <label className="field" style={{ width: 'auto' }}>
-                <span>Sigla</span>
+                <span>Sigla curta (opcional)</span>
                 <input
                   className="input short"
                   name="short"

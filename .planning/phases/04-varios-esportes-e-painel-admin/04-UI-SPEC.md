@@ -193,8 +193,8 @@ Layout `.workspace.w-8-4`, o mesmo de `/times`.
 
 **Trilho (`aside.rail`):** `form.card.strong` (gap 16px), igual ao "Criar novo time":
 1. `.stack-xs`: `span.label.accent` "Novo esporte" + `h2.headline-md` "Cadastrar esporte".
-2. `label.field` "Nome" + `input.input` (`name="label"`, `minLength=2`, `maxLength=40`, `required`, placeholder "Ex: Futebol society").
-3. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `required`, placeholder "Ex: 2-3-1") + `p.muted` "Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2."
+2. `label.field` "Nome" + `input.input` (`name="label"`, `minLength=2`, `maxLength=40`, `required`, placeholder "Ex.: Futebol society").
+3. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `required`, placeholder "Ex.: 2-3-1") + `p.muted` "Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2."
 4. `label.check`: checkbox `name="goalkeeper"` (marcado por padrão) + "Tem goleiro".
 5. Alertas do formulário: `p.sr-only` `role="status"` `aria-live="polite"` sempre montado + `.alert` visível (padrão do editor).
 6. Botão `.btn.btn-accent.btn-block` **"Criar esporte"**, pendente **"Criando…"** (`aria-disabled` durante o envio).
@@ -248,7 +248,7 @@ Coluna única: `main.grow` dentro do `.frame`, seções empilhadas, conteúdo de
 - `h2.label.accent` "04 // Habilidades" + `p.muted` "Na ordem desta lista, as habilidades aparecem na autoavaliação, na avaliação dos colegas e na ficha."
 - Linha: ordem + `span.tag.tag-soft` sigla curta (só se existir) + nome + "Desativada".
 - Editar: `label.field` "Nome" (2 a 30) + `label.field` "Sigla curta (opcional)" + `input.input.short` (`maxLength=4`, placeholder "PAS"; vazio tira a sigla).
-- Adicionar: "Nome" (placeholder "Passe") + "Sigla" opcional + **"Adicionar habilidade"**. Limite: 12 habilidades ativas (o contrato da fase 3 cobre até 12).
+- Adicionar: "Nome" (placeholder "Passe") + "Sigla curta (opcional)" (mesmo rótulo da edição; revisão IN-06) + **"Adicionar habilidade"**. Limite: 12 habilidades ativas (o contrato da fase 3 cobre até 12).
 
 ### 4. `/times` — criar time com esporte (D-04, ESP-04)
 
@@ -315,7 +315,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Ajuda das posições | A sigla aparece no campinho e no elenco e não muda depois de criada. |
 | Ajuda das habilidades | Na ordem desta lista, as habilidades aparecem na autoavaliação, na avaliação dos colegas e na ficha. |
 | Campos | Nome · Formação · Sigla · Sigla curta (opcional) · Esporte · Nome do time (existe) |
-| Placeholders | Ex: Futebol society · Ex: 2-3-1 · 1-2-1 · ALA · Ala · Passe · PAS |
+| Placeholders | Ex.: Futebol society · Ex.: 2-3-1 · 1-2-1 · ALA · Ala · Passe · PAS |
 | Item desativado | Desativada |
 | Limite | Limite de 12 posições ativas. Desative uma para criar outra. / Limite de 12 habilidades ativas. Desative uma para criar outra. |
 | Seletor ao criar time | Esporte · {nome} · {N} titulares · O esporte não muda depois. |

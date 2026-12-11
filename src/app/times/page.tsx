@@ -86,7 +86,7 @@ export default async function TeamsPage({ searchParams }: Props) {
             )}
             <label className="field">
               <span>Nome do time</span>
-              <input className="input" name="name" placeholder="Ex: Sábado na Laje FC" minLength={2} maxLength={40} required />
+              <input className="input" name="name" placeholder="Ex.: Sábado na Laje FC" minLength={2} maxLength={40} required />
             </label>
             <button className="btn btn-dark btn-block" disabled={!active.length}>
               Criar time

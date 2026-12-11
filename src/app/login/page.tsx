@@ -58,7 +58,7 @@ export default async function LoginPage({ searchParams }: Props) {
               {cadastro && (
                 <label className="field">
                   <span>Nome e apelido de quadra</span>
-                  <input className="input" name="name" minLength={2} maxLength={40} placeholder='Ex: Rafael "Canhoto"' required />
+                  <input className="input" name="name" minLength={2} maxLength={40} placeholder='Ex.: Rafael "Canhoto"' required />
                 </label>
               )}
               <label className="field">
@@ -84,7 +84,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <div className="plate">
             <span className="cap tl label muted">Fig. 01 // Campinho</span>
             <span className="cap tr label muted">Modo: 5v5 quadra</span>
-            <span className="cap bl label muted">Notas: 1–10</span>
+            <span className="cap bl label muted">Notas: 40–99</span>
             <span className="cap br label accent">Toda semana</span>
             {/* Ilustração da tela de entrada (sem time nem esporte carregado): o desenho do futsal, 5v5 na quadra. */}
             <Pitch lines={[1, 2, 1]} goalkeeper shape="quadra" suggest={{}} players={[]} />
