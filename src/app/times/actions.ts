@@ -5,16 +5,21 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isUuid } from '@/lib/lineup';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
+import { isSportKey } from '@/lib/ratings';
 import { createClient } from '@/lib/supabase/server';
 
 export async function createTeam(form: FormData) {
+  const name = String(form.get('name') ?? '').trim();
+  const sport = form.get('sport');
+  // Só o formato da chave; a RLS ("cria time próprio") exige um esporte existente e ativo.
+  if (typeof sport !== 'string' || !isSportKey(sport)) redirect('/times?erro=esporte');
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('teams')
-    .insert({ name: String(form.get('name')).trim() })
+    .insert({ name, sport })
     .select('id')
     .single();
-  if (error) redirect(`/times?erro=${encodeURIComponent('Não foi possível criar o time')}`);
+  if (error) redirect(error.code === '42501' ? '/times?erro=esporte' : '/times?erro=criar');
   redirect(`/times/${data.id}`);
 }
 
