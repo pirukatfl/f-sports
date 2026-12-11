@@ -317,3 +317,48 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
   .picker { position: sticky; bottom: 0; z-index: 2; border-radius: 0; padding: var(--gl); }
   .picker-body { display: grid; grid-template-columns: 5fr 3fr 4fr; gap: var(--gl); }
 }
+
+/* Fase 3: notas por habilidade */
+.skills { border: 1px solid var(--on-surface); border-radius: var(--r-md); padding: 0; margin: 0; min-width: 0; }
+.skills > .skill + .skill { border-top: 1px solid var(--outline-variant); }
+.skills:disabled { opacity: 0.5; cursor: progress; }
+.skill { display: flex; flex-direction: column; gap: var(--gx); padding: var(--gs) var(--gm); }
+.skill-val { min-width: 2ch; text-align: right; }
+.skill.unset .skill-val { color: var(--outline); }
+/* Range próprio: faixa de 4px, thumb de 20px, área de toque de 44px. Uma regra por motor:
+   o navegador descarta a regra inteira quando um seletor é desconhecido. */
+.range {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0;
+  background: transparent; cursor: pointer;
+}
+.range::-webkit-slider-runnable-track { height: 4px; background: var(--on-surface); border-radius: 2px; }
+.range::-moz-range-track { height: 4px; background: var(--on-surface); border-radius: 2px; }
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); border: 1px solid var(--on-surface); margin-top: -8px;
+  transition: background-color var(--t-state);
+}
+.range::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); border: 1px solid var(--on-surface);
+  transition: background-color var(--t-state);
+}
+.skill.unset .range::-webkit-slider-thumb { background: var(--outline); }
+.skill.unset .range::-moz-range-thumb { background: var(--outline); }
+.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { display: inline-flex; align-items: center; gap: var(--gs); min-height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stat {
+  display: flex; flex-direction: column; gap: var(--gx); padding: var(--gs) var(--gm);
+  border: 1px solid var(--outline-variant); border-radius: var(--r-md); background: var(--surface-low);
+}
+.stat.mine { border-color: var(--accent); color: var(--accent); }
+.stat.mine .label { color: var(--accent); }
+.ficha { display: flex; flex-direction: column; gap: var(--gm); }
+@media (min-width: 1024px) {
+  .ficha { display: grid; grid-template-columns: 1fr 2fr; gap: var(--gl); align-items: start; }
+}
+@media (max-width: 1023px) { .desktop-only { display: none; } }
+.btn[aria-current='page'], .btn[aria-current='page']:hover { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.list a[aria-current='page'] .accent, .list a[aria-current='page'] .muted { color: var(--on-primary); }
