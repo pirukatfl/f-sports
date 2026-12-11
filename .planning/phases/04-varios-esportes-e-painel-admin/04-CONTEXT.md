@@ -88,3 +88,8 @@ Pontos fixos de futsal que precisam virar dados do esporte:
 
 *Phase: 04-varios-esportes-e-painel-admin*
 *Context gathered: 2026-12-11*
+
+## Ajuste de decisão (2026-12-11, orquestrador)
+
+- **D-02 (revisado):** A formação lista só as **linhas de linha (sem goleiro)**, como se fala no esporte (futsal `1-2-1`, futebol `4-4-2`, vôlei `3-3`). Cada esporte tem `has_goalkeeper` (padrão true). Titulares = soma das linhas + 1 se tiver goleiro. Slot 1 = goleiro quando houver; os demais seguem linha a linha de trás para frente. Futsal continua `1-2-1` + goleiro = 5 slots, com a numeração de hoje.
+- **D-06 (complemento):** `sports.pitch` = `'quadra' | 'campo'`, escolhido pelo admin.
