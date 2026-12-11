@@ -65,6 +65,7 @@ export function PeerRatingForm({
   const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);
   const error = guard ?? (state.ok === false ? state.error : null);
+  const saved = !guard && state.ok === true ? peerSaved(first, state.cleared) : null;
 
   // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
   useEffect(() => {
@@ -130,15 +131,23 @@ export function PeerRatingForm({
             legend={`Notas para ${rated.name}`}
           />
           <p className="muted">{`Sua avaliação entra na média de ${first} apenas dentro do ${teamName}.`}</p>
+          {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
+              esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
+          <p className="sr-only" role="alert">
+            {isPending ? '' : error}
+          </p>
+          <p className="sr-only" role="status" aria-live="polite">
+            {isPending ? '' : saved}
+          </p>
           {error && (
-            <p className="alert" role="alert">
+            <p className="alert" aria-hidden="true">
               {error}
             </p>
           )}
-          {!guard && state.ok === true && (
+          {saved && (
             <>
-              <p className="alert ok" role="status">
-                {peerSaved(first, state.cleared)}
+              <p className="alert ok" aria-hidden="true">
+                {saved}
               </p>
               {next && (
                 <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>

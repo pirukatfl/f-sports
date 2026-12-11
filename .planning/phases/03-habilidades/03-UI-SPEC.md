@@ -243,7 +243,7 @@ Com colega:
 2. `section.section.roomy` (formulário, `<form>` com Server Action):
    - `SkillRatings` com as habilidades do esporte do time, valores = notas que o usuário já deu a esse colega, dica por linha = "Autoavaliação dele: NN" ou "Sem autoavaliação".
    - `p.muted`: "Sua avaliação entra na média de {primeiro nome} apenas dentro do {time}."
-   - Alertas (`.alert` com `role="alert"`, `.alert.ok` com `role="status"`).
+   - Alertas (`.alert` e `.alert.ok`, anunciados pelas regiões vivas `sr-only` sempre montadas; ver Acessibilidade).
    - `SubmitButton` `.btn.btn-accent.btn-block`: **"Enviar avaliação"** quando o usuário ainda não deu nota a ele; **"Atualizar avaliação"** quando já deu. Pendente: **"Enviando…"**.
 3. **Depois de enviar com sucesso:** continua no mesmo colega, com `.alert.ok` "Avaliação de {primeiro nome} salva." e a lista já atualizada ("Nota NN"). Se ainda há pendentes no time, abaixo do alerta aparece `a.btn.btn-sm` **"Avaliar {primeiro nome do próximo pendente}"** **(Claude's choice: agiliza avaliar o time todo depois da pelada)**.
 
@@ -359,7 +359,7 @@ Os erros de `/perfil` seguem o padrão de códigos fixos da página (`?erro=`/`?
 - **`/avaliar`:** ordem de foco: TopBar → seletor de time → lista de colegas → cabeçalho do colega → ranges e "Não sei" na ordem do banco → CTA. Ao abrir um colega pela lista, o foco vai para o `h2` com o nome. No mobile, "Voltar aos colegas" é o primeiro foco da coluna. Enquanto envia, o CTA fica só com `aria-disabled` (nunca `disabled`, que jogaria o foco no `<body>`): o foco continua no botão, e o link "Avaliar {próximo}" fica logo antes dele (review WR-04). Vale também para a autoavaliação.
 - **Lista de colegas:** links com nome acessível completo: "{nome}, {posição}, número {NN}: pendente" / "…: sua nota 82".
 - **Ficha (membro):** mesmo modelo do painel da fase 2: `button.pick` com `aria-pressed`, foco no `h2` ao abrir, Esc fecha e devolve o foco, `role="region"` com `aria-label`.
-- **Status:** `.stat.mine` "Sua nota" e "Sua nota geral" não são `aria-live` (mudariam a cada passo do range); sucesso em `.alert.ok` com `role="status"`; erro em `.alert` com `role="alert"`.
+- **Status:** `.stat.mine` "Sua nota" e "Sua nota geral" não são `aria-live` (mudariam a cada passo do range); sucesso em `.alert.ok`, erro em `.alert`. Os anúncios saem de dois `p.sr-only` sempre montados no formulário (`role="status"` + `aria-live="polite"` e `role="alert"`), dos quais só o texto muda (esvaziam durante o envio); os `.alert` visíveis repetem o texto com `aria-hidden="true"` (review IN-05: região viva inserida já com texto costuma não ser lida).
 - **Desabilitado durante envio:** `fieldset disabled` nativo e `SubmitButton` `disabled`.
 - Sem sombras, gradientes, blur ou fundo escurecido (DESIGN.md). `prefers-reduced-motion` já zera transições.
 

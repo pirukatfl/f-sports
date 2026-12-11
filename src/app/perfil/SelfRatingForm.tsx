@@ -48,6 +48,7 @@ export function SelfRatingForm({
   const [, startTransition] = useTransition();
   const keys = skills.map((s) => s.key);
   const error = guard ?? (state.ok === false ? state.error : null);
+  const saved = !guard && state.ok === true ? (state.cleared ? SELF_CLEARED : SELF_SAVED) : null;
 
   return (
     <form
@@ -81,14 +82,22 @@ export function SelfRatingForm({
         idPrefix={`self-${sport}`}
         legend={`Autoavaliação de ${sportLabel}`}
       />
+      {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
+          esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
+      <p className="sr-only" role="alert">
+        {isPending ? '' : error}
+      </p>
+      <p className="sr-only" role="status" aria-live="polite">
+        {isPending ? '' : saved}
+      </p>
       {error && (
-        <p className="alert" role="alert">
+        <p className="alert" aria-hidden="true">
           {error}
         </p>
       )}
-      {!guard && state.ok === true && (
-        <p className="alert ok" role="status">
-          {state.cleared ? SELF_CLEARED : SELF_SAVED}
+      {saved && (
+        <p className="alert ok" aria-hidden="true">
+          {saved}
         </p>
       )}
       <button
