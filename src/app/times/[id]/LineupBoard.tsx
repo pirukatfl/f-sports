@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
+import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
 import {
   POSITIONS,
@@ -18,6 +19,7 @@ import {
   parseNumber,
   type LineupResult,
 } from '@/lib/lineup';
+import type { SheetData } from '@/lib/ratings';
 import type { Player, Position } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
@@ -31,12 +33,16 @@ export function LineupBoard({
   meId,
   pitchHead,
   rosterHead,
+  sheets,
+  teamName,
 }: {
   teamId: string;
   players: Player[];
   meId: string;
   pitchHead: React.ReactNode;
   rosterHead: React.ReactNode;
+  sheets: Record<string, SheetData>;
+  teamName: string;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -295,6 +301,21 @@ export function LineupBoard({
               <p className="muted">De 1 a 99, sem repetir no time. Deixe vazio para tirar o número.</p>
             </form>
           </div>
+
+          {/* Ficha (D-05): depois dos controles de escalação; a ação destrutiva continua por último. */}
+          {sheets[sel.user_id] && (
+            <div className="stack" style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
+              <span className="label muted">Ficha</span>
+              <PlayerSheet
+                teamId={teamId}
+                teamName={teamName}
+                userId={sel.user_id}
+                name={sel.name}
+                meId={meId}
+                data={sheets[sel.user_id]}
+              />
+            </div>
+          )}
 
           {sel.role !== 'owner' && (
             <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>

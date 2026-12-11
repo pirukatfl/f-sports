@@ -5,7 +5,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
-import { buildSheet, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
@@ -14,8 +14,6 @@ import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
-
-const avg = (ns: number[]) => (ns.length ? ns.reduce((s, n) => s + n, 0) / ns.length : null);
 
 export default async function TeamPage({ params, searchParams }: Props) {
   const [{ id }, { convite }] = await Promise.all([params, searchParams]);
@@ -42,7 +40,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   ]);
   const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
-  // Overall = média das médias por habilidade.
+  // Overall = média das médias por habilidade, sem arredondar; arredonda uma vez só na exibição (D-02).
   const overall = new Map<string, number[]>();
   avgs?.forEach((a) => overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), Number(a.avg_score)]));
 
@@ -56,7 +54,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       slot: m.slot,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
-      overall: avg(overall.get(m.user_id) ?? []),
+      overall: mean(overall.get(m.user_id) ?? []),
     };
   });
   // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
@@ -66,13 +64,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
-  const myAvg = user ? avg(overall.get(user.id) ?? []) : null;
+  const myAvg = user ? mean(overall.get(user.id) ?? []) : null;
   const myVotes = Math.max(0, ...(avgs ?? []).filter((a) => a.user_id === user?.id).map((a) => a.votes));
-  const teamAvg = avg(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
+  const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
   const pitchHead = (
     <div className="row between">
-      <span className="row label"><span className="legend" />Titulares · média {teamAvg?.toFixed(1) ?? '-'}</span>
+      <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
       <span className="label muted">Formação 1-2-1</span>
     </div>
   );
@@ -100,7 +98,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
           </div>
 
           {isOwner ? (
-            <LineupBoard teamId={team.id} players={players} meId={user.id} pitchHead={pitchHead} rosterHead={rosterHead} />
+            <LineupBoard
+              teamId={team.id}
+              teamName={team.name}
+              players={players}
+              meId={user.id}
+              pitchHead={pitchHead}
+              rosterHead={rosterHead}
+              sheets={sheets}
+            />
           ) : (
             <>
               <section className="section strong tinted">
@@ -132,7 +138,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <span className="label muted">Sua ficha neste time</span>
             <div className="stack-xs">
               <span className="label accent">Média do time</span>
-              <span className="headline accent num">{myAvg?.toFixed(1) ?? '-'}</span>
+              <span className="headline accent num">{fmt(myAvg)}</span>
             </div>
             <p className="small muted">
               {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
