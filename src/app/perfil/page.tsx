@@ -27,7 +27,14 @@ export default async function PerfilPage({ searchParams }: Props) {
   const [{ ok, erro }, supabase, user] = await Promise.all([searchParams, createClient(), getUser()]);
   if (!user) redirect('/login?next=/perfil');
 
-  const [{ data: profile }, { count }, { data: teamRows }, { data: selfData, error: selfError }, { data: avgData }] = await Promise.all([
+  const [
+    { data: profile },
+    { count },
+    { data: teamRows },
+    { data: selfData, error: selfError },
+    { data: avgData },
+    { data: adminData, error: adminError },
+  ] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
     // RLS devolve só os times do usuário.
@@ -35,6 +42,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     supabase.from('self_ratings').select('skill, score').eq('user_id', user.id),
     // Só agregados (média e votos), só dos times do usuário.
     supabase.from('team_skill_averages').select('team_id, skill, avg_score, votes').eq('user_id', user.id),
+    // A função do banco decide; quem não é admin não recebe a seção no HTML.
+    supabase.rpc('is_admin'),
   ]);
   // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
   if (selfError) throw new Error('perfil: leitura falhou');
@@ -43,24 +52,26 @@ export default async function PerfilPage({ searchParams }: Props) {
   const selfRows: { skill: string; score: number }[] = selfData ?? [];
   const avgRows: { team_id: string; skill: string; avg_score: number | string; votes: number }[] = avgData ?? [];
 
-  // Média por time (D-02, HAB-05): inteira, das médias sem arredondar daquele time.
-  const teamAverages = teams.map((t) => {
-    const rows = avgRows.filter((r) => r.team_id === t.id);
-    // Só habilidades com 2+ votos contam (MIN_VOTES).
-    return { ...t, score: overall(countedAverages(rows)), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
-  });
-
   // Autoavaliação por esporte (D-07): só os esportes dos times do usuário, por nome.
   const sportKeys = [...new Set(teams.map((t) => t.sport).filter((s): s is string => typeof s === 'string'))];
   let groups: { key: string; label: string; skills: Skill[] }[] = [];
+  const activeKeys = new Set<string>();
   if (sportKeys.length > 0) {
     const [{ data: sports }, { data: skillRows, error: skillsError }] = await Promise.all([
       supabase.from('sports').select('key, label').in('key', sportKeys),
-      supabase.from('skills').select('key, label, short, sort, sport').in('sport', sportKeys).order('sort'),
+      // Só habilidades ativas (ESP-05); a chave é única entre esportes.
+      supabase
+        .from('skills')
+        .select('key, label, short, sort, sport')
+        .in('sport', sportKeys)
+        .eq('active', true)
+        .order('sort')
+        .order('key'),
     ]);
     if (skillsError) throw new Error('perfil: leitura falhou');
     const sportList: { key: string; label: string }[] = sports ?? [];
     const skillList: { key: string; label: string; short: string | null; sport: string }[] = skillRows ?? [];
+    for (const s of skillList) activeKeys.add(s.key);
     groups = sportKeys
       .map((key) => ({
         key,
@@ -72,6 +83,15 @@ export default async function PerfilPage({ searchParams }: Props) {
       .filter((g) => g.skills.length > 0)
       .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }
+
+  // Média por time (D-02, HAB-05): inteira, das médias sem arredondar daquele time.
+  // A view ainda devolve habilidades desativadas (RESEARCH K5): só as ativas contam.
+  const teamAverages = teams.map((t) => {
+    const rows = avgRows.filter((r) => r.team_id === t.id && activeKeys.has(r.skill));
+    // Só habilidades com 2+ votos contam (MIN_VOTES).
+    return { ...t, score: overall(countedAverages(rows)), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
+  });
+  const isAdmin = !adminError && adminData === true;
 
   const name = profile?.name ?? '';
   const via = user.app_metadata.provider === 'google' ? 'Google' : 'e-mail';
@@ -168,6 +188,18 @@ export default async function PerfilPage({ searchParams }: Props) {
                   </li>
                 ))}
               </ul>
+            </div>
+          </section>
+        )}
+
+        {isAdmin && (
+          <section className="section roomy">
+            <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <h2 className="label accent">Admin</h2>
+              <p className="muted">Esportes, posições e habilidades do app.</p>
+              <Link className="btn" href="/admin">
+                Abrir painel admin
+              </Link>
             </div>
           </section>
         )}

@@ -38,8 +38,13 @@ export async function savePeerRatings(
   // então a checagem vem antes de gravar, com o texto certo e a lista atualizada.
   if (!member) return fail('23503');
 
-  // Só as habilidades do esporte do time: nunca as chaves que o formulário trouxer.
-  const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', team.sport);
+  // Só as habilidades ATIVAS do esporte do time: nunca as chaves que o formulário trouxer.
+  // "Não sei" só apaga chaves ativas; notas de habilidade desativada ficam guardadas.
+  const { data: skills, error: skillsError } = await supabase
+    .from('skills')
+    .select('key')
+    .eq('sport', team.sport)
+    .eq('active', true);
   if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'peer') };
   const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
   if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'peer') };

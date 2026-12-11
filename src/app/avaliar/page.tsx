@@ -77,7 +77,14 @@ export default async function AvaliarPage({ searchParams }: Props) {
       .eq('team_id', team.id)
       .order('joined_at')
       .order('user_id'),
-    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).order('sort'),
+    // Só habilidades ativas (ESP-05): as notas das desativadas ficam guardadas e voltam se ela for reativada.
+    supabase
+      .from('skills')
+      .select('key, label, short, sort')
+      .eq('sport', team.sport)
+      .eq('active', true)
+      .order('sort')
+      .order('key'),
     // D-01: só as notas que o próprio usuário deu (o RLS também só devolve essas).
     supabase.from('peer_ratings').select('rated_id, skill, score').eq('team_id', team.id).eq('rater_id', user.id),
     // Agregados do time (média e votos), nunca a nota de outro avaliador.

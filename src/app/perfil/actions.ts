@@ -81,8 +81,13 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
   if (!user) return { ok: false, error: SESSION_EXPIRED };
   if (!isSportKey(sport)) return { ok: false, error: ratingError(undefined, 'self') };
 
-  // Só as habilidades deste esporte: o formulário de um esporte nunca apaga notas de outro.
-  const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', sport);
+  // Só as habilidades ATIVAS deste esporte: o formulário de um esporte nunca apaga notas de outro,
+  // e notas de habilidade desativada ficam guardadas.
+  const { data: skills, error: skillsError } = await supabase
+    .from('skills')
+    .select('key')
+    .eq('sport', sport)
+    .eq('active', true);
   if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'self') };
   const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
   if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'self') };
