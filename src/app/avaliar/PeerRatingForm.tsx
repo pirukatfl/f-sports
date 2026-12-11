@@ -1,12 +1,16 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
 import { firstName } from '@/lib/lineup';
 import {
   NOTHING_RATED,
+  fmt,
+  liveScore,
   peerSaved,
   ratingError,
+  shirtLine,
   type RatingState,
   type RatingValues,
   type Skill,
@@ -29,10 +33,22 @@ type Props = {
 };
 
 /**
- * Notas para um colega num time. A página monta com key = time:colega, então trocar de colega
- * remonta tudo (nenhum valor de range vaza). Envio manual, como na autoavaliação: sem reset do form.
+ * Cabeçalho e notas para um colega num time. A página monta com key = time:colega, então trocar
+ * de colega remonta tudo (nenhum valor de range vaza, Pitfall 4). Envio manual, como na
+ * autoavaliação: sem `<form action>`, para o React não resetar os "Não sei" controlados.
  */
-export function PeerRatingForm({ teamId, teamName, rated, skills, initial, hints, hadRatings }: Props) {
+export function PeerRatingForm({
+  teamId,
+  teamName,
+  rated,
+  skills,
+  initial,
+  hints,
+  selfOverall,
+  teamOverall,
+  hadRatings,
+  next,
+}: Props) {
   const [values, setValues] = useState<RatingValues>(initial);
   const [guard, setGuard] = useState<string | null>(null);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
@@ -44,14 +60,48 @@ export function PeerRatingForm({ teamId, teamName, rated, skills, initial, hints
     }
   }, INITIAL);
   const [, startTransition] = useTransition();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);
   const error = guard ?? (state.ok === false ? state.error : null);
 
+  // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
   return (
     <>
-      <h2 className="headline" style={{ overflowWrap: 'anywhere' }}>
-        {rated.name}
-      </h2>
+      <section className="section strong roomy">
+        <Link
+          className="btn btn-sm mobile-only"
+          href={`/avaliar?time=${teamId}`}
+          style={{ minHeight: 44, alignSelf: 'flex-start' }}
+        >
+          Voltar aos colegas
+        </Link>
+        <div className="stack-xs">
+          <span className="label accent">{`Avaliando // ${shirtLine(rated.number, rated.position)}`}</span>
+          <h2 ref={heading} tabIndex={-1} className="headline" style={{ overflowWrap: 'anywhere' }}>
+            {rated.name}
+          </h2>
+        </div>
+        <div className="row">
+          <div className="stat">
+            <span className="label">Auto dele</span>
+            <span className="headline-md num">{fmt(selfOverall, '--')}</span>
+          </div>
+          <div className="stat">
+            <span className="label">Média time</span>
+            <span className="headline-md num">{fmt(teamOverall)}</span>
+          </div>
+          {/* Sem aria-live: mudaria a cada passo do range. */}
+          <div className="stat mine">
+            <span className="label">Sua nota</span>
+            <span className="headline-md num">{fmt(liveScore(values, keys), '--')}</span>
+          </div>
+        </div>
+      </section>
       <section className="section roomy">
         <form
           className="stack"
@@ -59,7 +109,7 @@ export function PeerRatingForm({ teamId, teamName, rated, skills, initial, hints
             e.preventDefault();
             setGuard(null);
             // Tudo "Não sei" e nada salvo antes: não há o que enviar (sem chamada ao servidor).
-            if (!hadRatings && Object.values(values).every((v) => v === null)) {
+            if (!hadRatings && keys.every((k) => (values[k] ?? null) === null)) {
               setGuard(NOTHING_RATED);
               return;
             }
@@ -84,9 +134,16 @@ export function PeerRatingForm({ teamId, teamName, rated, skills, initial, hints
             </p>
           )}
           {!guard && state.ok === true && (
-            <p className="alert ok" role="status">
-              {peerSaved(first, state.cleared)}
-            </p>
+            <>
+              <p className="alert ok" role="status">
+                {peerSaved(first, state.cleared)}
+              </p>
+              {next && (
+                <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+                  {`Avaliar ${next.first}`}
+                </Link>
+              )}
+            </>
           )}
           <button
             type="submit"
@@ -95,7 +152,7 @@ export function PeerRatingForm({ teamId, teamName, rated, skills, initial, hints
             aria-disabled={isPending}
             style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
           >
-            {isPending ? 'Enviando…' : 'Enviar avaliação'}
+            {isPending ? 'Enviando…' : hadRatings ? 'Atualizar avaliação' : 'Enviar avaliação'}
           </button>
         </form>
       </section>

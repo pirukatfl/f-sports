@@ -2,10 +2,20 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Avatar } from '@/components/Avatar';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
+import { firstName } from '@/lib/lineup';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
-import { initialValues, orderColleagues, overall, pickTeamId, type Skill } from '@/lib/ratings';
+import {
+  colleagueLabel,
+  initialValues,
+  nextPending,
+  orderColleagues,
+  overall,
+  pickTeamId,
+  type Skill,
+} from '@/lib/ratings';
 import { createClient } from '@/lib/supabase/server';
 import { PeerRatingForm } from './PeerRatingForm';
 
@@ -37,7 +47,7 @@ export default async function AvaliarPage({ searchParams }: Props) {
   if (!team) {
     return (
       <div className="frame">
-        <TopBar />
+        <TopBar current="avaliar" />
         <main className="grow">
           <section className="section roomy">
             <h1 className="headline">Você ainda não está em nenhum time</h1>
@@ -106,48 +116,103 @@ export default async function AvaliarPage({ searchParams }: Props) {
         .filter((n) => Number.isFinite(n))
     : [];
 
+  const pending = open ? nextPending(ordered, open.user_id) : undefined;
+  const next = pending
+    ? { href: `/avaliar?time=${team.id}&colega=${pending.user_id}`, first: firstName(pending.name) }
+    : null;
+  const alone = colleagues.length === 0;
+  const two = (n: number) => String(n).padStart(2, '0');
+
   return (
     <div className="frame">
-      <TopBar teamHref={`/times/${team.id}`} />
+      <TopBar current="avaliar" teamHref={`/times/${team.id}`} />
       <main className="workspace w-5-7">
-        <div className="main">
+        {/* < 1024px: uma coluna por vez (lista, ou o colega aberto). */}
+        <div className={open ? 'main desktop-only' : 'main'}>
           <section className="section strong tinted">
-            <span className="label accent">{`Avaliar // ${team.name}`}</span>
+            <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{`Avaliar // ${team.name}`}</span>
             <h1 className="headline">Escolha um colega</h1>
+            {teams.length > 1 && (
+              <div className="stack-xs">
+                <span className="label muted">Time</span>
+                <div className="row">
+                  {teams.map((t) => (
+                    <Link
+                      key={t.id}
+                      className="btn btn-sm"
+                      href={`/avaliar?time=${t.id}`}
+                      style={{ minHeight: 44 }}
+                      {...(t.id === team.id ? { 'aria-current': 'page' as const } : {})}
+                    >
+                      {t.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
           <section className="section">
-            <ul className="list">
-              {ordered.map((c) => (
-                <li key={c.user_id}>
-                  <Link href={`/avaliar?time=${team.id}&colega=${c.user_id}`}>
-                    <span>{c.name}</span>
-                    {c.given == null ? (
-                      <span className="label accent">Pendente</span>
-                    ) : (
-                      <span className="label muted num">{`Nota ${c.given}`}</span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {alone ? (
+              <>
+                <p className="headline-md">Só você neste time por enquanto</p>
+                <p className="muted">Chame a pelada com o link de convite e volte para avaliar.</p>
+                <Link className="btn" href={`/times/${team.id}`} style={{ alignSelf: 'flex-start' }}>
+                  Abrir o time
+                </Link>
+              </>
+            ) : (
+              <ul className="list">
+                {ordered.map((c) => (
+                  <li key={c.user_id}>
+                    <Link
+                      href={`/avaliar?time=${team.id}&colega=${c.user_id}`}
+                      aria-label={colleagueLabel(c.name, c.number, c.position, c.given)}
+                      style={{ minHeight: 44 }}
+                      {...(c.user_id === open?.user_id ? { 'aria-current': 'page' as const } : {})}
+                    >
+                      <span className="row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
+                        <Avatar src={c.avatar_url} name={c.name} />
+                        <span className="tag tag-soft">{c.position ?? '---'}</span>
+                        <span className="num muted">{c.number != null ? two(c.number) : '--'}</span>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                          {c.name}
+                        </span>
+                      </span>
+                      {c.given == null ? (
+                        <span className="label accent">Pendente</span>
+                      ) : (
+                        <span className="label muted num" style={{ whiteSpace: 'nowrap' }}>{`Nota ${c.given}`}</span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
-        <div>
-          {open && (
-            <PeerRatingForm key={`${team.id}:${open.user_id}`}
-              teamId={team.id}
-              teamName={team.name}
-              rated={{ user_id: open.user_id, name: open.name, number: open.number, position: open.position }}
-              skills={skills}
-              initial={initialValues(keys, openRows)}
-              hints={hints}
-              selfOverall={overall(selfRows.map((r) => r.score))}
-              teamOverall={overall(teamAvgs)}
-              hadRatings={openRows.length > 0}
-              next={null}
-            />
-          )}
-        </div>
+        {!alone && (
+          <div className={open ? undefined : 'desktop-only'}>
+            {open ? (
+              <PeerRatingForm key={`${team.id}:${open.user_id}`}
+                teamId={team.id}
+                teamName={team.name}
+                rated={{ user_id: open.user_id, name: open.name, number: open.number, position: open.position }}
+                skills={skills}
+                initial={initialValues(keys, openRows)}
+                hints={hints}
+                selfOverall={overall(selfRows.map((r) => r.score))}
+                teamOverall={overall(teamAvgs)}
+                hadRatings={openRows.length > 0}
+                next={next}
+              />
+            ) : (
+              <section className="section roomy">
+                <p className="headline-md">Escolha um colega</p>
+                <p className="muted">Toque num nome da lista para dar as notas. Você pode mudar depois.</p>
+              </section>
+            )}
+          </div>
+        )}
       </main>
       <BottomNav current="avaliar" teamId={team.id} />
     </div>
