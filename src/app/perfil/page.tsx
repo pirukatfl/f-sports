@@ -124,7 +124,7 @@ export default async function PerfilPage({ searchParams }: Props) {
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <span className="label accent">02 // Autoavaliação</span>
             <h2 className="headline-md">Como você pontua seu próprio jogo</h2>
-            <p className="muted">Escala de 40 a 99. Seus colegas veem estas notas na sua ficha.</p>
+            <p className="muted">Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha.</p>
             {groups.length > 0 ? (
               groups.map((g) => (
                 <SelfRatingForm

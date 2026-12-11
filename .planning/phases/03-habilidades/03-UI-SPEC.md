@@ -193,7 +193,7 @@ Acessibilidade do controle:
 Página continua em coluna única (`main.grow`), com as seções empilhadas e `max-width: 640px` no conteúdo, como a seção 01 de hoje. Ordem: identidade (existe) → **01 // Nome de exibição** (existe) → **02 // Autoavaliação** (nova, `id="autoavaliacao"`) → **03 // Média por time** (nova).
 
 **Seção 02 — `section.section.roomy#autoavaliacao`:**
-1. Cabeçalho: `.label.accent` "02 // Autoavaliação" + `h2.headline-md` "Como você pontua seu próprio jogo" + `p.muted` "Escala de 40 a 99. Seus colegas veem estas notas na sua ficha."
+1. Cabeçalho: `.label.accent` "02 // Autoavaliação" + `h2.headline-md` "Como você pontua seu próprio jogo" + `p.muted` "Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha."
 2. **Um grupo por esporte que o usuário joga**, na ordem alfabética do nome do esporte. Cada grupo é um `<form>` próprio (`.stack`):
    - Linha `.row.between`: `span.label` com o nome do esporte ("Futsal") + `.stat` "Sua nota geral" com a média inteira das notas que o usuário deu a si mesmo nesse esporte (`--` se nenhuma). Atualiza ao vivo enquanto ele arrasta.
    - `SkillRatings` com as habilidades do esporte (sem dica por linha).
@@ -310,7 +310,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Valor sem nota | -- |
 | Eyebrows | 02 // Autoavaliação · 03 // Média por time · Avaliar // {time} · Avaliando // nº {NN} · {POS} · Ficha |
 | Título da autoavaliação | Como você pontua seu próprio jogo |
-| Ajuda da autoavaliação | Escala de 40 a 99. Seus colegas veem estas notas na sua ficha. |
+| Ajuda da autoavaliação | Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha. |
 | Caixa no grupo do esporte | Sua nota geral |
 | Ajuda da "Média por time" | Cada time calcula a sua média só com as notas dos colegas daquele time. |
 | Votos na "Média por time" | Até {N} votos por habilidade / Até 1 voto por habilidade / Ninguém avaliou você ainda |
