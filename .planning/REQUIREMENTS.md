@@ -25,11 +25,11 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 
 ### Habilidades
 
-- [ ] **HAB-01**: Usuário dá a si mesmo uma nota de 1 a 10 em cada habilidade (autoavaliação global)
-- [ ] **HAB-02**: Usuário dá nota de 1 a 10 por habilidade para cada colega de um time em que joga, e pode alterar a nota depois
+- [ ] **HAB-01**: Usuário dá a si mesmo uma nota inteira de 40 a 99 em cada habilidade (autoavaliação global, por esporte)
+- [ ] **HAB-02**: Usuário dá nota inteira de 40 a 99 por habilidade para cada colega de um time em que joga, e pode alterar a nota depois
 - [ ] **HAB-03**: Usuário não consegue avaliar a si mesmo nem jogadores de times dos quais não participa
 - [ ] **HAB-04**: Na ficha do jogador dentro de um time aparecem, por habilidade, a autoavaliação e a média do time (com o número de votos)
-- [ ] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, com uma casa decimal
+- [ ] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, arredondada para inteiro (ex.: 84; sem votos: -)
 
 ### Vários esportes e painel admin
 
