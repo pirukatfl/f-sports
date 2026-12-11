@@ -16,7 +16,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
 - [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
 - [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
-- [ ] **Phase 04.1: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
+- [ ] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, tamanho do time, arrastar e soltar, sorteio de times
+- [ ] **Phase 04.2: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
@@ -121,12 +122,29 @@ Plans:
 - [ ] 04-05-PLAN.md — Editor do esporte: formação com prévia e sugestão por vaga (diminuir titulares com confirmação), posições e habilidades (adicionar, editar, desativar, reordenar) — wave 3
 **UI hint**: yes
 
-### Phase 04.1: Admin completo (INSERTED)
+### Phase 04.1: Campinho interativo e sorteio (INSERTED)
+
+**Goal:** O dono monta o time direto no campinho: troca a formação, arrasta jogadores entre vagas, define o tamanho do time e sorteia 1 ou 2 times equilibrados
+**Mode:** mvp
+**Requirements**: CAM-01, CAM-02, CAM-03, CAM-04, CAM-05
+**Depends on:** Phase 4
+**Success Criteria** (what must be TRUE):
+  1. O dono troca a formação do seu time no próprio campinho, dentro dos limites do esporte (o padrão vem do admin)
+  2. O dono define o total de jogadores do time e quantos são reservas; com o time cheio, o convite avisa que lotou
+  3. O dono arrasta um jogador da lista para uma vaga, ou de uma vaga para outra (troca), no mouse e no toque; tocar para escolher continua funcionando pelo teclado
+  4. O dono sorteia 2 times equilibrados pelas notas (ou 1 time com os melhores), ou de forma aleatória, vê o resultado no campinho em cores diferentes e decide se salva; salvo, todos do time veem
+  5. O admin vê e ajusta no /admin a formação, o tamanho e o último sorteio de qualquer time (regra do admin)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 04.1 to break down)
+
+### Phase 04.2: Admin completo (INSERTED)
 
 **Goal:** O admin controla pelo painel /admin tudo o que o app já faz (regra do usuário, 2026-12-11: toda funcionalidade tem reflexo no admin)
 **Mode:** mvp
 **Requirements**: ADM-01, ADM-02, ADM-03, ADM-04
-**Depends on:** Phase 4
+**Depends on:** Phase 04.1
 **Success Criteria** (what must be TRUE):
   1. O admin lista e busca usuários, vê o perfil (nome, foto, times) e pode editar nome/foto ou bloquear o acesso
   2. O admin lista todos os times, abre qualquer um e edita nome, dono, elenco (posição, número, titular/banco) e remove jogadores
@@ -135,7 +153,7 @@ Plans:
 **Plans:** 0 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 04.1 to break down)
+- [ ] TBD (run /gsd-plan-phase 04.2 to break down)
 
 ### Phase 5: PWA e produção
 **Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade

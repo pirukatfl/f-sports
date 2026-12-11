@@ -39,6 +39,14 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 - [ ] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
 - [ ] **ESP-05**: Campinho, escalação e avaliação usam posições, titulares e habilidades do esporte do time
 
+### Campinho interativo e sorteio
+
+- [ ] **CAM-01**: Dono troca a formação do time no campinho, dentro dos limites do esporte
+- [ ] **CAM-02**: Dono define total de jogadores e de reservas; convite avisa quando o time está cheio
+- [ ] **CAM-03**: Dono arrasta e solta jogadores entre lista e vagas (mouse e toque), com alternativa por teclado
+- [ ] **CAM-04**: Dono sorteia 2 times equilibrados pelas notas, 1 time com os melhores, ou aleatório; vê no campinho e salva para o time ver
+- [ ] **CAM-05**: Admin vê e ajusta formação, tamanho e sorteio de qualquer time
+
 ### Admin completo
 
 - [ ] **ADM-01**: Admin lista e busca usuários, vê perfil e times, edita nome/foto e bloqueia acesso
@@ -109,10 +117,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ESP-03 | Phase 4 | Pending |
 | ESP-04 | Phase 4 | Pending |
 | ESP-05 | Phase 4 | Pending |
-| ADM-01 | Phase 04.1 | Pending |
-| ADM-02 | Phase 04.1 | Pending |
-| ADM-03 | Phase 04.1 | Pending |
-| ADM-04 | Phase 04.1 | Pending |
+| CAM-01 | Phase 04.1 | Pending |
+| CAM-02 | Phase 04.1 | Pending |
+| CAM-03 | Phase 04.1 | Pending |
+| CAM-04 | Phase 04.1 | Pending |
+| CAM-05 | Phase 04.1 | Pending |
+| ADM-01 | Phase 04.2 | Pending |
+| ADM-02 | Phase 04.2 | Pending |
+| ADM-03 | Phase 04.2 | Pending |
+| ADM-04 | Phase 04.2 | Pending |
 | PWA-01 | Phase 5 | Pending |
 | PWA-02 | Phase 5 | Pending |
 | PWA-03 | Phase 5 | Pending |
