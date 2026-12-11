@@ -257,6 +257,7 @@ No `form.card.strong` do trilho, entre o título e "Nome do time":
 - `p.muted` "O esporte não muda depois."
 - Sempre aparece, mesmo com um esporte ativo só **(Claude's choice: deixa claro que o time tem esporte e qual)**.
 - Nenhum esporte ativo: o `select` dá lugar a `p.alert` "Nenhum esporte disponível agora. Tente mais tarde." e o botão "Criar time" fica `disabled`.
+- Falha ao ler os esportes (rede, RLS): o `select` dá lugar a `p.alert` "Não foi possível carregar os esportes. Recarregue a página." e "Criar time" fica `disabled` **(revisão IN-07: não confundir com "nenhum esporte ativo")**.
 - O botão "Criar time" (`.btn.btn-dark.btn-block`) não muda.
 
 Na lista de times (`ul.list`), a esquerda vira `.stack-xs` com o nome + `span.label.muted` com o esporte ("Futsal"); a direita continua "Abrir campinho".
@@ -339,6 +340,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Empty state (sem habilidades) | Nenhuma habilidade ainda. Adicione a primeira abaixo, ex.: Passe · PAS. |
 | Empty state (sugestões sem posições) | Cadastre posições na seção 03 para sugerir uma por vaga. |
 | Empty state (criar time sem esporte ativo) | Nenhum esporte disponível agora. Tente mais tarde. |
+| Error: leitura dos esportes em `/times` | Não foi possível carregar os esportes. Recarregue a página. |
 | Error: formação vazia | Escreva a formação, ex.: 1-2-1. |
 | Error: formação com outros caracteres | Use só números separados por hífen, ex.: 4-4-2. |
 | Error: linha fora da faixa | Cada linha vai de 1 a 6 jogadores. |
