@@ -1,3 +1,4 @@
+import { fmt } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
@@ -33,7 +34,7 @@ function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean
           <span className="row" style={{ flexWrap: 'nowrap' }}>{content}</span>
         )}
       </td>
-      <td className={`r score${me ? ' accent' : ''}`}>{p.overall?.toFixed(1) ?? '-'}</td>
+      <td className={`r score${me ? ' accent' : ''}`}>{fmt(p.overall)}</td>
     </tr>
   );
 }

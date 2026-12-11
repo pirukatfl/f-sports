@@ -4,24 +4,23 @@ import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
-import { RosterPanel } from '@/components/RosterPanel';
 import { TopBar } from '@/components/TopBar';
+import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
+import { TeamRoster } from './TeamRoster';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
-
-const avg = (ns: number[]) => (ns.length ? ns.reduce((s, n) => s + n, 0) / ns.length : null);
 
 export default async function TeamPage({ params, searchParams }: Props) {
   const [{ id }, { convite }] = await Promise.all([params, searchParams]);
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -29,11 +28,19 @@ export default async function TeamPage({ params, searchParams }: Props) {
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
-    supabase.from('team_skill_averages').select('user_id, avg_score, votes').eq('team_id', id),
+    // Só agregados (D-01): a view devolve média e votos por habilidade, nunca notas individuais.
+    supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
   ]);
   if (!team) notFound();
 
-  // Overall = média das médias por habilidade.
+  const memberIds = (members ?? []).map((m) => m.user_id);
+  const [{ data: skillRows }, { data: selfRows }] = await Promise.all([
+    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).order('sort'),
+    supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
+  ]);
+  const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
+
+  // Overall = média das médias por habilidade, sem arredondar; arredonda uma vez só na exibição (D-02).
   const overall = new Map<string, number[]>();
   avgs?.forEach((a) => overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), Number(a.avg_score)]));
 
@@ -47,19 +54,23 @@ export default async function TeamPage({ params, searchParams }: Props) {
       slot: m.slot,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
-      overall: avg(overall.get(m.user_id) ?? []),
+      overall: mean(overall.get(m.user_id) ?? []),
     };
   });
+  // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
+  const sheets: Record<string, SheetData> = Object.fromEntries(
+    players.map((p) => [p.user_id, buildSheet(skills, selfRows ?? [], avgs ?? [], p.user_id)]),
+  );
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
-  const myAvg = user ? avg(overall.get(user.id) ?? []) : null;
+  const myAvg = user ? mean(overall.get(user.id) ?? []) : null;
   const myVotes = Math.max(0, ...(avgs ?? []).filter((a) => a.user_id === user?.id).map((a) => a.votes));
-  const teamAvg = avg(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
+  const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
   const pitchHead = (
     <div className="row between">
-      <span className="row label"><span className="legend" />Titulares · média {teamAvg?.toFixed(1) ?? '-'}</span>
+      <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
       <span className="label muted">Formação 1-2-1</span>
     </div>
   );
@@ -87,7 +98,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
           </div>
 
           {isOwner ? (
-            <LineupBoard teamId={team.id} players={players} meId={user.id} pitchHead={pitchHead} rosterHead={rosterHead} />
+            <LineupBoard
+              teamId={team.id}
+              teamName={team.name}
+              players={players}
+              meId={user.id}
+              pitchHead={pitchHead}
+              rosterHead={rosterHead}
+              sheets={sheets}
+            />
           ) : (
             <>
               <section className="section strong tinted">
@@ -96,10 +115,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
               </section>
 
-              <section className="section">
-                {rosterHead}
-                <RosterPanel players={players} meId={user?.id} />
-              </section>
+              <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
             </>
           )}
         </div>
@@ -122,7 +138,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <span className="label muted">Sua ficha neste time</span>
             <div className="stack-xs">
               <span className="label accent">Média do time</span>
-              <span className="headline accent num">{myAvg?.toFixed(1) ?? '-'}</span>
+              <span className="headline accent num">{fmt(myAvg)}</span>
             </div>
             <p className="small muted">
               {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
