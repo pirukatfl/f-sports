@@ -41,6 +41,9 @@ findings:
   total: 16
   necessity: 0
 status: issues_found
+fix_status: fixed
+fixed_at: 2026-12-11
+fixes: "16/16 addressed (WR-07 partly: database part is accepted risk)"
 ---
 
 # Phase 4: Code Review Report
@@ -75,9 +78,26 @@ Every new definer function (`is_admin`, `sport_team_counts`, `sport_teams_over`,
 - Saving the formation silently erases suggestions that point at deactivated positions (WR-06).
 - The database enforces `active` for peer ratings and new teams, but not for `team_members.position` or `self_ratings` (WR-07).
 
+## Fix Status
+
+Fixed on 2026-12-11 by `gsd-code-fixer`, one commit per finding (`10cb2c3`..`ddf9b12`). No migration, no new dependencies and no service role.
+- **WR-01..WR-06:** fixed in the app.
+- **WR-07:** setPosition is checked in the app. The database part is accepted risk.
+- **IN-01..IN-09:** fixed. IN-02 and IN-03 were not in the orchestrator's list; both are small, migration-free changes.
+- **UI-SPEC copy:** updated in `04-UI-SPEC.md` (and `01-UI-SPEC.md` for the "Ex.:" placeholder).
+
+Checks were run in the isolated worktree, using a junction to the main checkout's `node_modules` and a temporary `turbopack.root` that was not committed:
+- `npm test`: 94/94 (it was 88)
+- `npm run typecheck`: OK
+- `npm run build`: OK
+
+The logic changes in WR-01, WR-02, WR-03 and WR-06, and the visual change in IN-09, still need a manual check in the app.
+
 ## Warnings
 
 ### WR-01: Turning "Tem goleiro" on or off shifts the suggestions by one slot but leaves every team's players in place
+
+**Fix status:** Fixed (`10cb2c3`), requires human verification. Orchestrator decision: while the sport has teams, "Tem goleiro" cannot change. `saveFormation` rejects a goalkeeper change when `sport_team_counts` shows teams ("Com times usando este esporte, o goleiro não pode ser ligado ou desligado."). The editor disables the checkbox, sends the current value in a hidden field and shows the same help text. A sport with no teams can still toggle it, and the suggestions shift with it.
 
 **File:** `src/app/admin/esportes/[key]/FormationEditor.tsx:82-92`, `src/lib/sports.ts:139-154`, `supabase/migrations/20261213000000_esportes.sql:86-97`
 **Issue:** When the goalkeeper box changes, `renumberSuggestions` moves every suggestion by one slot ("as sugestões acompanham a vaga de linha"). On the database side, `sync_sport_slots` only deletes slots above the new total (`slot > new.starters`). `team_members.slot` is never renumbered.
@@ -92,6 +112,8 @@ The suggestions and the players use different rules for what a slot is, so lineu
 - renumber `team_members.slot` the same way inside the trigger, in the same transaction. Example for goalkeeper off: `update team_members set slot = null where sport = new.key and slot = 1; update team_members set slot = slot - 1 where sport = new.key and slot > 1;`. Watch the `unique (team_id, slot)`; it may need to be deferrable or updated in order. Also require the confirmation whenever `has_goalkeeper` changes and the sport has teams, not only when the total goes down.
 
 ### WR-02: Typing a formation deletes suggestions at intermediate valid values
+
+**Fix status:** Fixed (`8cbc258`), requires human verification. The editor keeps the suggestions in a map that is never truncated (`picked`). The visible and submitted slots are `visibleSuggestions(picked, total)`. The goalkeeper toggle uses `shiftSuggestions`, which keeps the slot-1 suggestion and restores it when the box is ticked again. Tests are in `tests/sports.test.mjs`.
 
 **File:** `src/app/admin/esportes/[key]/FormationEditor.tsx:71-80` (also `:91`)
 **Issue:** `changeText` calls `renumberSuggestions(cur, gk, gk, next.starters)` on every keystroke that produces a valid formation. That function only emits slots `1..starters`, so a shorter intermediate value permanently drops the higher slots from state.
@@ -109,6 +131,8 @@ If the goalkeeper shift is kept (see WR-01), apply it only when the box is toggl
 
 ### WR-03: `saveFormation` is not atomic — the formation and the benching are committed before the suggestions are saved
 
+**Fix status:** Fixed (`09c1c53`), requires human verification. There is no RPC (no migration). All reads and checks now run before the `sports` update: sport, active positions, stored slots, goalkeeper lock and shrink count. After the update, `revalidatePath('/', 'layout')` runs in every outcome. The `sport_slots` updates check their rows with `.select('slot')`. If they fail, the admin sees "A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo." and the result carries `saved: true`. The window between the two writes still exists.
+
 **File:** `src/app/admin/actions.ts:148-185`
 **Issue:** The action runs several separate PostgREST calls:
 1. `update sports`, which commits and fires `sync_sport_slots`, so players are benched in every team;
@@ -122,6 +146,8 @@ In addition, step-3 updates that affect 0 rows are not checked (there is no `.se
 
 ### WR-04: Skill keys can collide (truncation and cross-sport prefix), causing a false "já existe" and skills that cannot be created
 
+**Fix status:** Fixed (`35e1f4f`). The name is already checked within the sport, so a 23505 on a skill insert is a key collision. `addEntry` retries with `_2`, `_3`… (`skillKeyVariant`, up to `SKILL_KEY_TRIES` = 20, always ≤ 40 characters). "Já existe" now comes only from the name check. Keys stay immutable after creation. Tests are in `tests/sports.test.mjs`.
+
 **File:** `src/lib/sports.ts:95-100`, `src/app/admin/actions.ts:211-229`
 **Issue:** `skillKey` builds `${sport}_${slug}`, cuts it to 40 characters, and the key must be unique across the whole app (`skills.key` is the primary key). Two collision cases:
 - **Truncation:** a sport key can be 30 characters, which leaves 9 characters of slug. For a long sport key, "Finalização" and "Finalização forte" produce the same key.
@@ -132,6 +158,8 @@ The insert then fails with 23505. `addEntry` maps that to `duplicateMsg('habilid
 
 ### WR-05: The "Novo esporte" form clears what the admin typed on every server-side error
 
+**Fix status:** Fixed (`be714d7`). The card is now the client component `src/app/admin/NewSportForm.tsx`, submitted manually (`onSubmit` + transition) like the editor. It checks the formation on the client and announces errors through an always-mounted live region. `createSport` returns fixed pt-BR text, or `{ ok, key }` for the client to open the editor, instead of `redirect('/admin?erro=…')`. The server checks are unchanged.
+
 **File:** `src/app/admin/page.tsx:156-191`, `src/app/admin/actions.ts:47-83`
 **Issue:** `createSport` is used as `<form action={createSport}>` and reports every validation result with `redirect('/admin?erro=…')`: the formation codes, `letras`, `repetido` and `generico`. In React 19 a form action resets an uncontrolled form when it finishes, and the redirect also re-renders the page. So the name and formation are cleared and "Tem goleiro" goes back to checked.
 
@@ -140,6 +168,8 @@ There is no client-side check for the formation, so the most common mistake (for
 
 ### WR-06: Saving the formation silently erases suggestions that point at deactivated positions
 
+**Fix status:** Fixed (`a055c32`, `e67bc1c`), requires human verification. The editor receives the stored suggestions, not only active ones. A suggestion pointing at an inactive position is shown as "Sem sugestão" (select and preview) and re-sent in a hidden `suggest.{n}`, also when there is no active position. The server accepts a key if it is active or already stored in a slot of the sport (`slotSuggestion`), so it keeps old suggestions but never creates new ones for inactive positions. `sportConfig` and the team pages are unchanged.
+
 **File:** `src/app/admin/esportes/[key]/page.tsx:61,167-176`, `src/app/admin/esportes/[key]/FormationEditor.tsx:229`, `src/app/admin/actions.ts:164-169`
 **Issue:** `sportConfig` drops suggestions for inactive positions before passing them to the editor. The select shows `''` for any suggestion not in `known`, and the server writes `null` for any key that is not active. So any formation save (even just switching Quadra/Campo) erases `sport_slots.position` for every slot whose suggested position is currently deactivated.
 
@@ -147,6 +177,8 @@ Reactivating that position later does not bring the suggestion back. This contra
 **Fix:** Send the stored suggestion through unchanged when the slot's select was not touched. For example, give the editor the raw `slotsRes.data` and post a hidden `keep.{n}=1`. Alternatively, have the server only update slots whose submitted value differs from the current value, and treat `''` for an inactive stored key as "no change".
 
 ### WR-07: `active` is enforced by the database for peer ratings and new teams, but not for player positions or self-ratings
+
+**Fix status:** Partially fixed (`a696265`). Orchestrator decision: the database part (`with check` on `team_members` and `self_ratings`) is accepted risk and gets no migration. `setPosition` now reads the member's current position. If the code changes, it checks that the position is active in the team's sport (`positionAllowed`). Otherwise it answers like a code from outside the sport and revalidates the page. A player who already has a deactivated position keeps it. Direct PostgREST writes and `self_ratings` are still not covered.
 
 **File:** `supabase/migrations/20261213000000_esportes.sql:117-124`, `src/app/times/[id]/actions.ts:49-66`
 **Issue:** The migration adds `k.active` to both `peer_ratings` policies and `s.active` to team creation. `team_members_position_fkey` only checks that the position exists for that sport, not that it is active. `setPosition` accepts any 2-4 letter code.
@@ -162,11 +194,15 @@ The UI-SPEC says a deactivated position leaves the position buttons, and CLAUDE.
 
 ### IN-01: The "Diminuir titulares" question overstates the impact
 
+**Fix status:** Fixed (`7aeee02`). The editor page calls `sport_teams_over(key, n)` for each n below the current total (only when the sport has teams). The confirmation appears only when some team has a player in the removed slots, and {X} counts only those teams.
+
 **File:** `src/lib/sports.ts:239-242`, `src/app/admin/esportes/[key]/FormationEditor.tsx:55,262`
 **Issue:** The question uses `teams`, which is the total number of teams in the sport. It reads "Em 12 times, quem está na vaga 5 vai para o banco" even when nobody is in slot 5 anywhere. The server already computes the real number with `sport_teams_over`.
 **Fix:** Pass `sport_teams_over(key, n)` (or a per-slot count) to the editor, or reword the text to "Nos times deste esporte, quem estiver…".
 
 ### IN-02: A shrink that lands mid-swap gives the wrong error text
+
+**Fix status:** Fixed app-side (`ddf9b12`). This item was not in the orchestrator's list; it is a small, migration-free change. `moveToSlot` treats 23503 from `set_lineup_slot` (slot FK) like 22023 ("Essa vaga não existe mais…") and revalidates. The `for share` lock in the SQL function needs a migration and was not done.
 
 **File:** `supabase/migrations/20261213000000_esportes.sql:228-235`, `src/lib/lineup.ts:305`
 **Issue:** `set_lineup_slot` checks that `sport_slots` has the slot but does not lock that row. If an admin shrink commits between the check and the `update`, the update fails with 23503 from `team_members_slot_fkey`. `lineupError` maps 23503 to "Essa posição não existe neste esporte.", but the problem is a missing slot, not a missing position.
@@ -174,11 +210,15 @@ The UI-SPEC says a deactivated position leaves the position buttons, and CLAUDE.
 
 ### IN-03: Pressing Enter does nothing while the confirmation is required
 
+**Fix status:** Fixed (`25f0d50`, together with IN-04 focus handling). This item was not in the orchestrator's list. Pressing Enter in the formation field while a shrink needs confirmation opens the `ConfirmInline`, which moves focus to "Manter…". If it is already open, focus goes to its cancel button.
+
 **File:** `src/app/admin/esportes/[key]/FormationEditor.tsx:114`
 **Issue:** When `shrinking` is true, `onSubmit` returns silently. A keyboard user who presses Enter in the formation field gets no feedback and the confirmation does not open.
 **Fix:** Open the `ConfirmInline` (for example with a controlled `open` prop) or move focus to its trigger when Enter is pressed while shrinking.
 
 ### IN-04: Formation save result may not be announced, and focus can be lost after confirming
+
+**Fix status:** Fixed (`25f0d50`). The result is announced by an always-mounted `sr-only` `role="status"` region, and the visible `.alert` has `aria-hidden`. `refocus` is set before `await`, and reset on a failure that changed nothing. When the formation was saved without the suggestions, the result stays in the editor.
 
 **File:** `src/app/admin/esportes/[key]/FormationEditor.tsx:247-256,267-278`
 **Issue:**
@@ -188,6 +228,8 @@ The UI-SPEC says a deactivated position leaves the position buttons, and CLAUDE.
 **Fix:** Use an always-mounted `sr-only` live region as in `EntryList`. Set `refocus.current = true` before awaiting.
 
 ### IN-05: Dead code
+
+**Fix status:** Fixed (`1d49cd9`). Removed `isAdmin()`, `formationError` (tests now use `FORMATION_COPY.get(formationIssue(...))`) and `.pitch.dense .spot .no`.
 
 **File:** `src/lib/admin.ts:6-10`, `src/lib/formation.ts:51-54`, `src/app/globals.css:236`
 **Issue:**
@@ -199,6 +241,8 @@ The UI-SPEC says a deactivated position leaves the position buttons, and CLAUDE.
 
 ### IN-06: pt-BR copy inconsistencies
 
+**Fix status:** Fixed (`0bf4072`). The login caption is "Notas: 40–99". All app placeholders use "Ex.:" (admin, login, perfil, times), with 01 and 04 UI-SPECs updated. The add-skill field is labelled "Sigla curta (opcional)".
+
 **File:** `src/app/login/page.tsx:87`, `src/app/admin/page.tsx:163,174,177`, `src/app/admin/esportes/[key]/EntryList.tsx:341`
 **Issue:**
 - The login illustration still says "Notas: 1–10"; the scale has been 40–99 since phase 3.
@@ -209,17 +253,23 @@ The UI-SPEC says a deactivated position leaves the position buttons, and CLAUDE.
 
 ### IN-07: `/times` treats a failed sports read as "no sports available"
 
+**Fix status:** Fixed (`facb86c`). If the sports read fails, `/times` shows "Não foi possível carregar os esportes. Recarregue a página." and keeps "Criar time" disabled.
+
 **File:** `src/app/times/page.tsx:22-28,70-89`
 **Issue:** The `sports` query error is ignored. A network or RLS failure shows "Nenhum esporte disponível agora. Tente mais tarde." and disables "Criar time", which hides the real failure.
 **Fix:** Check `error` and show the generic message (or throw, as the other pages do).
 
 ### IN-08: The admin "Times por esporte" list is silently cut at PostgREST `max-rows`
 
+**Fix status:** Fixed (`4c78a00`). `teams_by_sport` now has an explicit `.limit(1000)`. The header and each group use `sport_team_counts`. When fewer teams are listed than exist, `teamsCutMsg` shows "Mostrando {n} de {T} times: a lista para em 1000. A contagem de cada esporte inclui todos."
+
 **File:** `src/app/admin/page.tsx:49,131`, `supabase/migrations/20261213000000_esportes.sql:181-191`
 **Issue:** `teams_by_sport()` returns every team in the app with no limit. Supabase's default `max-rows` (1000) cuts the result, so the "(N)" header and the groups undercount without any message. `sport_team_counts` stays correct, so the two numbers can disagree.
 **Fix:** Paginate, or limit to the latest N per sport and use the counts RPC for the header.
 
 ### IN-09: Spots overlap when there are 6 columns (goalkeeper + 5 lines)
+
+**Fix status:** Fixed (`cc81d61`), requires human verification (visual, 360px). `.pitch.dense` is a width container (`container-type: inline-size`), and `.pitch.dense .spot .name` uses `max-width: min(48px, 11cqw)`. On phones the name pill shrinks below the 12.4% step between 6 columns; on desktop it stays 48px. The 32px dots already fit. `formationSpots` and the UI-SPEC geometry are unchanged.
 
 **File:** `src/lib/formation.ts:69`, `src/app/globals.css:234-235`
 **Issue:** With `k = 6` the columns are `62/5 = 12.4%` apart, about 42 px on a 343 px phone. The `.dense` spot (name pill up to 48 px) is wider than that, so neighbouring slot buttons overlap and long names cover each other. This is allowed by `^[1-6](-[1-6]){0,4}$` with a goalkeeper, for example `1-1-1-1-1` + goalkeeper.
