@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as lineup from '../src/lib/lineup.ts';
 import {
-  SLOT_POSITION,
-  SLOTS,
   isUuid,
   parseSlot,
   lineupError,
@@ -13,7 +12,6 @@ import {
   spotLabel,
   destLabel,
   ownerHint,
-  POSITIONS,
   parsePosition,
   parseNumber,
   numberTaken,
@@ -26,17 +24,20 @@ const C = { ...base, user_id: 'c', name: 'Caio Reis', slot: null, position: 'ALA
 const D = { ...base, user_id: 'd', name: 'Davi', slot: null, position: null, number: null, role: 'member' };
 const players = [A, B, C, D];
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
+// Sugestões do futsal (sport_slots), agora vindas do esporte do time.
+const FUTSAL = { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' };
 
-test('SLOT_POSITION e SLOTS', () => {
-  assert.deepEqual(SLOT_POSITION, { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' });
-  assert.deepEqual([...SLOTS], [1, 2, 3, 4, 5]);
+test('o módulo não exporta mais constantes fixas do futsal', () => {
+  for (const name of ['SLOT_POSITION', 'SLOTS', 'POSITIONS']) assert.equal(name in lineup, false, name);
 });
 
-test('parseSlot aceita 1..5 e null; o resto é inválido', () => {
+test('parseSlot aceita 1..15 e null; o resto é inválido', () => {
   assert.equal(parseSlot(1), 1);
   assert.equal(parseSlot(5), 5);
+  assert.equal(parseSlot(6), 6);
+  assert.equal(parseSlot(15), 15);
   assert.equal(parseSlot(null), null);
-  for (const bad of [0, 6, 2.5, '3', NaN, undefined]) assert.equal(parseSlot(bad), undefined);
+  for (const bad of [0, 16, 2.5, '3', NaN, undefined]) assert.equal(parseSlot(bad), undefined);
 });
 
 test('isUuid', () => {
@@ -50,7 +51,9 @@ test('lineupError mapeia códigos conhecidos e ignora o resto (incl. __proto__)'
   assert.equal(lineupError('42501'), 'Só o dono do time pode mudar a escalação.');
   assert.equal(lineupError('P0002'), 'Esse jogador não está mais no time. A lista foi atualizada.');
   assert.equal(lineupError('23514'), 'O número vai de 1 a 99.');
-  for (const other of ['22023', '23505', '__proto__', 'constructor', undefined]) assert.equal(lineupError(other), GENERIC);
+  assert.equal(lineupError('22023'), 'Essa vaga não existe mais. A lista foi atualizada.');
+  assert.equal(lineupError('23503'), 'Essa posição não existe neste esporte. A lista foi atualizada.');
+  for (const other of ['23505', '__proto__', 'constructor', undefined]) assert.equal(lineupError(other), GENERIC);
 });
 
 test('firstName', () => {
@@ -79,21 +82,35 @@ test('nowLine', () => {
   assert.equal(nowLine(D), 'Agora: banco · sem posição · sem número');
 });
 
-test('spotLabel', () => {
-  assert.equal(spotLabel(1, A, undefined), 'Slot 1, GOL: Ana Souza, número 10. Selecionar.');
-  assert.equal(spotLabel(2, B, undefined), 'Slot 2, FIX: Bruno Lima. Selecionar.');
-  assert.equal(spotLabel(3, undefined, C), 'Mandar Caio Reis para o slot 3, ALA (vago).');
-  assert.equal(spotLabel(1, A, C), 'Mandar Caio Reis para o slot 1, GOL. Troca com Ana Souza.');
-  assert.equal(spotLabel(2, B, B), 'Slot 2, FIX: Bruno Lima, selecionado.');
-  assert.equal(spotLabel(3, undefined, undefined), 'Slot 3, ALA: vago.');
+test('spotLabel com a sugestão da vaga (textos da fase 2)', () => {
+  assert.equal(spotLabel(1, FUTSAL[1], A, undefined), 'Slot 1, GOL: Ana Souza, número 10. Selecionar.');
+  assert.equal(spotLabel(2, FUTSAL[2], B, undefined), 'Slot 2, FIX: Bruno Lima. Selecionar.');
+  assert.equal(spotLabel(3, FUTSAL[3], undefined, C), 'Mandar Caio Reis para o slot 3, ALA (vago).');
+  assert.equal(spotLabel(1, FUTSAL[1], A, C), 'Mandar Caio Reis para o slot 1, GOL. Troca com Ana Souza.');
+  assert.equal(spotLabel(2, FUTSAL[2], B, B), 'Slot 2, FIX: Bruno Lima, selecionado.');
+  assert.equal(spotLabel(3, FUTSAL[3], undefined, undefined), 'Slot 3, ALA: vago.');
 });
 
-test('destLabel', () => {
-  assert.equal(destLabel(players, C, 1), 'Slot 1, GOL, ocupado por Ana. Troca de lugar.');
-  assert.equal(destLabel(players, C, 3), 'Slot 3, ALA, vago.');
-  assert.equal(destLabel(players, C, null), 'Banco, onde Caio está.');
-  assert.equal(destLabel(players, A, null), 'Banco, 2 reservas.');
-  assert.equal(destLabel(players, A, 1), 'Slot 1, GOL, onde Ana está.');
+test('spotLabel sem sugestão omite a posição', () => {
+  assert.equal(spotLabel(3, null, undefined, undefined), 'Slot 3: vago.');
+  assert.equal(spotLabel(3, null, undefined, C), 'Mandar Caio Reis para o slot 3 (vago).');
+  assert.equal(spotLabel(1, null, A, C), 'Mandar Caio Reis para o slot 1. Troca com Ana Souza.');
+  assert.equal(spotLabel(1, null, A, undefined), 'Slot 1: Ana Souza, número 10. Selecionar.');
+  assert.equal(spotLabel(2, null, B, B), 'Slot 2: Bruno Lima, selecionado.');
+});
+
+test('destLabel com a sugestão da vaga (textos da fase 2)', () => {
+  assert.equal(destLabel(players, C, 1, FUTSAL[1]), 'Slot 1, GOL, ocupado por Ana. Troca de lugar.');
+  assert.equal(destLabel(players, C, 3, FUTSAL[3]), 'Slot 3, ALA, vago.');
+  assert.equal(destLabel(players, C, null, null), 'Banco, onde Caio está.');
+  assert.equal(destLabel(players, A, null, null), 'Banco, 2 reservas.');
+  assert.equal(destLabel(players, A, 1, FUTSAL[1]), 'Slot 1, GOL, onde Ana está.');
+});
+
+test('destLabel sem sugestão omite a posição', () => {
+  assert.equal(destLabel(players, C, 3, null), 'Slot 3, vago.');
+  assert.equal(destLabel(players, C, 1, null), 'Slot 1, ocupado por Ana. Troca de lugar.');
+  assert.equal(destLabel(players, A, 1, null), 'Slot 1, onde Ana está.');
 });
 
 test('ownerHint', () => {
@@ -103,10 +120,9 @@ test('ownerHint', () => {
   assert.equal(ownerHint(players, undefined), 'Escolha um jogador no campinho ou no elenco para escalar.');
 });
 
-test('POSITIONS e parsePosition', () => {
-  assert.deepEqual([...POSITIONS], ['GOL', 'FIX', 'ALA', 'PIV']);
-  for (const p of ['GOL', 'FIX', 'ALA', 'PIV']) assert.equal(parsePosition(p), p);
-  for (const v of ['gol', '', 'ZAG', '__proto__', 'toString', null, undefined, 1]) assert.equal(parsePosition(v), null);
+test('parsePosition só confere o formato da sigla (o banco decide se existe no esporte)', () => {
+  for (const p of ['GOL', 'FIX', 'ALA', 'PIV', 'ZAG', 'AB', 'ABCD']) assert.equal(parsePosition(p), p);
+  for (const v of ['gol', '', 'A', 'ABCDE', 'A1', 'ÁLA', '__proto__', 'toString', null, undefined, 1]) assert.equal(parsePosition(v), null);
 });
 
 test('parseNumber', () => {

@@ -105,7 +105,7 @@ export function Pitch({
             style={pos}
             data-slot={slot}
             aria-pressed={p && p.user_id === selectedId ? true : undefined}
-            aria-label={spotLabel(slot, p, selected)}
+            aria-label={spotLabel(slot, suggest[slot] ?? null, p, selected)}
             disabled={disabled}
             onClick={() => onPick(slot)}
           >
