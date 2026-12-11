@@ -4,13 +4,14 @@ import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
-import { RosterPanel } from '@/components/RosterPanel';
 import { TopBar } from '@/components/TopBar';
+import { buildSheet, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
+import { TeamRoster } from './TeamRoster';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
 
@@ -21,7 +22,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -29,9 +30,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
-    supabase.from('team_skill_averages').select('user_id, avg_score, votes').eq('team_id', id),
+    // Só agregados (D-01): a view devolve média e votos por habilidade, nunca notas individuais.
+    supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
   ]);
   if (!team) notFound();
+
+  const memberIds = (members ?? []).map((m) => m.user_id);
+  const [{ data: skillRows }, { data: selfRows }] = await Promise.all([
+    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).order('sort'),
+    supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
+  ]);
+  const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
   // Overall = média das médias por habilidade.
   const overall = new Map<string, number[]>();
@@ -50,6 +59,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
       overall: avg(overall.get(m.user_id) ?? []),
     };
   });
+  // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
+  const sheets: Record<string, SheetData> = Object.fromEntries(
+    players.map((p) => [p.user_id, buildSheet(skills, selfRows ?? [], avgs ?? [], p.user_id)]),
+  );
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
@@ -96,10 +109,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
               </section>
 
-              <section className="section">
-                {rosterHead}
-                <RosterPanel players={players} meId={user?.id} />
-              </section>
+              <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
             </>
           )}
         </div>
