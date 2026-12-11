@@ -18,6 +18,14 @@ export function parsePosition(v: unknown): Position | null {
   return typeof v === 'string' && SIGLA.test(v) ? v : null;
 }
 
+/**
+ * O dono pode gravar a posição? Só uma posição ativa do esporte, ou a mesma que o jogador já tem (quem tem uma
+ * posição desativada continua com ela; WR-07). A FK do banco só confere que a sigla existe no esporte.
+ */
+export function positionAllowed(next: string, current: string | null, nextActive: boolean): boolean {
+  return next === current || nextActive;
+}
+
 /** Número da camisa digitado: null = vazio (tira o número); 1..99; undefined = inválido. Só dígitos ASCII. */
 export function parseNumber(v: unknown): number | null | undefined {
   if (typeof v !== 'string') return undefined;
