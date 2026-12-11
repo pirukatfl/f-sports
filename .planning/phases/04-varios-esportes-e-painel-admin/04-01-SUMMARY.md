@@ -4,7 +4,7 @@ plan: 01
 subsystem: database
 tags: [supabase, postgres, rls, migration, admin, multi-sport]
 status: complete
-checkpoint_pending: "Task 3 (human-action): apply the migration in the Supabase SQL Editor, mark the admin, run 04-verify.sql"
+applied: "2026-12-11: usuário aplicou a migration e rodou as outras queries (admin + conferência); resultados detalhados não informados"
 requires:
   - supabase/migrations/20261212000000_habilidades.sql (sports, skills.sport, teams.sport)
   - supabase/migrations/20261211000000_escalacao.sql (set_lineup_slot, team_members column grants)
@@ -67,7 +67,7 @@ One migration turns the futsal constants into data: an `admins` table with a def
 - Task 2 automated chain: passed; the "Admin com controle total" rule line and all other lines are byte-identical.
 - The SQL was NOT executed here (no Supabase CLI, psql or Docker); the live run is Task 3.
 
-## Task 3 results (pending)
+## Task 3 results (applied by user 2026-12-11, "pronto, rodei a migrations e as outras queries"; block outputs not reported)
 
 Awaiting the user. When answered, record here verbatim (never the email): PG version from 1a, pre-flight 1b-1g, migration run result, admin marked (3a/3b), blocks 2a-2i, 3c-3h, 4a-4k, 5a-5c, 6a-6f, futsal team page and lineup check, optional phase-3 blocks 3a-3c.
 
