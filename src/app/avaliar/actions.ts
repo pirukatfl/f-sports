@@ -1,0 +1,86 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import { isUuid } from '@/lib/lineup';
+import { NOTHING_RATED, SELF_RATE, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+
+/**
+ * Notas de um colega num time (D-03, HAB-02). Habilidades com nota são gravadas (upsert);
+ * as marcadas "Não sei" são apagadas. Pertinência, esporte do time e autor são decididos
+ * pelo RLS (03-01); aqui só autentica, valida o formato e traduz o código do erro.
+ */
+export async function savePeerRatings(
+  teamId: string,
+  ratedId: string,
+  _prev: RatingState,
+  form: FormData,
+): Promise<RatingState> {
+  const supabase = await createClient();
+  // Server Actions são endpoints POST públicos: autentica aqui dentro.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: ratingError('42501', 'peer') };
+  if (!isUuid(teamId) || !isUuid(ratedId)) return { ok: false, error: ratingError(undefined, 'peer') };
+  // D-08: nem chega ao banco (que também recusa pelo check peer_ratings_check).
+  if (ratedId === user.id) return { ok: false, error: SELF_RATE };
+
+  // RLS esconde times dos quais o usuário não participa.
+  const { data: team, error: teamError } = await supabase.from('teams').select('sport').eq('id', teamId).maybeSingle();
+  if (teamError) return { ok: false, error: ratingError(teamError.code, 'peer') };
+  if (!team) return { ok: false, error: ratingError('42501', 'peer') };
+
+  // Só as habilidades do esporte do time: nunca as chaves que o formulário trouxer.
+  const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', team.sport);
+  if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'peer') };
+  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
+  if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'peer') };
+
+  const parsed = parseRatings(form, keys);
+  if (!parsed) return { ok: false, error: ratingError('23514', 'peer') };
+
+  if (parsed.set.length > 0) {
+    // DO UPDATE não reaplica o default: updated_at vai explícito (Pitfall 6).
+    const now = new Date().toISOString();
+    const rows = parsed.set.map((r) => ({
+      team_id: teamId,
+      rater_id: user.id,
+      rated_id: ratedId,
+      skill: r.skill,
+      score: r.score,
+      updated_at: now,
+    }));
+    const { error } = await supabase
+      .from('peer_ratings')
+      .upsert(rows, { onConflict: 'team_id,rater_id,rated_id,skill' });
+    if (error) return fail(error.code);
+  }
+
+  let deleted = 0;
+  if (parsed.clear.length > 0) {
+    const { data, error } = await supabase
+      .from('peer_ratings')
+      .delete()
+      .eq('team_id', teamId)
+      .eq('rater_id', user.id)
+      .eq('rated_id', ratedId)
+      .in('skill', parsed.clear)
+      .select('skill');
+    if (error) return fail(error.code);
+    deleted = data?.length ?? 0;
+  }
+
+  // Backstop da regra do cliente: tudo "Não sei" sem nota anterior não muda nada.
+  if (parsed.set.length === 0 && deleted === 0) return { ok: false, error: NOTHING_RATED };
+
+  revalidatePath('/avaliar');
+  revalidatePath(`/times/${teamId}`);
+  return { ok: true, cleared: parsed.set.length === 0 };
+}
+
+/** Texto fixo para o código; 23503 = o colega saiu do time no meio do caminho, a lista precisa atualizar. */
+function fail(code: string | undefined): RatingState {
+  if (code === '23503') revalidatePath('/avaliar');
+  return { ok: false, error: ratingError(code, 'peer') };
+}

@@ -359,6 +359,8 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 @media (min-width: 1024px) {
   .ficha { display: grid; grid-template-columns: 1fr 2fr; gap: var(--gl); align-items: start; }
 }
-@media (max-width: 1023px) { .desktop-only { display: none; } }
+/* `.workspace > .desktop-only` e `.btn.mobile-only` vencem o display de `.workspace > .main` e de `.btn`. */
+@media (max-width: 1023px) { .desktop-only, .workspace > .desktop-only { display: none; } }
+@media (min-width: 1024px) { .btn.mobile-only { display: none; } }
 .btn[aria-current='page'], .btn[aria-current='page']:hover { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .list a[aria-current='page'] .accent, .list a[aria-current='page'] .muted { color: var(--on-primary); }

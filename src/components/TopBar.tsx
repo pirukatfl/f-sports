@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { Avatar } from './Avatar';
 
-type Props = { current?: 'times' | 'campinho' | 'perfil'; teamHref?: string };
+type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'perfil'; teamHref?: string };
 
-/** Barra superior de 5 células (no mobile: marca + usuário). */
+/** Barra superior de 5 células (no mobile: marca + usuário). "Sair" fica na célula do usuário em toda largura. */
 export async function TopBar({ current, teamHref }: Props) {
   const [user, supabase] = await Promise.all([getUser(), createClient()]);
   const { data: me } = user
@@ -23,9 +23,7 @@ export async function TopBar({ current, teamHref }: Props) {
         <span className="wide label muted">Futsal semanal</span>
       )}
       <Link href="/times" className="wide label-lg" {...page('times')}>Meus times</Link>
-      <form action="/auth/signout" method="post" className="wide">
-        <button className="linkbtn label-lg">Sair</button>
-      </form>
+      <Link href="/avaliar" className="wide label-lg" {...page('avaliar')}>Avaliar</Link>
       <span className="label-lg">
         <Link href="/perfil" aria-label="Meu perfil" className="row" style={{ flexWrap: 'nowrap' }} {...page('perfil')}>
           <Avatar src={me?.avatar_url ?? null} name={fullName} size="sm" />
@@ -33,7 +31,7 @@ export async function TopBar({ current, teamHref }: Props) {
             {firstName}
           </span>
         </Link>
-        <form action="/auth/signout" method="post" className="mobile-only">
+        <form action="/auth/signout" method="post">
           <button className="linkbtn label muted">Sair</button>
         </form>
       </span>
