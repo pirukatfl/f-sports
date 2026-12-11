@@ -342,6 +342,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Error: nada marcado | Dê nota a pelo menos uma habilidade. |
 | Error: avaliar a si mesmo (RLS) | Você não pode avaliar a si mesmo. |
 | Error: colega de fora do time (RLS) | Você só pode avaliar colegas dos seus times. |
+| Error: sessão expirada (Server Action sem usuário) | Sua sessão expirou. Entre de novo. |
 | Error: colega saiu do time | Esse jogador não está mais no time. A lista foi atualizada. |
 | Error: falha ao enviar avaliação | Não foi possível enviar a avaliação. Verifique a conexão e tente de novo. |
 | Error: falha ao salvar autoavaliação | Não foi possível salvar a autoavaliação. Tente de novo. |

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
-import { PARTIAL_SAVE, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { PARTIAL_SAVE, SESSION_EXPIRED, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 export async function updateName(form: FormData) {
   const supabase = await createClient();
@@ -78,7 +78,7 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: ratingError('42501', 'self') };
+  if (!user) return { ok: false, error: SESSION_EXPIRED };
   if (!isSportKey(sport)) return { ok: false, error: ratingError(undefined, 'self') };
 
   // Só as habilidades deste esporte: o formulário de um esporte nunca apaga notas de outro.

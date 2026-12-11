@@ -74,6 +74,8 @@ export function ratingError(code: string | undefined, scope: 'peer' | 'self'): s
 }
 
 export const NOTHING_RATED = 'Dê nota a pelo menos uma habilidade.';
+/** Sem usuário na Server Action: a sessão expirou (não é falta de permissão). */
+export const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo.';
 export const SELF_RATE = 'Você não pode avaliar a si mesmo.';
 export const SELF_SAVED = 'Autoavaliação salva.';
 /** Upsert gravou, mas o delete dos "Não sei" falhou (as duas escritas não são atômicas). */

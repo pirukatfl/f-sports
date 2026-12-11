@@ -10,6 +10,7 @@ import {
   isSportKey,
   ratingError,
   NOTHING_RATED,
+  SESSION_EXPIRED,
   SELF_RATE,
   SELF_SAVED,
   PARTIAL_SAVE,
@@ -123,6 +124,7 @@ test('ratingError devolve texto fixo por escopo', () => {
 
 test('textos fixos', () => {
   assert.equal(NOTHING_RATED, 'Dê nota a pelo menos uma habilidade.');
+  assert.equal(SESSION_EXPIRED, 'Sua sessão expirou. Entre de novo.');
   assert.equal(SELF_RATE, 'Você não pode avaliar a si mesmo.');
   assert.equal(SELF_SAVED, 'Autoavaliação salva.');
   assert.equal(PARTIAL_SAVE, 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.');

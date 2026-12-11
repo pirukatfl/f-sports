@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/lineup';
-import { NOTHING_RATED, PARTIAL_SAVE, SELF_RATE, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { NOTHING_RATED, PARTIAL_SAVE, SELF_RATE, SESSION_EXPIRED, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 /**
  * Notas de um colega num time (D-03, HAB-02). Habilidades com nota são gravadas (upsert);
@@ -21,7 +21,7 @@ export async function savePeerRatings(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: ratingError('42501', 'peer') };
+  if (!user) return { ok: false, error: SESSION_EXPIRED };
   if (!isUuid(teamId) || !isUuid(ratedId)) return { ok: false, error: ratingError(undefined, 'peer') };
   // D-08: nem chega ao banco (que também recusa pelo check peer_ratings_check).
   if (ratedId === user.id) return { ok: false, error: SELF_RATE };
