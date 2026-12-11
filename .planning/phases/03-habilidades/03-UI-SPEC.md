@@ -354,7 +354,7 @@ Os erros de `/perfil` seguem o padrão de códigos fixos da página (`?erro=`/`?
 
 ## Acessibilidade e teclado
 
-- **`/avaliar`:** ordem de foco: TopBar → seletor de time → lista de colegas → cabeçalho do colega → ranges e "Não sei" na ordem do banco → CTA. Ao abrir um colega pela lista, o foco vai para o `h2` com o nome. No mobile, "Voltar aos colegas" é o primeiro foco da coluna.
+- **`/avaliar`:** ordem de foco: TopBar → seletor de time → lista de colegas → cabeçalho do colega → ranges e "Não sei" na ordem do banco → CTA. Ao abrir um colega pela lista, o foco vai para o `h2` com o nome. No mobile, "Voltar aos colegas" é o primeiro foco da coluna. Enquanto envia, o CTA fica só com `aria-disabled` (nunca `disabled`, que jogaria o foco no `<body>`): o foco continua no botão, e o link "Avaliar {próximo}" fica logo antes dele (review WR-04). Vale também para a autoavaliação.
 - **Lista de colegas:** links com nome acessível completo: "{nome}, {posição}, número {NN}: pendente" / "…: sua nota 82".
 - **Ficha (membro):** mesmo modelo do painel da fase 2: `button.pick` com `aria-pressed`, foco no `h2` ao abrir, Esc fecha e devolve o foco, `role="region"` com `aria-label`.
 - **Status:** `.stat.mine` "Sua nota" e "Sua nota geral" não são `aria-live` (mudariam a cada passo do range); sucesso em `.alert.ok` com `role="status"`; erro em `.alert` com `role="alert"`.

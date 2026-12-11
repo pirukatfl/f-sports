@@ -108,6 +108,7 @@ export function PeerRatingForm({
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
+            if (isPending) return;
             setGuard(null);
             // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
             const fd = new FormData(e.currentTarget);
@@ -149,7 +150,7 @@ export function PeerRatingForm({
           <button
             type="submit"
             className="btn btn-accent btn-block"
-            disabled={isPending}
+            // Só aria-disabled: `disabled` tiraria o foco do botão a cada envio (WR-04); o onSubmit ignora o clique.
             aria-disabled={isPending}
             style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
           >
