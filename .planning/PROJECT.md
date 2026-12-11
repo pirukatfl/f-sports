@@ -29,7 +29,7 @@ Montar o time e ver o elenco escalado no campinho, com foto, número, posição 
 
 ### Out of Scope
 
-- Outros esportes — foco inicial é futsal (5 titulares, posições GOL/FIX/ALA/PIV)
+- ~~Outros esportes~~ — entrou no escopo em 2026-12-11 (fase 4: vários esportes e painel admin, painel próprio em /admin, sem Payload)
 - Torneios e campeonatos — fora do núcleo "montar time e avaliar"
 - Agendamento de quadras — outro produto
 - Chat — a conversa já acontece no grupo da pelada
