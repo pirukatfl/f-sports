@@ -33,7 +33,7 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 
 ### Vários esportes e painel admin
 
-- [ ] **ESP-01**: Admin entra no painel do Payload CMS em /admin (login próprio de admin); usuários do app não acessam o painel nem escrevem nas tabelas de esportes
+- [ ] **ESP-01**: Admin (usuário marcado no banco) acessa /admin; quem não é admin não acessa e não consegue escrever nas tabelas de esportes
 - [ ] **ESP-02**: Admin cria, edita e desativa esportes (nome, número de titulares, formação)
 - [ ] **ESP-03**: Admin define as habilidades e as posições de cada esporte
 - [ ] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
