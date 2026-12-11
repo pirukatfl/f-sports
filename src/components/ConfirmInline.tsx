@@ -12,6 +12,8 @@ type Props = {
   /** Retorna uma mensagem de erro, ou nada quando o chamador navega/desmonta o componente. */
   onConfirm: () => Promise<string | null | void>;
   disabled?: boolean;
+  /** Classe do botão que abre a confirmação (padrão: 'btn btn-sm danger'). */
+  triggerClassName?: string;
 };
 
 const GENERIC_ERROR = 'Não foi possível concluir. Tente de novo.';
@@ -26,6 +28,7 @@ export function ConfirmInline({
   groupLabel,
   onConfirm,
   disabled,
+  triggerClassName = 'btn btn-sm danger',
 }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,7 +73,7 @@ export function ConfirmInline({
         <button
           ref={triggerRef}
           type="button"
-          className="btn btn-sm danger"
+          className={triggerClassName}
           disabled={disabled}
           onClick={() => {
             setError(null);
