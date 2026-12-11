@@ -16,6 +16,8 @@ import {
   isEntryKey,
   lastActiveMsg,
   limitMsg,
+  moveOrder,
+  movedMsg,
   parseLabel,
   parsePositionKey,
   parseShape,
@@ -288,4 +290,42 @@ export async function setEntryActive(sport: string, kind: string, key: string, a
   revalidatePath('/', 'layout');
   const name = entry.kind === 'posicao' ? key : (rowRes.data.label as string);
   return { ok: true, msg: entryMsg(entry.kind, active ? 'reativada' : 'desativada', name) };
+}
+
+/**
+ * Subir (-1) ou descer (+1) uma posição ou habilidade (decisão 4 do orquestrador). Ordem = sort e depois chave;
+ * grava só as linhas cujo sort muda. Ativas e desativadas reordenam juntas.
+ */
+export async function moveEntry(sport: string, kind: string, key: string, dir: number): Promise<AdminResult> {
+  const supabase = await requireAdmin();
+  if (!isSportKey(sport)) return fail(GENERIC);
+  const entry = entryOf(kind);
+  if (!entry || !isEntryKey(entry.kind, key)) return fail(GENERIC);
+  if (dir !== -1 && dir !== 1) return fail(GENERIC);
+
+  const { data: rows, error: readError } = await supabase
+    .from(entry.table)
+    .select('key, label, sort')
+    .eq('sport', sport)
+    .order('sort')
+    .order('key');
+  if (readError) return fail(adminError(readError.code));
+  const list: { key: string; label: string; sort: number }[] = rows ?? [];
+  const moved = list.find((r) => r.key === key);
+  const r = moveOrder(list, key, dir);
+  if (!moved || !r) return fail(GENERIC);
+
+  for (const u of r.updates) {
+    const { data, error } = await supabase
+      .from(entry.table)
+      .update({ sort: u.sort })
+      .eq('sport', sport)
+      .eq('key', u.key)
+      .select('key');
+    if (error) return fail(adminError(error.code));
+    if (!data?.length) return fail(adminError('42501'));
+  }
+
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: movedMsg(moved.label, r.place) };
 }

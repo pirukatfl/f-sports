@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { MAX_ACTIVE, adminError, limitMsg, type EntryKind } from '@/lib/sports';
-import { addEntry, saveEntry, setEntryActive, type AdminResult } from '../../actions';
+import { addEntry, moveEntry, saveEntry, setEntryActive, type AdminResult } from '../../actions';
 
 export type Entry = { key: string; label: string; short: string | null; active: boolean };
 
@@ -28,6 +28,9 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   // Chave da linha cujo "Editar" recebe o foco quando a edição fecha.
   const returnTo = useRef<string | null>(null);
+  // Botões Subir/Descer por `${key}:up` / `${key}:down`, e a linha que acabou de mudar de lugar.
+  const orderButtons = useRef(new Map<string, HTMLButtonElement>());
+  const moved = useRef<{ key: string; place: number; dir: -1 | 1 } | null>(null);
 
   const isPosition = kind === 'posicao';
   const activeCount = items.filter((i) => i.active).length;
@@ -39,6 +42,38 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
       returnTo.current = null;
     }
   }, [editing]);
+
+  // Depois de mover, o foco fica no mesmo botão da linha (o React move o nó e o navegador tira o foco);
+  // se ela chegou ao topo ou ao fim, vai para o outro botão de ordem. Espera a lista chegar na nova ordem.
+  useEffect(() => {
+    const m = moved.current;
+    if (!m) return;
+    const i = items.findIndex((it) => it.key === m.key);
+    if (i !== m.place) return;
+    moved.current = null;
+    const which = m.dir === -1 ? (i === 0 ? 'down' : 'up') : i === items.length - 1 ? 'up' : 'down';
+    orderButtons.current.get(`${m.key}:${which}`)?.focus();
+  }, [items, message]);
+
+  function move(key: string, index: number, dir: -1 | 1) {
+    const place = index + dir;
+    if (isPending || place < 0 || place >= items.length) return;
+    moved.current = null;
+    run(
+      'move',
+      () => moveEntry(sport, kind, key, dir),
+      (r) => {
+        if (r.ok) moved.current = { key, place, dir };
+      },
+    );
+  }
+
+  function orderRef(id: string) {
+    return (el: HTMLButtonElement | null) => {
+      if (el) orderButtons.current.set(id, el);
+      else orderButtons.current.delete(id);
+    };
+  }
 
   function closeEdit() {
     returnTo.current = editing;
@@ -201,6 +236,26 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
                   {!item.active && <span className="tag tag-outline">Desativada</span>}
                 </div>
                 <div className="row" style={{ gap: 8 }}>
+                  <button
+                    ref={orderRef(`${item.key}:up`)}
+                    type="button"
+                    className="btn btn-sm"
+                    aria-disabled={i === 0 || isPending ? 'true' : undefined}
+                    aria-label={`Subir ${name}`}
+                    onClick={() => move(item.key, i, -1)}
+                  >
+                    Subir
+                  </button>
+                  <button
+                    ref={orderRef(`${item.key}:down`)}
+                    type="button"
+                    className="btn btn-sm"
+                    aria-disabled={i === items.length - 1 || isPending ? 'true' : undefined}
+                    aria-label={`Descer ${name}`}
+                    onClick={() => move(item.key, i, 1)}
+                  >
+                    Descer
+                  </button>
                   <button
                     ref={(el) => {
                       if (el) editButtons.current.set(item.key, el);
