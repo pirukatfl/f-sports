@@ -1,0 +1,155 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { BottomNav } from '@/components/BottomNav';
+import { TopBar } from '@/components/TopBar';
+import { LAST_TEAM_COOKIE } from '@/lib/nav';
+import { initialValues, orderColleagues, overall, pickTeamId, type Skill } from '@/lib/ratings';
+import { createClient } from '@/lib/supabase/server';
+import { PeerRatingForm } from './PeerRatingForm';
+
+export const metadata: Metadata = { title: 'Avaliar' };
+
+type Props = { searchParams: Promise<{ time?: string | string[]; colega?: string | string[] }> };
+
+const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
+
+export default async function AvaliarPage({ searchParams }: Props) {
+  const [params, supabase, store] = await Promise.all([searchParams, createClient(), cookies()]);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login?next=/avaliar');
+  const time = one(params.time);
+  const colega = one(params.colega);
+
+  // RLS devolve só os times do usuário; URL e cookie só escolhem entre eles (a página não grava o cookie).
+  const { data: teamRows } = await supabase.from('teams').select('id, name, sport').order('created_at');
+  const teams: { id: string; name: string; sport: string }[] = teamRows ?? [];
+  const teamId = pickTeamId(
+    teams.map((t) => t.id),
+    time,
+    store.get(LAST_TEAM_COOKIE)?.value,
+  );
+  const team = teams.find((t) => t.id === teamId);
+
+  if (!team) {
+    return (
+      <div className="frame">
+        <TopBar />
+        <main className="grow">
+          <section className="section roomy">
+            <h1 className="headline">Você ainda não está em nenhum time</h1>
+            <p className="muted">Crie um time ou entre por um link de convite para avaliar os colegas.</p>
+            <Link className="btn" href="/times" style={{ alignSelf: 'flex-start' }}>
+              Ir para Meus times
+            </Link>
+          </section>
+        </main>
+        <BottomNav current="avaliar" />
+      </div>
+    );
+  }
+
+  const [{ data: members }, { data: skillRows }, { data: given }, { data: avgs }] = await Promise.all([
+    supabase
+      .from('team_members')
+      // D-09: a FK precisa ser nomeada (duas relações com profiles; sem nome o PostgREST responde PGRST201).
+      .select('user_id, position, number, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .eq('team_id', team.id)
+      .order('joined_at')
+      .order('user_id'),
+    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).order('sort'),
+    // D-01: só as notas que o próprio usuário deu (o RLS também só devolve essas).
+    supabase.from('peer_ratings').select('rated_id, skill, score').eq('team_id', team.id).eq('rater_id', user.id),
+    // Agregados do time (média e votos), nunca a nota de outro avaliador.
+    supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', team.id),
+  ]);
+
+  const skills: Skill[] = (skillRows ?? []).map((s) => ({ key: s.key, label: s.label, short: s.short ?? null }));
+  const keys = skills.map((s) => s.key);
+  const mine: { rated_id: string; skill: string; score: number }[] = (given ?? []).filter((r) => keys.includes(r.skill));
+
+  const colleagues = (members ?? [])
+    .filter((m) => m.user_id !== user.id)
+    .map((m) => {
+      const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
+      return {
+        user_id: m.user_id as string,
+        position: (m.position ?? null) as string | null,
+        number: (m.number ?? null) as number | null,
+        name: prof?.name ?? '?',
+        avatar_url: prof?.avatar_url ?? null,
+        given: overall(mine.filter((r) => r.rated_id === m.user_id).map((r) => r.score)),
+      };
+    });
+  const ordered = orderColleagues(colleagues);
+  // Colega inválido (fora do time ou o próprio usuário) é ignorado: só a lista aparece.
+  const open = colega ? colleagues.find((c) => c.user_id === colega) : undefined;
+
+  let selfRows: { skill: string; score: number }[] = [];
+  if (open) {
+    const { data } = await supabase.from('self_ratings').select('skill, score').eq('user_id', open.user_id);
+    selfRows = (data ?? []).filter((r) => keys.includes(r.skill));
+  }
+  const openRows = open ? mine.filter((r) => r.rated_id === open.user_id) : [];
+  const hints: Record<string, string> = {};
+  for (const k of keys) {
+    const s = selfRows.find((r) => r.skill === k);
+    hints[k] = s ? `Autoavaliação dele: ${s.score}` : 'Sem autoavaliação';
+  }
+  const teamAvgs = open
+    ? (avgs ?? [])
+        .filter((a) => a.user_id === open.user_id && keys.includes(a.skill))
+        .map((a) => Number(a.avg_score))
+        .filter((n) => Number.isFinite(n))
+    : [];
+
+  return (
+    <div className="frame">
+      <TopBar teamHref={`/times/${team.id}`} />
+      <main className="workspace w-5-7">
+        <div className="main">
+          <section className="section strong tinted">
+            <span className="label accent">{`Avaliar // ${team.name}`}</span>
+            <h1 className="headline">Escolha um colega</h1>
+          </section>
+          <section className="section">
+            <ul className="list">
+              {ordered.map((c) => (
+                <li key={c.user_id}>
+                  <Link href={`/avaliar?time=${team.id}&colega=${c.user_id}`}>
+                    <span>{c.name}</span>
+                    {c.given == null ? (
+                      <span className="label accent">Pendente</span>
+                    ) : (
+                      <span className="label muted num">{`Nota ${c.given}`}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div>
+          {open && (
+            <PeerRatingForm key={`${team.id}:${open.user_id}`}
+              teamId={team.id}
+              teamName={team.name}
+              rated={{ user_id: open.user_id, name: open.name, number: open.number, position: open.position }}
+              skills={skills}
+              initial={initialValues(keys, openRows)}
+              hints={hints}
+              selfOverall={overall(selfRows.map((r) => r.score))}
+              teamOverall={overall(teamAvgs)}
+              hadRatings={openRows.length > 0}
+              next={null}
+            />
+          )}
+        </div>
+      </main>
+      <BottomNav current="avaliar" teamId={team.id} />
+    </div>
+  );
+}

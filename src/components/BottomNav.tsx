@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
 
-type Props = { current: 'campinho' | 'times' | 'perfil'; teamId?: string };
+type Props = { current: 'campinho' | 'times' | 'avaliar' | 'perfil'; teamId?: string };
 
 const svg = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true } as const;
 
@@ -61,11 +61,10 @@ export async function BottomNav({ current, teamId }: Props) {
         <TeamsIcon />
         <span className="label">Times</span>
       </Link>
-      <span aria-disabled="true">
+      <Link href="/avaliar" {...cur('avaliar')}>
         <RateIcon />
         <span className="label">Avaliar</span>
-        <span className="label soon">em breve</span>
-      </span>
+      </Link>
       <Link href="/perfil" {...cur('perfil')}>
         <ProfileIcon />
         <span className="label">Perfil</span>
