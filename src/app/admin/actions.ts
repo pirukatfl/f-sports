@@ -32,8 +32,11 @@ import {
   type EntryKind,
 } from '@/lib/sports';
 
-/** Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. */
-export type AdminResult = { ok: boolean; msg: string };
+/**
+ * Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. `saved` = falhou só uma
+ * parte e o resto já está gravado (saveFormation: formação salva, sugestões não).
+ */
+export type AdminResult = { ok: boolean; msg: string; saved?: boolean };
 
 const GENERIC = adminError(undefined);
 const fail = (msg: string): AdminResult => ({ ok: false, msg });
@@ -207,7 +210,7 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   }
 
   revalidatePath('/', 'layout');
-  if (!suggestionsOk) return fail(adminErro('sugestoes') ?? GENERIC);
+  if (!suggestionsOk) return { ok: false, msg: adminErro('sugestoes') ?? GENERIC, saved: true };
   return { ok: true, msg: formationSavedMsg(formationText(f.lines, goalkeeper), f.starters) };
 }
 

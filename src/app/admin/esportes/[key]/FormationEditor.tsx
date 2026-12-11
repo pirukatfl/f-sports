@@ -70,6 +70,7 @@ export function FormationEditor({
 
   // Depois de confirmar, a confirmação some da tela: o foco vai para "Salvar formação".
   const submitRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   useEffect(() => {
     if (!shrinking && refocus.current) {
@@ -125,8 +126,15 @@ export function FormationEditor({
           setShowError(true);
           return;
         }
-        // Com menos titulares e times, só a confirmação inline salva (Enter no campo não pula a pergunta).
-        if (shrinking) return;
+        // Com menos titulares e times, só a confirmação inline salva: Enter no campo abre a pergunta (que leva o
+        // foco para "Manter…") em vez de pular a pergunta ou não fazer nada (IN-03). Já aberta, o foco volta a ela.
+        if (shrinking) {
+          const box = confirmRef.current;
+          const trigger = box?.querySelector<HTMLButtonElement>('button.btn-block');
+          if (trigger) trigger.click();
+          else box?.querySelector<HTMLButtonElement>('button:not(.danger)')?.focus();
+          return;
+        }
         const fd = new FormData(e.currentTarget);
         startTransition(async () => {
           const r = await send(fd);
@@ -272,39 +280,46 @@ export function FormationEditor({
         </div>
       )}
 
-      {result &&
-        (result.ok ? (
-          <p className="alert ok" role="status">
-            {result.msg}
-          </p>
-        ) : (
-          <p className="alert" role="alert">
-            {result.msg}
-          </p>
-        ))}
+      {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido (IN-04). */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {isPending ? '' : (result?.msg ?? '')}
+      </p>
+      {!isPending && result && (
+        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
+          {result.msg}
+        </p>
+      )}
 
       {shrinking && parsed ? (
-        <ConfirmInline
-          trigger="Salvar formação"
-          triggerClassName="btn btn-accent btn-block"
-          question={shrinkQuestion(parsed.starters, starters, affected)}
-          confirmLabel="Diminuir titulares"
-          cancelLabel={`Manter ${starters} titulares`}
-          pendingLabel="Salvando…"
-          groupLabel="Confirmar diminuir titulares"
-          onConfirm={async () => {
-            const form = formRef.current;
-            if (!form) return GENERIC;
-            const fd = new FormData(form);
-            fd.set('confirm', '1');
-            const r = await send(fd);
-            if (!r.ok) return r.msg;
-            // Sucesso: a página revalidada traz os novos titulares e a confirmação sai da tela.
-            refocus.current = true;
-            setResult(r);
-            return null;
-          }}
-        />
+        <div ref={confirmRef} className="stack">
+          <ConfirmInline
+            trigger="Salvar formação"
+            triggerClassName="btn btn-accent btn-block"
+            question={shrinkQuestion(parsed.starters, starters, affected)}
+            confirmLabel="Diminuir titulares"
+            cancelLabel={`Manter ${starters} titulares`}
+            pendingLabel="Salvando…"
+            groupLabel="Confirmar diminuir titulares"
+            onConfirm={async () => {
+              const form = formRef.current;
+              if (!form) return GENERIC;
+              const fd = new FormData(form);
+              fd.set('confirm', '1');
+              // Antes do await (IN-04): as props revalidadas podem chegar antes da resposta e desmontar a confirmação.
+              refocus.current = true;
+              const r = await send(fd);
+              if (!r.ok && !r.saved) {
+                // Nada mudou: a confirmação fecha, mostra o erro e devolve o foco ao próprio gatilho.
+                refocus.current = false;
+                return r.msg;
+              }
+              // Formação salva (com ou sem as sugestões): a página revalidada traz os novos titulares e a
+              // confirmação sai da tela; o resultado fica na região de status do editor.
+              setResult(r);
+              return null;
+            }}
+          />
+        </div>
       ) : (
         <button
           ref={submitRef}
