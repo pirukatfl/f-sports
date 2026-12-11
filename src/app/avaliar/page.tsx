@@ -115,7 +115,7 @@ export default async function AvaliarPage({ searchParams }: Props) {
   const hints: Record<string, string> = {};
   for (const k of keys) {
     const s = selfRows.find((r) => r.skill === k);
-    hints[k] = s ? `Autoavaliação dele: ${s.score}` : 'Sem autoavaliação';
+    hints[k] = s ? `Autoavaliação: ${s.score}` : 'Sem autoavaliação';
   }
   const teamAvgs = open
     ? (avgs ?? [])
@@ -198,6 +198,8 @@ export default async function AvaliarPage({ searchParams }: Props) {
             )}
           </section>
         </div>
+        {/* < 1024px com colega aberto, a coluna da lista (e o h1) some: o h1 fica só para leitor de tela (IN-10). */}
+        {open && <h1 className="sr-only mobile-only">{`Avaliar colegas · ${team.name}`}</h1>}
         {!alone && (
           <div className={open ? undefined : 'desktop-only'}>
             {open ? (

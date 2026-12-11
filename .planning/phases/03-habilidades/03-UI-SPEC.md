@@ -102,7 +102,7 @@ Contrato da fase: **4 tamanhos (11, 14, 22, 28) e 2 pesos (400 e 500)**. Todos j
 | Role | Size | Weight | Line Height | Classe | Onde nesta fase |
 |------|------|--------|-------------|--------|-----------------|
 | Label | 11px | 500 | 14px (1.27), caixa alta, tracking 0.8px | `.label` / `.tag` / `th` | Eyebrows, rótulo curto da habilidade (quando existir), rótulos das caixas `.stat`, "Pendente" / "Nota 82", posição na lista de colegas, cabeçalhos da tabela da ficha, nome do esporte no grupo de autoavaliação |
-| Body | 14px | 400 | 21px (1.5) | corpo padrão (+ `.muted`) | "Não sei", dica "Autoavaliação dele: 81", textos de ajuda, alertas, nomes nas listas, linha de votos, status `aria-live` |
+| Body | 14px | 400 | 21px (1.5) | corpo padrão (+ `.muted`) | "Não sei", dica "Autoavaliação: 81", textos de ajuda, alertas, nomes nas listas, linha de votos, status `aria-live` |
 | Body forte | 14px | 500 | 21px (1.5) | corpo com `font-weight: 500` | Nome da habilidade em `.skill` (é o `<label>` do range); nome do time na "Média por time"; nome no `h2` do `.picker` (herdado) |
 | Score | 22px | 500 | 28px (1.27), tracking -0.2px | `.headline-md` + `.num` | `.skill-val`, valores das caixas `.stat`, média na "Média por time", título de seção "Como você pontua seu próprio jogo" |
 | Heading | 28px | 500 | 32px (1.14), tracking -0.4px | `.headline` | `h1` de `/avaliar` ("Escolha um colega"), `h2` com o nome do colega avaliado; `h1` de `/perfil` já existe |
@@ -158,7 +158,7 @@ Estrutura de cada `.skill`:
       output.skill-val (22px)          -> "82" ou "--"
       label.check -> input[type=checkbox] + "Não sei" + span.sr-only " ({nome da habilidade})"
   input.range[type=range][min=40][max=99][step=1]
-  p.muted (só em /avaliar)            -> "Autoavaliação dele: 81" ou "Sem autoavaliação"
+  p.muted (só em /avaliar)            -> "Autoavaliação: 81" ou "Sem autoavaliação"
 ```
 
 Comportamento:
@@ -240,10 +240,10 @@ Com colega:
    - `a.btn.btn-sm.mobile-only` "Voltar aos colegas" (para `/avaliar?time=…`), primeiro item;
    - `.label.accent` "Avaliando // nº 10 · ALA" (sem número: "sem número"; sem posição: "sem posição");
    - `h2.headline` com o nome completo (`tabIndex={-1}`, recebe o foco ao abrir pela lista);
-   - `.row` (gap 8px) com três `.stat`: **"Auto dele"** (média inteira da autoavaliação dele no esporte do time, `--` se não tem), **"Média time"** (nota geral dele neste time, `-` sem votos) e **"Sua nota"** (`.stat.mine`, média inteira das notas que o usuário está dando, atualiza ao vivo, `--` se tudo está em "Não sei").
+   - `.row` (gap 8px) com três `.stat`: **"Autoavaliação"** (média inteira da autoavaliação do colega no esporte do time, `--` se não tem), **"Média time"** (nota geral do colega neste time, `-` sem votos) e **"Sua nota"** (`.stat.mine`, média inteira das notas que o usuário está dando, atualiza ao vivo, `--` se tudo está em "Não sei").
 2. `section.section.roomy` (formulário, `<form>` com Server Action):
-   - `SkillRatings` com as habilidades do esporte do time, valores = notas que o usuário já deu a esse colega, dica por linha = "Autoavaliação dele: NN" ou "Sem autoavaliação".
-   - `p.muted`: "Sua avaliação entra na média de {primeiro nome} apenas dentro do {time}."
+   - `SkillRatings` com as habilidades do esporte do time, valores = notas que o usuário já deu a esse colega, dica por linha = "Autoavaliação: NN" ou "Sem autoavaliação".
+   - `p.muted`: "Sua avaliação entra na média de {primeiro nome} apenas neste time ({time})."
    - Alertas (`.alert` e `.alert.ok`, anunciados pelas regiões vivas `sr-only` sempre montadas; ver Acessibilidade).
    - `SubmitButton` `.btn.btn-accent.btn-block`: **"Enviar avaliação"** quando o usuário ainda não deu nota a ele; **"Atualizar avaliação"** quando já deu. Pendente: **"Enviando…"**.
 3. **Depois de enviar com sucesso:** continua no mesmo colega, com `.alert.ok` "Avaliação de {primeiro nome} salva." e a lista já atualizada ("Nota NN"). Se ainda há pendentes no time, abaixo do alerta aparece `a.btn.btn-sm` **"Avaliar {primeiro nome do próximo pendente}"** **(Claude's choice: agiliza avaliar o time todo depois da pelada)**.
@@ -268,7 +268,7 @@ Regras do envio (HAB-03 vive no banco; a UI só mostra o resultado):
    | 3 (`.r`) | Time | `.score` com a média do time arredondada, ou `-` |
    | 4 (`.r`) | Votos | `.num.muted` com o número de colegas que deram nota naquela habilidade (`0` quando ninguém) |
 
-   `caption.sr-only`: "Notas de {nome} por habilidade no {time}". A tabela tem altura livre (4 a 12 linhas).
+   `caption.sr-only`: "Notas de {nome} por habilidade neste time ({time})". A tabela tem altura livre (4 a 12 linhas).
 
 **Membro (D-05):** o elenco fica selecionável só para abrir a ficha.
 - `RosterPanel` recebe `onSelect` também para o membro (`button.pick`, `aria-pressed`); o campinho do membro continua sem interação **(Claude's choice: D-05 fala do elenco)**.
@@ -298,7 +298,7 @@ Regras do envio (HAB-03 vive no banco; a UI só mostra o resultado):
 
 ## Copywriting Contract
 
-Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoavaliação**, **Média do time**, **Time**. "Auto dele" e "Autoavaliação dele" seguem o CONTEXT (D-06 e Specific Ideas).
+Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoavaliação**, **Média do time**, **Time**. Textos neutros quanto a gênero (review IN-10): nada de "dele"/"dela" nem "do {time}"; a autoavaliação do colega aparece como "Autoavaliação" e "Autoavaliação: NN", e o nome do time vai entre parênteses.
 
 | Element | Copy |
 |---------|------|
@@ -319,9 +319,9 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Rótulo do seletor de time | Time |
 | Estado do colega na lista | Pendente / Nota {NN} |
 | Voltar (mobile) | Voltar aos colegas |
-| Caixas do colega | Auto dele · Média time · Sua nota |
-| Dica por habilidade | Autoavaliação dele: {NN} / Sem autoavaliação |
-| Escopo da nota | Sua avaliação entra na média de {primeiro nome} apenas dentro do {time}. |
+| Caixas do colega | Autoavaliação · Média time · Sua nota |
+| Dica por habilidade | Autoavaliação: {NN} / Sem autoavaliação |
+| Escopo da nota | Sua avaliação entra na média de {primeiro nome} apenas neste time ({time}). |
 | Próximo pendente | Avaliar {primeiro nome} |
 | Dica do elenco (membro) | Toque num jogador para ver a ficha. |
 | Caixas da ficha | Média do time · Autoavaliação |
@@ -357,7 +357,7 @@ Os erros de `/perfil` seguem o padrão de códigos fixos da página (`?erro=`/`?
 
 ## Acessibilidade e teclado
 
-- **`/avaliar`:** ordem de foco: TopBar → seletor de time → lista de colegas → cabeçalho do colega → ranges e "Não sei" na ordem do banco → CTA. Ao abrir um colega pela lista, o foco vai para o `h2` com o nome. No mobile, "Voltar aos colegas" é o primeiro foco da coluna. Enquanto envia, o CTA fica só com `aria-disabled` (nunca `disabled`, que jogaria o foco no `<body>`): o foco continua no botão, e o link "Avaliar {próximo}" fica logo antes dele (review WR-04). Vale também para a autoavaliação.
+- **`/avaliar`:** ordem de foco: TopBar → seletor de time → lista de colegas → cabeçalho do colega → ranges e "Não sei" na ordem do banco → CTA. Ao abrir um colega pela lista, o foco vai para o `h2` com o nome. No mobile, com o colega aberto, a coluna da lista (e o `h1` visível) some; fica um `h1.sr-only.mobile-only` "Avaliar colegas · {time}" para a hierarquia de títulos começar no `h1` (review IN-10). No mobile, "Voltar aos colegas" é o primeiro foco da coluna. Enquanto envia, o CTA fica só com `aria-disabled` (nunca `disabled`, que jogaria o foco no `<body>`): o foco continua no botão, e o link "Avaliar {próximo}" fica logo antes dele (review WR-04). Vale também para a autoavaliação.
 - **Lista de colegas:** links com nome acessível completo: "{nome}, {posição}, número {NN}: pendente" / "…: sua nota 82".
 - **Ficha (membro):** mesmo modelo do painel da fase 2: `button.pick` com `aria-pressed`, foco no `h2` ao abrir, Esc fecha e devolve o foco, `role="region"` com `aria-label`.
 - **Status:** `.stat.mine` "Sua nota" e "Sua nota geral" não são `aria-live` (mudariam a cada passo do range); sucesso em `.alert.ok`, erro em `.alert`. Os anúncios saem de dois `p.sr-only` sempre montados no formulário (`role="status"` + `aria-live="polite"` e `role="alert"`), dos quais só o texto muda (esvaziam durante o envio); os `.alert` visíveis repetem o texto com `aria-hidden="true"` (review IN-05: região viva inserida já com texto costuma não ser lida).
@@ -379,7 +379,7 @@ Considerações de estado resolvidas: 19 cobertas, 3 por backstop, 0 sem resolu�
 | empty | Time só com o usuário | ✅ covered | Mostra "Só você neste time por enquanto" com "Abrir o time" |
 | empty | Desktop sem colega aberto | ✅ covered | A coluna de notas mostra "Escolha um colega" e a ajuda |
 | partial | Habilidade sem nota | ✅ covered | Sem nota salva, a linha começa em "Não sei" com `--` e range em 70; mover o range desmarca "Não sei"; "Não sei" sobre uma nota mostrada envia `c.{key}` e apaga a nota; habilidade sem nota e sem toque não é enviada (fica inalterada) |
-| partial | Colega sem autoavaliação | ✅ covered | "Auto dele" mostra `--` e cada linha mostra "Sem autoavaliação" |
+| partial | Colega sem autoavaliação | ✅ covered | "Autoavaliação" mostra `--` e cada linha mostra "Sem autoavaliação" |
 | partial | Jogador sem votos na ficha | ✅ covered | "Média do time" e a coluna Time mostram `-`, Votos mostra `0` e a linha de votos diz "Ainda sem notas dos colegas" |
 | partial | Jogador sem número ou posição | ✅ covered | Eyebrow mostra "sem número"/"sem posição"; lista de colegas mostra `--` e `---` |
 | zero-one-many | Linhas de votos | ✅ covered | 0 / 1 / N têm copy própria em "Média por time" e na ficha |

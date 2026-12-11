@@ -92,7 +92,7 @@ export function PeerRatingForm({
         </div>
         <div className="row">
           <div className="stat">
-            <span className="label">Auto dele</span>
+            <span className="label">Autoavaliação</span>
             <span className="headline-md num">{fmt(selfOverall, '--')}</span>
           </div>
           <div className="stat">
@@ -137,7 +137,7 @@ export function PeerRatingForm({
             idPrefix="peer"
             legend={`Notas para ${rated.name}`}
           />
-          <p className="muted">{`Sua avaliação entra na média de ${first} apenas dentro do ${teamName}.`}</p>
+          <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
           {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
               esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
           <p className="sr-only" role="alert">

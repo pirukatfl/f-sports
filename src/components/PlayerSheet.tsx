@@ -47,7 +47,7 @@ export function PlayerSheet({
 
       <div className="table-wrap">
         <table className="table">
-          <caption className="sr-only">{`Notas de ${name} por habilidade no ${teamName}`}</caption>
+          <caption className="sr-only">{`Notas de ${name} por habilidade neste time (${teamName})`}</caption>
           <thead>
             <tr>
               <th scope="col">Habilidade</th>
