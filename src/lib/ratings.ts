@@ -171,7 +171,8 @@ export function teamVotes(n: number): string {
   return n <= 0 ? 'Ninguém avaliou você ainda' : perSkill(n);
 }
 
-function two(n: number): string {
+/** Número com dois dígitos ("07"). */
+export function two(n: number): string {
   return String(n).padStart(2, '0');
 }
 

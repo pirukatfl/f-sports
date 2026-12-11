@@ -24,6 +24,7 @@ import {
   sheetVotes,
   teamVotes,
   shirtLine,
+  two,
   colleagueLabel,
   orderColleagues,
   nextPending,
@@ -205,6 +206,11 @@ test('sheetVotes e teamVotes', () => {
   assert.equal(teamVotes(0), 'Ninguém avaliou você ainda');
   assert.equal(teamVotes(1), 'Até 1 voto por habilidade');
   assert.equal(teamVotes(5), 'Até 5 votos por habilidade');
+});
+
+test('two', () => {
+  assert.equal(two(7), '07');
+  assert.equal(two(10), '10');
 });
 
 test('shirtLine', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
 import { firstName } from '@/lib/lineup';
 import {
@@ -62,7 +62,6 @@ export function PeerRatingForm({
       return { ok: false, error: ratingError(undefined, 'peer') };
     }
   }, INITIAL);
-  const [, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);

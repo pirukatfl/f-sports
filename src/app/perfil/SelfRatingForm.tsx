@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { startTransition, useActionState, useState } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
 import {
   NOTHING_RATED,
@@ -47,7 +47,6 @@ export function SelfRatingForm({
       return { ok: false, error: ratingError(undefined, 'self') };
     }
   }, INITIAL);
-  const [, startTransition] = useTransition();
   const keys = skills.map((s) => s.key);
   const error = guard ?? (state.ok === false ? state.error : null);
   const saved = !guard && !dirty && state.ok === true ? (state.cleared ? SELF_CLEARED : SELF_SAVED) : null;

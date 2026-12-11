@@ -14,6 +14,7 @@ import {
   orderColleagues,
   overall,
   pickTeamId,
+  two,
   type Skill,
 } from '@/lib/ratings';
 import { createClient } from '@/lib/supabase/server';
@@ -129,7 +130,6 @@ export default async function AvaliarPage({ searchParams }: Props) {
     ? { href: `/avaliar?time=${team.id}&colega=${pending.user_id}`, first: firstName(pending.name) }
     : null;
   const alone = colleagues.length === 0;
-  const two = (n: number) => String(n).padStart(2, '0');
 
   return (
     <div className="frame">

@@ -42,7 +42,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   // Overall = média das médias por habilidade, sem arredondar; arredonda uma vez só na exibição (D-02).
   const overall = new Map<string, number[]>();
-  avgs?.forEach((a) => overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), Number(a.avg_score)]));
+  avgs?.forEach((a) => {
+    // PostgREST pode mandar numeric como texto; filtra como as outras telas.
+    const n = Number(a.avg_score);
+    if (Number.isFinite(n)) overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), n]);
+  });
 
   const players: Player[] = (members ?? []).map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
