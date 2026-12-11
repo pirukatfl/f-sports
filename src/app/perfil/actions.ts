@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
-import { isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { PARTIAL_SAVE, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 export async function updateName(form: FormData) {
   const supabase = await createClient();
@@ -96,13 +96,19 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
     const { error } = await supabase.from('self_ratings').upsert(rows, { onConflict: 'user_id,skill' });
     if (error) return { ok: false, error: ratingError(error.code, 'self') };
   }
+  // Duas requisições, sem transação (WR-02): se o delete falhar depois do upsert, revalida o que foi
+  // gravado e o texto diz exatamente o que faltou.
   if (parsed.clear.length > 0) {
     const { error } = await supabase
       .from('self_ratings')
       .delete()
       .eq('user_id', user.id)
       .in('skill', parsed.clear);
-    if (error) return { ok: false, error: ratingError(error.code, 'self') };
+    if (error) {
+      if (parsed.set.length === 0) return { ok: false, error: ratingError(error.code, 'self') };
+      revalidatePath('/', 'layout');
+      return { ok: false, error: PARTIAL_SAVE };
+    }
   }
 
   // A autoavaliação também aparece na ficha e em /avaliar.

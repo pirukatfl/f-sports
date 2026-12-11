@@ -76,6 +76,8 @@ export function ratingError(code: string | undefined, scope: 'peer' | 'self'): s
 export const NOTHING_RATED = 'Dê nota a pelo menos uma habilidade.';
 export const SELF_RATE = 'Você não pode avaliar a si mesmo.';
 export const SELF_SAVED = 'Autoavaliação salva.';
+/** Upsert gravou, mas o delete dos "Não sei" falhou (as duas escritas não são atômicas). */
+export const PARTIAL_SAVE = 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.';
 
 /** Média sem arredondar; null sem valores. */
 export function mean(ns: number[]): number | null {

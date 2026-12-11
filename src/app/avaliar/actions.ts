@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/lineup';
-import { NOTHING_RATED, SELF_RATE, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { NOTHING_RATED, PARTIAL_SAVE, SELF_RATE, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 /**
  * Notas de um colega num time (D-03, HAB-02). Habilidades com nota são gravadas (upsert);
@@ -64,6 +64,8 @@ export async function savePeerRatings(
     if (error) return fail(error.code);
   }
 
+  // Upsert e delete são duas requisições (sem transação, sem migration nova): se o delete falhar
+  // depois do upsert, o que foi gravado aparece na lista e o texto diz exatamente o que faltou (WR-02).
   let deleted = 0;
   if (parsed.clear.length > 0) {
     const { data, error } = await supabase
@@ -74,16 +76,25 @@ export async function savePeerRatings(
       .eq('rated_id', ratedId)
       .in('skill', parsed.clear)
       .select('skill');
-    if (error) return fail(error.code);
+    if (error) {
+      if (parsed.set.length === 0) return fail(error.code);
+      refresh(teamId);
+      return { ok: false, error: PARTIAL_SAVE };
+    }
     deleted = data?.length ?? 0;
   }
 
-  // Backstop da regra do cliente: tudo "Não sei" sem nota anterior não muda nada.
+  // Backstop da regra do cliente: nenhuma nota e nada apagado não muda nada.
   if (parsed.set.length === 0 && deleted === 0) return { ok: false, error: NOTHING_RATED };
 
+  refresh(teamId);
+  return { ok: true, cleared: parsed.set.length === 0 };
+}
+
+/** Telas que mostram as notas dadas e as médias do time. */
+function refresh(teamId: string) {
   revalidatePath('/avaliar');
   revalidatePath(`/times/${teamId}`);
-  return { ok: true, cleared: parsed.set.length === 0 };
 }
 
 /**

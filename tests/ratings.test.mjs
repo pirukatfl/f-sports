@@ -12,6 +12,7 @@ import {
   NOTHING_RATED,
   SELF_RATE,
   SELF_SAVED,
+  PARTIAL_SAVE,
   mean,
   overall,
   fmt,
@@ -124,6 +125,7 @@ test('textos fixos', () => {
   assert.equal(NOTHING_RATED, 'Dê nota a pelo menos uma habilidade.');
   assert.equal(SELF_RATE, 'Você não pode avaliar a si mesmo.');
   assert.equal(SELF_SAVED, 'Autoavaliação salva.');
+  assert.equal(PARTIAL_SAVE, 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.');
 });
 
 test('mean e overall', () => {

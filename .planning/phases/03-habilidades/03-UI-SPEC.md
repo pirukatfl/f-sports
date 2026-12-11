@@ -345,6 +345,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Autoa
 | Error: colega saiu do time | Esse jogador não está mais no time. A lista foi atualizada. |
 | Error: falha ao enviar avaliação | Não foi possível enviar a avaliação. Verifique a conexão e tente de novo. |
 | Error: falha ao salvar autoavaliação | Não foi possível salvar a autoavaliação. Tente de novo. |
+| Error: salvo em parte (notas gravadas, "Não sei" não apagados; as duas escritas não são atômicas) | As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo. |
 | Destructive confirmation | Nenhuma ação destrutiva com confirmação nesta fase. Apagar as próprias notas de um colega só acontece marcando "Não sei" em todas as habilidades e enviando, e o resultado é anunciado ("Suas notas para {primeiro nome} foram apagadas."). |
 
 Os erros de `/perfil` seguem o padrão de códigos fixos da página (`?erro=`/`?ok=` mapeados; o valor cru da URL nunca é renderizado) e aparecem dentro do grupo do esporte, não na seção 01.
