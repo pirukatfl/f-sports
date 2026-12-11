@@ -249,7 +249,13 @@ export function FormationEditor({
         <p className="muted">Quem entra numa vaga sem ter posição recebe a sugerida.</p>
       </div>
       {positions.length === 0 ? (
-        <p className="muted">Cadastre posições na seção 03 para sugerir uma por vaga.</p>
+        <>
+          <p className="muted">Cadastre posições na seção 03 para sugerir uma por vaga.</p>
+          {/* Sem posições ativas não há selects: as sugestões gravadas (todas de posição desativada) seguem ocultas. */}
+          {Object.entries(slots).map(([n, v]) =>
+            v === null ? null : <input key={n} type="hidden" name={`suggest.${n}`} value={v} />,
+          )}
+        </>
       ) : (
         <div className="slots">
           {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
