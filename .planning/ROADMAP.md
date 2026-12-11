@@ -106,7 +106,19 @@ Plans:
   2. No painel, o admin define as habilidades, as posições e o número de titulares (e a formação) de cada esporte
   3. Ao criar um time, o dono escolhe o esporte; times antigos são futsal
   4. Campinho, escalação e avaliação usam as posições, o número de titulares e as habilidades do esporte do time
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — Regras dos esportes no banco: admins + is_admin, formação/goleiro/desenho, posições e vagas por esporte, habilidades ativas, times por esporte, RLS só do admin; 04-verify.sql e CLAUDE.md (migration aplicada por humano) — wave 1
+- [ ] 04-02-PLAN.md — Campinho e escalação pelo esporte do time: formation.ts testado, Pitch genérico (quadra/campo, denso, prévia), lineup.ts sem constantes do futsal, CSS da fase (tracer) — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04-03-PLAN.md — Painel /admin: acesso só do admin (404), lista e cadastro de esportes, nome e status com checklist, Times por esporte, contrato puro sports.ts testado — wave 2
+- [ ] 04-04-PLAN.md — Criar time escolhendo o esporte, esporte na lista de times, só habilidades ativas em /avaliar e /perfil, entrada do admin em /perfil — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-05-PLAN.md — Editor do esporte: formação com prévia e sugestão por vaga (diminuir titulares com confirmação), posições e habilidades (adicionar, editar, desativar, reordenar) — wave 3
 **UI hint**: yes
 
 ### Phase 04.1: Admin completo (INSERTED)
