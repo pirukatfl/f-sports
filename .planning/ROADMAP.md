@@ -117,6 +117,7 @@ Plans:
   1. No Android e no iOS, o app pode ser adicionado à tela inicial com nome e ícone próprios
   2. Sem internet, o app abre uma tela offline em português
   3. A URL de produção na Vercel faz login com Google e email, e um link de convite gerado lá funciona em outro aparelho
+  4. E-mail de confirmação de cadastro chega a qualquer endereço (SMTP próprio no Supabase, ex.: Resend), com link apontando para o domínio de produção
 **Plans**: TBD
 **UI hint**: yes
 
