@@ -139,25 +139,43 @@ export function parseShape(v: unknown): 'quadra' | 'campo' | null {
   return v === 'quadra' || v === 'campo' ? v : null;
 }
 
+type Suggestions = Record<number, string | null>;
+
+const slotKeys = (m: Suggestions) =>
+  Object.keys(m)
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 1);
+
 /**
- * Sugestões por vaga depois de mudar a formação (UI-SPEC seção 02, item 8). As sugestões acompanham a
- * vaga de linha, não o número; a vaga do goleiro entra ou sai como null. Resultado: exatamente as vagas 1..starters.
+ * Sugestões visíveis: exatamente as vagas 1..starters, lidas do mapa completo (que nunca é cortado: uma vaga que
+ * some ao digitar uma formação menor e volta depois recupera a sugestão; WR-02).
  */
-export function renumberSuggestions(
-  prev: Record<number, string | null>,
+export function visibleSuggestions(picked: Suggestions, starters: number): Suggestions {
+  const out: Suggestions = {};
+  for (let n = 1; n <= starters; n++) out[n] = Object.hasOwn(picked, n) ? (picked[n] ?? null) : null;
+  return out;
+}
+
+/**
+ * Ligar ou desligar "Tem goleiro" (só em esporte sem times; WR-01) renumera as vagas: as sugestões acompanham a
+ * vaga de linha, não o número (UI-SPEC seção 02, item 8). Nada é cortado. Ao desligar, a sugestão da vaga 1
+ * (goleiro) fica guardada em `keeper` e volta para a vaga 1 quando o goleiro é ligado de novo (WR-02).
+ */
+export function shiftSuggestions(
+  prev: Suggestions,
   prevGoalkeeper: boolean,
   nextGoalkeeper: boolean,
-  starters: number,
-): Record<number, string | null> {
-  const at = (n: number) => (Object.hasOwn(prev, n) ? (prev[n] ?? null) : null);
-  const prevFirst = prevGoalkeeper ? 2 : 1; // primeira vaga de linha antes
-  const nextFirst = nextGoalkeeper ? 2 : 1; // e depois
-  const out: Record<number, string | null> = {};
-  for (let n = 1; n <= starters; n++) {
-    if (nextGoalkeeper && n === 1) out[n] = prevGoalkeeper ? at(1) : null;
-    else out[n] = at(n - nextFirst + prevFirst);
+  keeper: string | null,
+): { suggest: Suggestions; keeper: string | null } {
+  if (prevGoalkeeper === nextGoalkeeper) return { suggest: { ...prev }, keeper };
+  const out: Suggestions = {};
+  if (prevGoalkeeper) {
+    for (const n of slotKeys(prev)) if (n >= 2) out[n - 1] = prev[n] ?? null;
+    return { suggest: out, keeper: Object.hasOwn(prev, 1) ? (prev[1] ?? null) : null };
   }
-  return out;
+  out[1] = keeper;
+  for (const n of slotKeys(prev)) out[n + 1] = prev[n] ?? null;
+  return { suggest: out, keeper };
 }
 
 type Ordered = { key: string; sort: number };

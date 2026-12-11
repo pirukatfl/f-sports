@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { Pitch } from '@/components/Pitch';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue, previewLabel, startersOf } from '@/lib/formation';
-import { GOALKEEPER_LOCKED, adminError, renumberSuggestions, shrinkQuestion } from '@/lib/sports';
+import { GOALKEEPER_LOCKED, adminError, shiftSuggestions, shrinkQuestion, visibleSuggestions } from '@/lib/sports';
 import type { PitchShape } from '@/lib/types';
 import { saveFormation, type AdminResult } from '../../actions';
 
@@ -39,7 +39,10 @@ export function FormationEditor({
   const [text, setText] = useState(formation);
   const [gk, setGk] = useState(goalkeeper);
   const [pitchShape, setPitchShape] = useState<PitchShape>(shape);
-  const [slots, setSlots] = useState<Record<number, string | null>>(suggest);
+  // Sugestões escolhidas, nunca cortadas (WR-02): as vagas visíveis são lidas daqui. `keeper` guarda a do goleiro
+  // enquanto "Tem goleiro" está desligado, para voltar à vaga 1 se ele for ligado de novo.
+  const [picked, setPicked] = useState<Record<number, string | null>>(suggest);
+  const [keeper, setKeeper] = useState<string | null>(null);
   const [lastValid, setLastValid] = useState<number[]>(() => checkFormation(formation, goalkeeper)?.lines ?? [1]);
   const [showError, setShowError] = useState(false);
   const [result, setResult] = useState<AdminResult | null>(null);
@@ -49,6 +52,7 @@ export function FormationEditor({
   const lines = parsed?.lines ?? lastValid;
   const total = startersOf(lines, gk);
   const issue = formationIssue(text, gk);
+  const slots = visibleSuggestions(picked, total);
   const error = showError && issue ? (FORMATION_COPY.get(issue) ?? null) : null;
   // Só posições ativas aparecem; uma sugestão para posição desativada fica como "Sem sugestão".
   const known = new Set(positions.map((p) => p.key));
@@ -77,7 +81,6 @@ export function FormationEditor({
     if (next) {
       setShowError(false);
       setLastValid(next.lines);
-      setSlots((cur) => renumberSuggestions(cur, gk, gk, next.starters));
     }
   }
 
@@ -89,8 +92,10 @@ export function FormationEditor({
       setLastValid(now.lines);
       setShowError(false);
     }
-    // As sugestões acompanham a vaga de linha; a vaga do goleiro entra ou sai como "Sem sugestão".
-    setSlots((cur) => renumberSuggestions(cur, gk, next, startersOf(now?.lines ?? lines, next)));
+    // As sugestões acompanham a vaga de linha; a do goleiro fica guardada e volta se ele for ligado de novo.
+    const shifted = shiftSuggestions(picked, gk, next, keeper);
+    setPicked(shifted.suggest);
+    setKeeper(shifted.keeper);
   }
 
   async function send(fd: FormData): Promise<AdminResult> {
@@ -242,7 +247,7 @@ export function FormationEditor({
                   value={value !== null && known.has(value) ? value : ''}
                   onChange={(e) => {
                     const v = e.target.value;
-                    setSlots((cur) => ({ ...cur, [n]: v === '' ? null : v }));
+                    setPicked((cur) => ({ ...cur, [n]: v === '' ? null : v }));
                     edited();
                   }}
                 >

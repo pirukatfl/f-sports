@@ -10,7 +10,8 @@ import {
   parsePositionKey,
   parseShort,
   parseShape,
-  renumberSuggestions,
+  shiftSuggestions,
+  visibleSuggestions,
   moveOrder,
   adminError,
   adminOk,
@@ -95,25 +96,35 @@ test('parseShape', () => {
   for (const bad of ['oval', '', null, undefined, 'Quadra']) assert.equal(parseShape(bad), null);
 });
 
-test('renumberSuggestions: as sugestões acompanham a vaga de linha', () => {
-  assert.deepEqual(renumberSuggestions({ 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' }, true, false, 4), {
-    1: 'FIX',
-    2: 'ALA',
-    3: 'ALA',
-    4: 'PIV',
-  });
-  assert.deepEqual(renumberSuggestions({ 1: 'FIX', 2: 'ALA', 3: 'ALA', 4: 'PIV' }, false, true, 5), {
-    1: null,
-    2: 'FIX',
-    3: 'ALA',
-    4: 'ALA',
-    5: 'PIV',
-  });
+test('visibleSuggestions: só as vagas 1..titulares, sem perder as de cima (WR-02)', () => {
   const futsal = { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' };
-  assert.deepEqual(renumberSuggestions(futsal, true, true, 7), { ...futsal, 6: null, 7: null });
-  assert.deepEqual(renumberSuggestions(futsal, true, true, 3), { 1: 'GOL', 2: 'FIX', 3: 'ALA' });
-  assert.deepEqual(renumberSuggestions({}, false, false, 2), { 1: null, 2: null });
-  assert.deepEqual(Object.keys(renumberSuggestions(futsal, true, false, 6)), ['1', '2', '3', '4', '5', '6']);
+  assert.deepEqual(visibleSuggestions(futsal, 4), { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA' });
+  assert.deepEqual(visibleSuggestions(futsal, 7), { ...futsal, 6: null, 7: null });
+  assert.deepEqual(visibleSuggestions({}, 2), { 1: null, 2: null });
+  // Passar por 1-2 (4 titulares) e voltar a 1-2-1: o mapa completo ainda tem a vaga 5.
+  const typed = { ...futsal };
+  visibleSuggestions(typed, 4);
+  assert.deepEqual(visibleSuggestions(typed, 5), futsal);
+  assert.deepEqual(visibleSuggestions(Object.create({ 1: 'X' }), 1), { 1: null });
+});
+
+test('shiftSuggestions: acompanha a vaga de linha e guarda a do goleiro (WR-02)', () => {
+  const futsal = { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' };
+  const off = shiftSuggestions(futsal, true, false, null);
+  assert.deepEqual(off, { suggest: { 1: 'FIX', 2: 'ALA', 3: 'ALA', 4: 'PIV' }, keeper: 'GOL' });
+  // Ligar de novo devolve a sugestão do goleiro e o resto volta ao lugar.
+  assert.deepEqual(shiftSuggestions(off.suggest, false, true, off.keeper), { suggest: futsal, keeper: 'GOL' });
+  // Sem goleiro guardado, a vaga 1 nasce sem sugestão.
+  assert.deepEqual(shiftSuggestions({ 1: 'FIX', 2: 'PIV' }, false, true, null), {
+    suggest: { 1: null, 2: 'FIX', 3: 'PIV' },
+    keeper: null,
+  });
+  // Nada é cortado: vagas além dos titulares de agora também mudam de número.
+  assert.deepEqual(shiftSuggestions({ 1: 'GOL', 9: 'ATA' }, true, false, null).suggest, { 8: 'ATA' });
+  // Mesmo goleiro: nada muda (cópia).
+  const same = shiftSuggestions(futsal, true, true, 'X');
+  assert.deepEqual(same, { suggest: futsal, keeper: 'X' });
+  assert.notEqual(same.suggest, futsal);
 });
 
 test('moveOrder: ordena por sort e chave, troca com o vizinho e renumera', () => {
