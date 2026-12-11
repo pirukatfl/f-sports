@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 1: Perfil com foto** - Editar nome, enviar foto e exibi-la nas listas; barra inferior mobile
 - [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
 - [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
-- [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel /admin
+- [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados no painel do Payload CMS
 - [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
@@ -86,12 +86,13 @@ Plans:
 **UI hint**: yes
 
 ### Phase 4: Vários esportes e painel admin
-**Goal**: O app aceita vários esportes: um admin cadastra esportes, habilidades, posições e número de titulares num painel, e cada time joga um esporte
+**Goal**: O app aceita vários esportes: um admin cadastra esportes, habilidades, posições e número de titulares no painel do Payload CMS (escolha do usuário em 2026-12-11), e cada time joga um esporte
+**Notes**: Payload 3 roda dentro do app Next em /admin, com login próprio de admin e tabelas num schema Postgres separado (`payload`) do mesmo Supabase. Os esportes e habilidades editados no Payload são copiados por hooks para `public.sports`/`public.skills`, que o app lê com RLS. O usuário fornece a connection string do banco no .env.local.
 **Mode:** mvp
 **Depends on**: Phase 3
 **Requirements**: ESP-01, ESP-02, ESP-03, ESP-04, ESP-05
 **Success Criteria** (what must be TRUE):
-  1. Um usuário marcado como admin abre /admin e cria, edita e desativa esportes; quem não é admin não acessa e o banco rejeita escrita dele
+  1. Um admin entra no painel do Payload em /admin e cria, edita e desativa esportes; usuários do app não acessam o painel e não conseguem escrever nas tabelas de esportes
   2. No painel, o admin define as habilidades, as posições e o número de titulares (e a formação) de cada esporte
   3. Ao criar um time, o dono escolhe o esporte; times antigos são futsal
   4. Campinho, escalação e avaliação usam as posições, o número de titulares e as habilidades do esporte do time
