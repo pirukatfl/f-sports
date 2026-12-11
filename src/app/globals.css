@@ -214,7 +214,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .pitch .goal.l { left: 0; border-left-width: 0; }
 .pitch .goal.r { right: 0; border-right-width: 0; }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
-.pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); }
+.pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spot .dot {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
@@ -232,7 +232,9 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .spot.empty .dot { background: transparent; border-style: dashed; color: var(--pitch-line); }
 .spot.empty .name { background: transparent; color: var(--pitch-line); }
 .pitch.dense .spot .dot { width: 32px; height: 32px; }
-.pitch.dense .spot .name { max-width: 48px; }
+/* Celular (IN-09): com 6 colunas o passo é 12,4% da largura do campinho (~42px em 343px) e a pílula de 48px
+   cobriria a vizinha. Ela encolhe com a largura (11cqw < 12,4%); a partir de ~440px continua 48px. */
+.pitch.dense .spot .name { max-width: min(48px, 11cqw); }
 
 /* Painel admin (fase 4): linhas editáveis de posições e habilidades e grade das sugestões por vaga. */
 .entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px; }

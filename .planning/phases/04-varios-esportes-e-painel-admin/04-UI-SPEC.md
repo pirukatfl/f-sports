@@ -68,7 +68,7 @@ Lista **não exaustiva** de ativos conhecidos, não uma allowlist fechada. O exe
 | `select.input` | Seletor nativo com o visual do `.input` (sublinhado, fundo transparente): `cursor: pointer; padding-right: var(--gl)`. A seta é a nativa. `select` entra no reset `button, input, select { font: inherit; color: inherit; }` |
 | `.pitch.campo` | Desenho "campo": `aspect-ratio: 3 / 2`; marcações em porcentagem (ver "Campinho genérico") |
 | `.pitch .goal` (+ `.l`, `.r`) | Pequena área do campo: `top: 50%; width: 5%; height: 28%; transform: translateY(-50%); border-width: 2px`; `.l { left: 0; border-left-width: 0 }`, `.r { right: 0; border-right-width: 0 }`. Só existe em `.pitch.campo` |
-| `.pitch.dense` | Formação cheia: `.dot` de 32×32px, `.name` com `max-width: 48px` (`.no` fica no `right: -8px` da base) |
+| `.pitch.dense` | Formação cheia: `.dot` de 32×32px, `.name` com `max-width: min(48px, 11cqw)` (`.pitch.dense` é `container-type: inline-size`; no celular a pílula encolhe para caber no passo entre colunas, revisão IN-09) e `.no` no `right: -8px` da base |
 | `--depth` (variável no `style` do `.pitch`) | Maior número de jogadores numa linha. `.pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); }` |
 | `.entry` (+ `.entry.off`) | Linha editável das listas de posições e habilidades: `display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px`. `.entry .btn { min-height: 44px }`. `.off`: nome e sigla em `--outline` |
 | `.slots` | Grade das sugestões por vaga: `display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--gs) var(--gm)` |
@@ -95,7 +95,7 @@ Exceções:
 - **Alvos de toque:** botões de `.entry` ("Subir", "Descer", "Editar", "Salvar alteração", "Cancelar edição", "Desativar", "Reativar") têm `min-height: 44px`; `.check` já tem 44px; `select.input` herda a altura do `.input` existente (fora do contrato de espaçamento desta fase) + área de toque do rótulo inteiro (`label.field`), como os campos de texto existentes.
 - **Contorno de foco:** 2px com `outline-offset: 2px` (igual às fases 1 a 3). `select.input:focus` usa o mesmo sublinhado em acento do `.input:focus`.
 - **Largura do editor:** conteúdo das seções com `max-width: 640px` e `width: 100%`, como `/perfil`.
-- **Campinho denso:** `.dot` de 32px (múltiplo de 4) e pílula de no máximo 48px.
+- **Campinho denso:** `.dot` de 32px (múltiplo de 4) e pílula de no máximo 48px; em campinho estreito (celular), no máximo 11% da largura, menos que o passo de 12,4% entre 6 colunas.
 
 ---
 
