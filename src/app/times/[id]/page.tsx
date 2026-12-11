@@ -5,6 +5,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
+import { sportConfig } from '@/lib/formation';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
@@ -34,10 +35,20 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!team) notFound();
 
   const memberIds = (members ?? []).map((m) => m.user_id);
-  const [{ data: skillRows }, { data: selfRows }] = await Promise.all([
-    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).order('sort'),
+  const [sportRes, positionRes, slotRes, { data: skillRows }, { data: selfRows }] = await Promise.all([
+    supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
+    supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
+    supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
+    // Só as habilidades ativas do esporte, na ordem do admin (ESP-05).
+    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
     supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
   ]);
+  // Campinho e escalação vêm do esporte do time; sem ele não há desenho certo (nunca cai para futsal).
+  const sport =
+    sportRes.error || positionRes.error || slotRes.error || !sportRes.data
+      ? null
+      : sportConfig(sportRes.data, positionRes.data ?? [], slotRes.data ?? []);
+  if (!sport) throw new Error('time: leitura do esporte falhou');
   const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
   // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
@@ -69,7 +80,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const pitchHead = (
     <div className="row between">
       <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
-      <span className="label muted">Formação 1-2-1</span>
+      <span className="label muted">Formação {sport.formation}</span>
     </div>
   );
   const rosterHead = (
@@ -90,7 +101,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <h1 className="headline">Campinho &amp; elenco</h1>
             </div>
             <div className="row">
-              <span className="tag tag-outline num">5v5 // {starters} escalados</span>
+              <span className="tag tag-outline num">{`${sport.starters}v${sport.starters} // ${starters} escalados`}</span>
+              <span className="tag tag-soft">{sport.label}</span>
               <span className="tag tag-soft num">{players.length} no elenco</span>
             </div>
           </div>
@@ -104,12 +116,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
               pitchHead={pitchHead}
               rosterHead={rosterHead}
               sheets={sheets}
+              sport={sport}
             />
           ) : (
             <>
               <section className="section strong tinted">
                 {pitchHead}
-                <Pitch players={players} />
+                <Pitch lines={sport.lines} goalkeeper={sport.goalkeeper} shape={sport.shape} suggest={sport.suggest} players={players} />
                 {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
               </section>
 

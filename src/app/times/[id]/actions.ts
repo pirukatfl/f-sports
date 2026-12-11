@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, numberTaken, parseNumber, parsePosition, parseSlot, type LineupResult } from '@/lib/lineup';
 
-/** Manda o jogador para um slot (1..5) ou para o banco (null). Troca com o ocupante numa única chamada ao banco. */
+/**
+ * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
+ * chamada ao banco. O formato é checado aqui; a vaga real é do banco (set_lineup_slot responde 22023 se ela não existe).
+ */
 export async function moveToSlot(teamId: string, userId: string, slot: number | null): Promise<LineupResult> {
   const supabase = await createClient();
   // Server Actions são endpoints POST públicos: autentica aqui, sem confiar no isOwner da página.
@@ -22,6 +25,11 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
     if (error.code === 'P0002') {
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError(error.code), gone: true };
+    }
+    if (error.code === '22023') {
+      // A vaga sumiu (o admin diminuiu os titulares): atualiza a página para o painel mostrar as vagas de agora.
+      revalidatePath(`/times/${teamId}`);
+      return { ok: false, error: lineupError('22023') };
     }
     return { ok: false, error: lineupError(error.code) };
   }
@@ -47,7 +55,14 @@ export async function setPosition(teamId: string, userId: string, position: stri
     .eq('team_id', teamId)
     .eq('user_id', userId)
     .select('user_id');
-  if (error) return { ok: false, error: lineupError(error.code) };
+  if (error) {
+    if (error.code === '23503') {
+      // Sigla fora do esporte do time (team_members_position_fkey): atualiza a página com as posições de agora.
+      revalidatePath(`/times/${teamId}`);
+      return { ok: false, error: lineupError('23503') };
+    }
+    return { ok: false, error: lineupError(error.code) };
+  }
   if (!data || data.length === 0) return { ok: false, error: lineupError('42501') };
 
   revalidatePath(`/times/${teamId}`);

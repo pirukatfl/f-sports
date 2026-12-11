@@ -86,7 +86,8 @@ export default async function LoginPage({ searchParams }: Props) {
             <span className="cap tr label muted">Modo: 5v5 quadra</span>
             <span className="cap bl label muted">Notas: 1–10</span>
             <span className="cap br label accent">Toda semana</span>
-            <Pitch players={[]} />
+            {/* Ilustração da tela de entrada (sem time nem esporte carregado): o desenho do futsal, 5v5 na quadra. */}
+            <Pitch lines={[1, 2, 1]} goalkeeper shape="quadra" suggest={{}} players={[]} />
           </div>
           <div className="index">
             <div>

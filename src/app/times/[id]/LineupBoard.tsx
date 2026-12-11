@@ -6,9 +6,6 @@ import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
 import {
-  POSITIONS,
-  SLOTS,
-  SLOT_POSITION,
   benchLabel,
   describeMove,
   destLabel,
@@ -20,7 +17,7 @@ import {
   type LineupResult,
 } from '@/lib/lineup';
 import type { SheetData } from '@/lib/ratings';
-import type { Player, Position } from '@/lib/types';
+import type { Player, SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
 
@@ -35,6 +32,7 @@ export function LineupBoard({
   rosterHead,
   sheets,
   teamName,
+  sport,
 }: {
   teamId: string;
   players: Player[];
@@ -43,6 +41,7 @@ export function LineupBoard({
   rosterHead: React.ReactNode;
   sheets: Record<string, SheetData>;
   teamName: string;
+  sport: SportConfig;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -133,7 +132,7 @@ export function LineupBoard({
     save(() => moveToSlot(teamId, userId, target), describeMove(players, userId, target));
   }
 
-  function changePosition(pos: Position) {
+  function changePosition(pos: string) {
     if (!sel || isPending || pos === sel.position) return;
     const userId = sel.user_id;
     save(() => setPosition(teamId, userId, pos), `Posição salva: ${pos}.`);
@@ -185,7 +184,16 @@ export function LineupBoard({
       <section className="section strong tinted">
         {pitchHead}
         <div ref={pitchRef}>
-          <Pitch players={players} selectedId={selected} onPick={pick} disabled={isPending} />
+          <Pitch
+            lines={sport.lines}
+            goalkeeper={sport.goalkeeper}
+            shape={sport.shape}
+            suggest={sport.suggest}
+            players={players}
+            selectedId={selected}
+            onPick={pick}
+            disabled={isPending}
+          />
         </div>
         <p className="muted" aria-live="polite">{ownerHint(players, sel)}</p>
       </section>
@@ -222,19 +230,20 @@ export function LineupBoard({
             <div className="stack-xs">
               <span className="label muted">Destino</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--gs)' }}>
-                {SLOTS.map((n) => {
+                {sport.slots.map((n) => {
                   const occupant = players.find((p) => p.slot === n);
+                  const role = sport.suggest[n] ?? null;
                   return (
                     <button
                       key={n}
                       type="button"
                       className="btn dest"
                       aria-pressed={sel.slot === n}
-                      aria-label={destLabel(players, sel, n)}
+                      aria-label={destLabel(players, sel, n, role)}
                       aria-disabled={isPending || undefined}
                       onClick={() => move(n)}
                     >
-                      <span>{n} · {SLOT_POSITION[n]}</span>
+                      <span>{role ? `${n} · ${role}` : n}</span>
                       <span className="label">{occupant ? firstName(occupant.name) : 'vago'}</span>
                     </button>
                   );
@@ -243,7 +252,7 @@ export function LineupBoard({
                   type="button"
                   className="btn dest"
                   aria-pressed={sel.slot === null}
-                  aria-label={destLabel(players, sel, null)}
+                  aria-label={destLabel(players, sel, null, null)}
                   aria-disabled={isPending || undefined}
                   onClick={() => move(null)}
                 >
@@ -256,17 +265,19 @@ export function LineupBoard({
             <div className="stack-xs">
               <span className="label muted">Posição</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--gs)' }}>
-                {POSITIONS.map((pos) => (
+                {/* Só as posições ativas do esporte, na ordem dele. Posição desativada não pressiona nada; "Agora" ainda a mostra. */}
+                {sport.positions.map((p) => (
                   <button
-                    key={pos}
+                    key={p.key}
                     type="button"
                     className="btn"
                     style={{ minHeight: 44 }}
-                    aria-pressed={sel.position === pos}
+                    aria-label={`${p.key}, ${p.label}`}
+                    aria-pressed={sel.position === p.key}
                     aria-disabled={isPending || undefined}
-                    onClick={() => changePosition(pos)}
+                    onClick={() => changePosition(p.key)}
                   >
-                    {pos}
+                    {p.key}
                   </button>
                 ))}
               </div>

@@ -1,38 +1,79 @@
-import { SLOT_POSITION, firstName, spotLabel } from '@/lib/lineup';
-import type { Player } from '@/lib/types';
+import { depthOf, formationSpots, isDense, pitchLabel, previewLabel } from '@/lib/formation';
+import { firstName, spotLabel } from '@/lib/lineup';
+import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
-// Posições (x%, y%) dos 5 slots numa formação 1-2-1 atacando para a direita.
-const SPOTS: Record<number, [number, number]> = {
-  1: [8, 50], 2: [28, 50], 3: [48, 22], 4: [48, 78], 5: [70, 50],
-};
-
-/** Campinho com os 5 titulares. Sem onPick é só leitura (Server Component, sem hooks);
- *  com onPick cada slot vira botão: seleciona o ocupante ou é o destino do jogador selecionado. */
+/** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
+ *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
+ *  ou é o destino do jogador selecionado. Com preview desenha só as vagas (prévia do admin). */
 export function Pitch({
+  lines,
+  goalkeeper,
+  shape,
+  suggest,
   players,
   selectedId,
   onPick,
   disabled,
+  preview,
+  label,
 }: {
+  lines: number[];
+  goalkeeper: boolean;
+  shape: PitchShape;
+  suggest: Record<number, string | null>;
   players: Player[];
   selectedId?: string | null;
   onPick?: (slot: number) => void;
   disabled?: boolean;
+  preview?: boolean;
+  label?: string;
 }) {
-  const bySlot = new Map(players.filter((p) => p.slot).map((p) => [p.slot!, p]));
-  const selected = selectedId ? players.find((p) => p.user_id === selectedId) : undefined;
-  const editable = onPick !== undefined;
-  const body = (
+  const spots = formationSpots(lines, goalkeeper);
+  const dense = isDense(lines, goalkeeper);
+  const cls = ['pitch', shape === 'campo' ? 'campo' : '', dense ? 'dense' : ''].filter(Boolean).join(' ');
+  const style = dense ? ({ '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties) : undefined;
+  const marks = (
     <>
       <span className="line mid" />
       <span className="line circle" />
       <span className="line box l" />
       <span className="line box r" />
-      {Object.entries(SPOTS).map(([key, [x, y]]) => {
-        const slot = Number(key);
+      {shape === 'campo' && (
+        <>
+          <span className="line goal l" />
+          <span className="line goal r" />
+        </>
+      )}
+    </>
+  );
+  // Sigla sugerida da vaga ou, sem sugestão, o número da vaga.
+  const hint = (slot: number) => suggest[slot] ?? <span className="num">{slot}</span>;
+
+  if (preview) {
+    return (
+      <div className={cls} style={style} role="img" aria-label={label ?? previewLabel(lines, goalkeeper)}>
+        {marks}
+        {spots.map(([x, y], i) => (
+          <div key={i + 1} className="spot empty" style={{ left: `${x}%`, top: `${y}%` }}>
+            <span className="dot">{hint(i + 1)}</span>
+            <span className="name">Vaga {i + 1}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const bySlot = new Map(players.filter((p) => p.slot).map((p) => [p.slot!, p]));
+  const selected = selectedId ? players.find((p) => p.user_id === selectedId) : undefined;
+  const editable = onPick !== undefined;
+  const body = (
+    <>
+      {marks}
+      {spots.map(([x, y], i) => {
+        const slot = i + 1;
         const p = bySlot.get(slot);
-        const style = { left: `${x}%`, top: `${y}%` };
+        const pos = { left: `${x}%`, top: `${y}%` };
         const inner = (
           <>
             {p ? (
@@ -41,30 +82,30 @@ export function Pitch({
                 {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
               </span>
             ) : (
-              <span className="dot">{selected ? SLOT_POSITION[slot] : '--'}</span>
+              <span className="dot">{selected ? hint(slot) : '--'}</span>
             )}
             <span className="name">{p ? firstName(p.name) : 'vago'}</span>
           </>
         );
         if (!editable || (!p && !selected)) {
           return (
-            <div key={key} className={`spot${p ? '' : ' empty'}`} style={style}>
+            <div key={slot} className={`spot${p ? '' : ' empty'}`} style={pos}>
               {inner}
             </div>
           );
         }
-        const cls = ['spot', p ? '' : 'empty', p && p.user_id === selectedId ? 'sel' : '', selected ? 'target' : '']
+        const spotCls = ['spot', p ? '' : 'empty', p && p.user_id === selectedId ? 'sel' : '', selected ? 'target' : '']
           .filter(Boolean)
           .join(' ');
         return (
           <button
-            key={key}
+            key={slot}
             type="button"
-            className={cls}
-            style={style}
+            className={spotCls}
+            style={pos}
             data-slot={slot}
             aria-pressed={p && p.user_id === selectedId ? true : undefined}
-            aria-label={spotLabel(slot, p, selected)}
+            aria-label={spotLabel(slot, suggest[slot] ?? null, p, selected)}
             disabled={disabled}
             onClick={() => onPick(slot)}
           >
@@ -76,8 +117,8 @@ export function Pitch({
   );
   // Com botões dentro, role="img" os esconderia de leitores de tela: no modo editável vira grupo.
   return editable ? (
-    <div className="pitch" role="group" aria-label="Campinho: titulares">{body}</div>
+    <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>
   ) : (
-    <div className="pitch" role="img" aria-label="Campinho com os titulares">{body}</div>
+    <div className={cls} style={style} role="img" aria-label={pitchLabel(lines, goalkeeper)}>{body}</div>
   );
 }
