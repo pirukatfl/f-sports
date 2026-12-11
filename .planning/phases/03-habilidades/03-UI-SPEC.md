@@ -170,6 +170,7 @@ Comportamento:
 - **Foco:** `.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }`; checkbox idem.
 - **Pendente (salvando):** o `fieldset` inteiro fica `disabled` (opacidade 0.5, `cursor: progress`) enquanto a Server Action roda.
 - **Erro:** os valores e os "Não sei" ficam como o usuário deixou (o formulário não é recarregado do banco).
+- **Editar depois de enviar:** mexer em qualquer range ou "Não sei" esconde o sucesso anterior (e o link "Avaliar {próximo}") e o aviso "Dê nota a pelo menos uma habilidade.", porque eles não valem mais para os valores na tela (review IN-06). Erro do servidor continua visível até o próximo envio.
 - **Qualquer quantidade:** de 4 a 12 habilidades, o mesmo componente, sem colunas fixas e sem altura fixa. Uma coluna sempre, em qualquer largura **(Claude's choice: lista longa e variável fica mais fácil de varrer em coluna única, na mesma ordem da ficha)**.
 
 Acessibilidade do controle:

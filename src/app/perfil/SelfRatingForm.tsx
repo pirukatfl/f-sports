@@ -37,6 +37,8 @@ export function SelfRatingForm({
 }) {
   const [values, setValues] = useState<RatingValues>(initial);
   const [guard, setGuard] = useState<string | null>(null);
+  // Mexeu depois do último envio: o sucesso anterior não vale mais para os valores na tela (IN-06).
+  const [dirty, setDirty] = useState(false);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
     try {
       return await saveSelfRatings(sport, prev, fd);
@@ -48,7 +50,7 @@ export function SelfRatingForm({
   const [, startTransition] = useTransition();
   const keys = skills.map((s) => s.key);
   const error = guard ?? (state.ok === false ? state.error : null);
-  const saved = !guard && state.ok === true ? (state.cleared ? SELF_CLEARED : SELF_SAVED) : null;
+  const saved = !guard && !dirty && state.ok === true ? (state.cleared ? SELF_CLEARED : SELF_SAVED) : null;
 
   return (
     <form
@@ -57,6 +59,7 @@ export function SelfRatingForm({
         e.preventDefault();
         if (isPending) return;
         setGuard(null);
+        setDirty(false);
         // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
         const fd = new FormData(e.currentTarget);
         // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (IN-04).
@@ -77,7 +80,11 @@ export function SelfRatingForm({
       <SkillRatings
         skills={skills}
         value={values}
-        onChange={(k, v) => setValues((cur) => ({ ...cur, [k]: v }))}
+        onChange={(k, v) => {
+          setValues((cur) => ({ ...cur, [k]: v }));
+          setDirty(true);
+          setGuard(null);
+        }}
         disabled={isPending}
         idPrefix={`self-${sport}`}
         legend={`Autoavaliação de ${sportLabel}`}

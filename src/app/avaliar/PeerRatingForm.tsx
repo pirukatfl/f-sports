@@ -52,6 +52,8 @@ export function PeerRatingForm({
 }: Props) {
   const [values, setValues] = useState<RatingValues>(initial);
   const [guard, setGuard] = useState<string | null>(null);
+  // Mexeu depois do último envio: o sucesso anterior não vale mais para os valores na tela (IN-06).
+  const [dirty, setDirty] = useState(false);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
     try {
       return await savePeerRatings(teamId, rated.user_id, prev, fd);
@@ -65,7 +67,7 @@ export function PeerRatingForm({
   const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);
   const error = guard ?? (state.ok === false ? state.error : null);
-  const saved = !guard && state.ok === true ? peerSaved(first, state.cleared) : null;
+  const saved = !guard && !dirty && state.ok === true ? peerSaved(first, state.cleared) : null;
 
   // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
   useEffect(() => {
@@ -111,6 +113,7 @@ export function PeerRatingForm({
             e.preventDefault();
             if (isPending) return;
             setGuard(null);
+            setDirty(false);
             // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
             const fd = new FormData(e.currentTarget);
             // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (sem chamada ao servidor).
@@ -124,7 +127,11 @@ export function PeerRatingForm({
           <SkillRatings
             skills={skills}
             value={values}
-            onChange={(k, v) => setValues((cur) => ({ ...cur, [k]: v }))}
+            onChange={(k, v) => {
+              setValues((cur) => ({ ...cur, [k]: v }));
+              setDirty(true);
+              setGuard(null);
+            }}
             hints={hints}
             disabled={isPending}
             idPrefix="peer"
