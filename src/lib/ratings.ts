@@ -20,8 +20,10 @@ export function parseScore(v: unknown): number | undefined {
 }
 
 /**
- * Lê os campos `s.{key}` só das habilidades permitidas (nunca as chaves do próprio formulário).
- * Campo ausente = "Não sei" (vai para `clear`); qualquer valor inválido rejeita o formulário inteiro (null).
+ * Lê os campos só das habilidades permitidas (nunca as chaves do próprio formulário).
+ * `s.{key}` = nota (vai para `set`); `c.{key}` = "Não sei" explícito sobre uma nota salva (vai para `clear`);
+ * nenhum dos dois = habilidade inalterada (nunca apaga: o formulário pode ter vindo de uma leitura antiga).
+ * Com os dois campos vale a nota. Qualquer nota inválida rejeita o formulário inteiro (null).
  */
 export function parseRatings(
   form: { get(name: string): unknown },
@@ -32,7 +34,8 @@ export function parseRatings(
   for (const key of keys) {
     const v = form.get('s.' + key);
     if (v === null || v === undefined) {
-      clear.push(key);
+      const c = form.get('c.' + key);
+      if (c !== null && c !== undefined) clear.push(key);
       continue;
     }
     const score = parseScore(v);
@@ -40,6 +43,12 @@ export function parseRatings(
     set.push({ skill: key, score });
   }
   return { set, clear };
+}
+
+/** O formulário leva alguma nota (`s.`) ou algum "Não sei" explícito (`c.`)? Sem isso não há o que enviar. */
+export function hasRatingFields(form: { keys(): Iterable<string> }): boolean {
+  for (const k of form.keys()) if (k.startsWith('s.') || k.startsWith('c.')) return true;
+  return false;
 }
 
 /** Mesma regra do check de sports.key no banco. */
@@ -65,8 +74,14 @@ export function ratingError(code: string | undefined, scope: 'peer' | 'self'): s
 }
 
 export const NOTHING_RATED = 'Dê nota a pelo menos uma habilidade.';
+/** Sem usuário na Server Action: a sessão expirou (não é falta de permissão). */
+export const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo.';
 export const SELF_RATE = 'Você não pode avaliar a si mesmo.';
 export const SELF_SAVED = 'Autoavaliação salva.';
+/** Sucesso quando todas as notas enviadas eram "Não sei" sobre notas salvas (elas foram apagadas). */
+export const SELF_CLEARED = 'Notas da autoavaliação apagadas.';
+/** Upsert gravou, mas o delete dos "Não sei" falhou (as duas escritas não são atômicas). */
+export const PARTIAL_SAVE = 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.';
 
 /** Média sem arredondar; null sem valores. */
 export function mean(ns: number[]): number | null {
@@ -141,19 +156,23 @@ export function buildSheet(
   };
 }
 
+/** `n` = maior número de votos de uma habilidade, não de pessoas: o texto diz o que é contado (WR-03). */
+function perSkill(n: number): string {
+  return n === 1 ? 'Até 1 voto por habilidade' : `Até ${n} votos por habilidade`;
+}
+
 /** Linha de votos da ficha. */
 export function sheetVotes(n: number): string {
-  if (n <= 0) return 'Ainda sem notas dos colegas';
-  return n === 1 ? 'Avaliado por 1 colega' : `Avaliado por ${n} colegas`;
+  return n <= 0 ? 'Ainda sem notas dos colegas' : perSkill(n);
 }
 
 /** Linha de votos da "Média por time" em /perfil. */
 export function teamVotes(n: number): string {
-  if (n <= 0) return 'Ninguém avaliou você ainda';
-  return n === 1 ? '1 colega avaliou você' : `${n} colegas avaliaram você`;
+  return n <= 0 ? 'Ninguém avaliou você ainda' : perSkill(n);
 }
 
-function two(n: number): string {
+/** Número com dois dígitos ("07"). */
+export function two(n: number): string {
   return String(n).padStart(2, '0');
 }
 

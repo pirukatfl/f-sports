@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
 import { firstName } from '@/lib/lineup';
 import {
   NOTHING_RATED,
   fmt,
+  hasRatingFields,
   liveScore,
   peerSaved,
   ratingError,
@@ -51,6 +52,8 @@ export function PeerRatingForm({
 }: Props) {
   const [values, setValues] = useState<RatingValues>(initial);
   const [guard, setGuard] = useState<string | null>(null);
+  // Mexeu depois do último envio: o sucesso anterior não vale mais para os valores na tela (IN-06).
+  const [dirty, setDirty] = useState(false);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
     try {
       return await savePeerRatings(teamId, rated.user_id, prev, fd);
@@ -59,11 +62,11 @@ export function PeerRatingForm({
       return { ok: false, error: ratingError(undefined, 'peer') };
     }
   }, INITIAL);
-  const [, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);
   const error = guard ?? (state.ok === false ? state.error : null);
+  const saved = !guard && !dirty && state.ok === true ? peerSaved(first, state.cleared) : null;
 
   // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
   useEffect(() => {
@@ -88,7 +91,7 @@ export function PeerRatingForm({
         </div>
         <div className="row">
           <div className="stat">
-            <span className="label">Auto dele</span>
+            <span className="label">Autoavaliação</span>
             <span className="headline-md num">{fmt(selfOverall, '--')}</span>
           </div>
           <div className="stat">
@@ -107,36 +110,50 @@ export function PeerRatingForm({
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
+            if (isPending) return;
             setGuard(null);
-            // Tudo "Não sei" e nada salvo antes: não há o que enviar (sem chamada ao servidor).
-            if (!hadRatings && keys.every((k) => (values[k] ?? null) === null)) {
+            setDirty(false);
+            // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
+            const fd = new FormData(e.currentTarget);
+            // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (sem chamada ao servidor).
+            if (!hasRatingFields(fd)) {
               setGuard(NOTHING_RATED);
               return;
             }
-            // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
-            const fd = new FormData(e.currentTarget);
             startTransition(() => dispatch(fd));
           }}
         >
           <SkillRatings
             skills={skills}
             value={values}
-            onChange={(k, v) => setValues((cur) => ({ ...cur, [k]: v }))}
+            onChange={(k, v) => {
+              setValues((cur) => ({ ...cur, [k]: v }));
+              setDirty(true);
+              setGuard(null);
+            }}
             hints={hints}
             disabled={isPending}
             idPrefix="peer"
             legend={`Notas para ${rated.name}`}
           />
-          <p className="muted">{`Sua avaliação entra na média de ${first} apenas dentro do ${teamName}.`}</p>
+          <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
+          {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
+              esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
+          <p className="sr-only" role="alert">
+            {isPending ? '' : error}
+          </p>
+          <p className="sr-only" role="status" aria-live="polite">
+            {isPending ? '' : saved}
+          </p>
           {error && (
-            <p className="alert" role="alert">
+            <p className="alert" aria-hidden="true">
               {error}
             </p>
           )}
-          {!guard && state.ok === true && (
+          {saved && (
             <>
-              <p className="alert ok" role="status">
-                {peerSaved(first, state.cleared)}
+              <p className="alert ok" aria-hidden="true">
+                {saved}
               </p>
               {next && (
                 <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
@@ -148,7 +165,7 @@ export function PeerRatingForm({
           <button
             type="submit"
             className="btn btn-accent btn-block"
-            disabled={isPending}
+            // Só aria-disabled: `disabled` tiraria o foco do botão a cada envio (WR-04); o onSubmit ignora o clique.
             aria-disabled={isPending}
             style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
           >

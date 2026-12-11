@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/lineup';
-import { NOTHING_RATED, SELF_RATE, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
+import { NOTHING_RATED, PARTIAL_SAVE, SELF_RATE, SESSION_EXPIRED, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 /**
  * Notas de um colega num time (D-03, HAB-02). Habilidades com nota são gravadas (upsert);
@@ -21,15 +21,22 @@ export async function savePeerRatings(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: ratingError('42501', 'peer') };
+  if (!user) return { ok: false, error: SESSION_EXPIRED };
   if (!isUuid(teamId) || !isUuid(ratedId)) return { ok: false, error: ratingError(undefined, 'peer') };
   // D-08: nem chega ao banco (que também recusa pelo check peer_ratings_check).
   if (ratedId === user.id) return { ok: false, error: SELF_RATE };
 
-  // RLS esconde times dos quais o usuário não participa.
-  const { data: team, error: teamError } = await supabase.from('teams').select('sport').eq('id', teamId).maybeSingle();
+  // RLS esconde times dos quais o usuário não participa ("membros veem elenco" libera a leitura do colega).
+  const [{ data: team, error: teamError }, { data: member, error: memberError }] = await Promise.all([
+    supabase.from('teams').select('sport').eq('id', teamId).maybeSingle(),
+    supabase.from('team_members').select('user_id').eq('team_id', teamId).eq('user_id', ratedId).maybeSingle(),
+  ]);
   if (teamError) return { ok: false, error: ratingError(teamError.code, 'peer') };
   if (!team) return { ok: false, error: ratingError('42501', 'peer') };
+  if (memberError) return { ok: false, error: ratingError(memberError.code, 'peer') };
+  // O colega saiu do time: o WITH CHECK do RLS recusaria com 42501 antes da FK (23503),
+  // então a checagem vem antes de gravar, com o texto certo e a lista atualizada.
+  if (!member) return fail('23503');
 
   // Só as habilidades do esporte do time: nunca as chaves que o formulário trouxer.
   const { data: skills, error: skillsError } = await supabase.from('skills').select('key').eq('sport', team.sport);
@@ -57,6 +64,8 @@ export async function savePeerRatings(
     if (error) return fail(error.code);
   }
 
+  // Upsert e delete são duas requisições (sem transação, sem migration nova): se o delete falhar
+  // depois do upsert, o que foi gravado aparece na lista e o texto diz exatamente o que faltou (WR-02).
   let deleted = 0;
   if (parsed.clear.length > 0) {
     const { data, error } = await supabase
@@ -67,20 +76,32 @@ export async function savePeerRatings(
       .eq('rated_id', ratedId)
       .in('skill', parsed.clear)
       .select('skill');
-    if (error) return fail(error.code);
+    if (error) {
+      if (parsed.set.length === 0) return fail(error.code);
+      refresh(teamId);
+      return { ok: false, error: PARTIAL_SAVE };
+    }
     deleted = data?.length ?? 0;
   }
 
-  // Backstop da regra do cliente: tudo "Não sei" sem nota anterior não muda nada.
+  // Backstop da regra do cliente: nenhuma nota e nada apagado não muda nada.
   if (parsed.set.length === 0 && deleted === 0) return { ok: false, error: NOTHING_RATED };
 
-  revalidatePath('/avaliar');
-  revalidatePath(`/times/${teamId}`);
+  refresh(teamId);
   return { ok: true, cleared: parsed.set.length === 0 };
 }
 
-/** Texto fixo para o código; 23503 = o colega saiu do time no meio do caminho, a lista precisa atualizar. */
+/** Telas que mostram as notas dadas e as médias do time. */
+function refresh(teamId: string) {
+  revalidatePath('/avaliar');
+  revalidatePath(`/times/${teamId}`);
+}
+
+/**
+ * Texto fixo para o código. 23503 = o colega saiu do time; 42501 na gravação = o RLS recusou
+ * (em geral pelo mesmo motivo, numa corrida com a checagem acima). Nos dois a lista precisa atualizar.
+ */
 function fail(code: string | undefined): RatingState {
-  if (code === '23503') revalidatePath('/avaliar');
+  if (code === '23503' || code === '42501') revalidatePath('/avaliar');
   return { ok: false, error: ratingError(code, 'peer') };
 }

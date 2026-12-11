@@ -5,7 +5,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
-import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, sheetVotes, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
@@ -42,7 +42,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   // Overall = média das médias por habilidade, sem arredondar; arredonda uma vez só na exibição (D-02).
   const overall = new Map<string, number[]>();
-  avgs?.forEach((a) => overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), Number(a.avg_score)]));
+  avgs?.forEach((a) => {
+    // PostgREST pode mandar numeric como texto; filtra como as outras telas.
+    const n = Number(a.avg_score);
+    if (Number.isFinite(n)) overall.set(a.user_id, [...(overall.get(a.user_id) ?? []), n]);
+  });
 
   const players: Player[] = (members ?? []).map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
@@ -141,7 +145,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <span className="headline accent num">{fmt(myAvg)}</span>
             </div>
             <p className="small muted">
-              {myVotes ? `Baseado em ${myVotes} ${myVotes === 1 ? 'avaliação' : 'avaliações'} dos colegas.` : 'Ainda sem notas dos colegas.'}
+              {`${sheetVotes(myVotes)}.`}
             </p>
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>

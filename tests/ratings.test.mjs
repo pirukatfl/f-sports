@@ -6,11 +6,15 @@ import {
   START,
   parseScore,
   parseRatings,
+  hasRatingFields,
   isSportKey,
   ratingError,
   NOTHING_RATED,
+  SESSION_EXPIRED,
   SELF_RATE,
   SELF_SAVED,
+  SELF_CLEARED,
+  PARTIAL_SAVE,
   mean,
   overall,
   fmt,
@@ -20,6 +24,7 @@ import {
   sheetVotes,
   teamVotes,
   shirtLine,
+  two,
   colleagueLabel,
   orderColleagues,
   nextPending,
@@ -60,13 +65,44 @@ test('parseRatings lê só as chaves permitidas', () => {
     ],
     clear: ['drible'],
   };
-  assert.deepEqual(parseRatings(form({ 's.passe': '80', 's.chute': '55' }), keys), expected);
+  assert.deepEqual(parseRatings(form({ 's.passe': '80', 's.chute': '55', 'c.drible': '1' }), keys), expected);
   assert.deepEqual(
-    parseRatings(form({ 's.passe': '80', 's.chute': '55', 's.goleiro': '80', 's.__proto__': '50' }), keys),
+    parseRatings(
+      form({ 's.passe': '80', 's.chute': '55', 'c.drible': '1', 's.goleiro': '80', 's.__proto__': '50', 'c.goleiro': '1' }),
+      keys,
+    ),
     expected,
   );
   assert.equal(parseRatings(form({ 's.passe': '80', 's.chute': '55', 's.drible': '39' }), keys), null);
-  assert.deepEqual(parseRatings(new FormData(), keys), { set: [], clear: ['chute', 'passe', 'drible'] });
+});
+
+test('parseRatings: campo ausente = inalterada, nunca apaga (CR-01)', () => {
+  const keys = ['chute', 'passe', 'drible'];
+  // Formulário vazio (ex.: montado de uma leitura que falhou): não grava nem apaga nada.
+  assert.deepEqual(parseRatings(new FormData(), keys), { set: [], clear: [] });
+  // Só a nota dada; as outras habilidades ficam como estão no banco.
+  assert.deepEqual(parseRatings(form({ 's.chute': '70' }), keys), { set: [{ skill: 'chute', score: 70 }], clear: [] });
+});
+
+test('parseRatings: "Não sei" explícito (c.) apaga', () => {
+  const keys = ['chute', 'passe', 'drible'];
+  assert.deepEqual(parseRatings(form({ 'c.chute': '1', 'c.drible': '1' }), keys), { set: [], clear: ['chute', 'drible'] });
+  // Qualquer valor em c. conta como presente.
+  assert.deepEqual(parseRatings(form({ 'c.passe': '' }), keys), { set: [], clear: ['passe'] });
+  // Nota e "Não sei" juntos: vale a nota.
+  assert.deepEqual(parseRatings(form({ 's.chute': '60', 'c.chute': '1' }), keys), {
+    set: [{ skill: 'chute', score: 60 }],
+    clear: [],
+  });
+  // c. não salva uma nota inválida.
+  assert.equal(parseRatings(form({ 's.chute': 'x', 'c.chute': '1' }), keys), null);
+});
+
+test('hasRatingFields', () => {
+  assert.equal(hasRatingFields(new FormData()), false);
+  assert.equal(hasRatingFields(form({ other: '1' })), false);
+  assert.equal(hasRatingFields(form({ 's.chute': '70' })), true);
+  assert.equal(hasRatingFields(form({ 'c.chute': '1' })), true);
 });
 
 test('isSportKey', () => {
@@ -90,8 +126,11 @@ test('ratingError devolve texto fixo por escopo', () => {
 
 test('textos fixos', () => {
   assert.equal(NOTHING_RATED, 'Dê nota a pelo menos uma habilidade.');
+  assert.equal(SESSION_EXPIRED, 'Sua sessão expirou. Entre de novo.');
   assert.equal(SELF_RATE, 'Você não pode avaliar a si mesmo.');
   assert.equal(SELF_SAVED, 'Autoavaliação salva.');
+  assert.equal(SELF_CLEARED, 'Notas da autoavaliação apagadas.');
+  assert.equal(PARTIAL_SAVE, 'As notas foram salvas, mas as marcadas "Não sei" não foram apagadas. Envie de novo.');
 });
 
 test('mean e overall', () => {
@@ -161,11 +200,17 @@ test('buildSheet', () => {
 
 test('sheetVotes e teamVotes', () => {
   assert.equal(sheetVotes(0), 'Ainda sem notas dos colegas');
-  assert.equal(sheetVotes(1), 'Avaliado por 1 colega');
-  assert.equal(sheetVotes(5), 'Avaliado por 5 colegas');
+  // Conta votos por habilidade, não pessoas: dois colegas em habilidades diferentes dão 1 (WR-03).
+  assert.equal(sheetVotes(1), 'Até 1 voto por habilidade');
+  assert.equal(sheetVotes(5), 'Até 5 votos por habilidade');
   assert.equal(teamVotes(0), 'Ninguém avaliou você ainda');
-  assert.equal(teamVotes(1), '1 colega avaliou você');
-  assert.equal(teamVotes(5), '5 colegas avaliaram você');
+  assert.equal(teamVotes(1), 'Até 1 voto por habilidade');
+  assert.equal(teamVotes(5), 'Até 5 votos por habilidade');
+});
+
+test('two', () => {
+  assert.equal(two(7), '07');
+  assert.equal(two(10), '10');
 });
 
 test('shirtLine', () => {
