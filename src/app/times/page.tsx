@@ -4,15 +4,28 @@ import { TopBar } from '@/components/TopBar';
 import { createClient } from '@/lib/supabase/server';
 import { createTeam } from './actions';
 
-type Props = { searchParams: Promise<{ erro?: string; ok?: string | string[]; time?: string | string[] }> };
+type Props = { searchParams: Promise<{ erro?: string | string[]; ok?: string | string[]; time?: string | string[] }> };
+
+// Erros da URL são códigos fixos; o valor cru nunca vira texto na tela.
+const ERRORS = new Map<string, string>([
+  ['criar', 'Não foi possível criar o time. Tente de novo.'],
+  ['esporte', 'Esse esporte não está mais disponível. Escolha outro.'],
+]);
 
 export default async function TeamsPage({ searchParams }: Props) {
   const { erro, ok, time } = await searchParams;
   // Só o código exato 'saiu' mostra algo; o nome vem da URL, então é cortado e só vira texto (React escapa).
   const label = typeof time === 'string' && time.trim() ? Array.from(time.trim()).slice(0, 40).join('') : 'time';
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
+  const errMsg = typeof erro === 'string' ? ERRORS.get(erro) : undefined;
   const supabase = await createClient();
-  const { data: teams } = await supabase.from('teams').select('id, name').order('created_at');
+  const [{ data: teams }, { data: sports }] = await Promise.all([
+    supabase.from('teams').select('id, name, sport').order('created_at'),
+    supabase.from('sports').select('key, label, starters, active, sort').order('sort').order('key'),
+  ]);
+  const sportLabel = new Map((sports ?? []).map((s) => [s.key, s.label]));
+  const active = (sports ?? []).filter((s) => s.active);
+  const defaultSport = active.find((s) => s.key === 'futsal')?.key ?? active[0]?.key;
 
   return (
     <div className="frame">
@@ -27,13 +40,16 @@ export default async function TeamsPage({ searchParams }: Props) {
           </div>
           <section className="section roomy">
             {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
-            {erro && <p className="alert" role="alert">{erro}</p>}
+            {errMsg && <p className="alert" role="alert">{errMsg}</p>}
             {teams?.length ? (
               <ul className="list">
                 {teams.map((t) => (
                   <li key={t.id}>
                     <Link href={`/times/${t.id}`}>
-                      <span>{t.name}</span>
+                      <div className="stack-xs">
+                        <span>{t.name}</span>
+                        <span className="label muted">{sportLabel.get(t.sport) ?? t.sport}</span>
+                      </div>
                       <span className="label muted">Abrir campinho</span>
                     </Link>
                   </li>
@@ -51,11 +67,30 @@ export default async function TeamsPage({ searchParams }: Props) {
               <span className="label accent">Criar novo time</span>
               <h2 className="headline-md">Nova pelada semanal</h2>
             </div>
+            {active.length ? (
+              <div className="stack-xs">
+                <label className="field">
+                  <span>Esporte</span>
+                  <select className="input" name="sport" required defaultValue={defaultSport}>
+                    {active.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {`${s.label} · ${s.starters} ${s.starters === 1 ? 'titular' : 'titulares'}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="muted">O esporte não muda depois.</p>
+              </div>
+            ) : (
+              <p className="alert" role="alert">Nenhum esporte disponível agora. Tente mais tarde.</p>
+            )}
             <label className="field">
               <span>Nome do time</span>
               <input className="input" name="name" placeholder="Ex: Sábado na Laje FC" minLength={2} maxLength={40} required />
             </label>
-            <button className="btn btn-dark btn-block">Criar time</button>
+            <button className="btn btn-dark btn-block" disabled={!active.length}>
+              Criar time
+            </button>
           </form>
         </aside>
       </main>
