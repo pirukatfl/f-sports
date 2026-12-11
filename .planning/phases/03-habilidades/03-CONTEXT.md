@@ -16,7 +16,7 @@ Fora desta fase: ocultar média até mínimo de votos (HAB-06, v2), histórico d
 <decisions>
 ## Implementation Decisions
 
-> D-01 a D-05 foram enviadas ao usuário como recomendações em 2026-12-11, com o aviso de que seriam adotadas se ele não respondesse. O usuário pediu para seguir em frente sem validar agora. Se ele responder diferente, este arquivo e os planos são refeitos.
+> D-01 a D-05 foram confirmadas pelo usuário em 2026-12-11 ("vamos seguir com as recomendações").
 
 ### Escala (herdada da fase 1, D-11)
 - **D-00:** Notas são inteiros de **40 a 99**. Migration nova troca os `check` de `self_ratings.score` e `peer_ratings.score` para `between 40 and 99`; antes, converte dados antigos 1–10 se existirem (ex.: `40 + round((score-1) * 59 / 9)`) ou apaga-os — o planejador escolhe e registra. Atualizar HAB-01/HAB-02 (REQUIREMENTS.md), a Key Decision "Notas de 1 a 10" (PROJECT.md) e o DESIGN.md (nota inteira). — **Reversibility:** one-way — migration aplicada pelo usuário no SQL Editor.
