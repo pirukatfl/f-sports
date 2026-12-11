@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
 import { isSportKey } from '@/lib/ratings';
-import { adminOk, plural } from '@/lib/sports';
+import { activation, adminErro, adminOk, plural } from '@/lib/sports';
+import { saveSportStatus } from '../../actions';
 
 export const metadata: Metadata = { title: 'Admin · Esporte' };
+
+const STATUS_HELP =
+  'Ativo: aparece para quem cria um time. Desativado: os times que já existem continuam funcionando; ninguém cria time novo com ele.';
 
 type Props = {
   params: Promise<{ key: string }>;
@@ -15,24 +20,38 @@ type Props = {
 
 export default async function SportEditorPage({ params, searchParams }: Props) {
   const supabase = await requireAdmin();
-  const [{ key }, { ok }] = await Promise.all([params, searchParams]);
+  const [{ key }, { ok, erro }] = await Promise.all([params, searchParams]);
   if (!isSportKey(key)) notFound();
 
-  const [sportRes, countsRes] = await Promise.all([
+  const [sportRes, countsRes, positionsRes, skillsRes, activeRes] = await Promise.all([
     supabase
       .from('sports')
       .select('key, label, active, formation, has_goalkeeper, shape, starters, sort')
       .eq('key', key)
       .maybeSingle(),
+    // Contagem de todos os times do esporte: a RLS só mostraria os times do admin (RESEARCH Pitfall 4).
     supabase.rpc('sport_team_counts'),
+    supabase.from('positions').select('key', { count: 'exact', head: true }).eq('sport', key).eq('active', true),
+    supabase.from('skills').select('key', { count: 'exact', head: true }).eq('sport', key).eq('active', true),
+    supabase.from('sports').select('key', { count: 'exact', head: true }).eq('active', true),
   ]);
-  if (sportRes.error || countsRes.error) throw new Error('admin: leitura falhou');
+  if (sportRes.error || countsRes.error || positionsRes.error || skillsRes.error || activeRes.error) {
+    throw new Error('admin: leitura falhou');
+  }
   const sport = sportRes.data;
   if (!sport) notFound();
 
   const counts: { sport: string; teams: number }[] = countsRes.data ?? [];
   const teamCount = Number(counts.find((c) => c.sport === key)?.teams ?? 0);
   const createdMsg = ok === 'criado' ? adminOk('criado', sport.label) : null;
+
+  // Seção 01: só códigos fixos da URL viram texto.
+  const statusOk = ok === 'salvo' || ok === 'ativado' || ok === 'desativado' ? adminOk(ok, sport.label) : null;
+  const statusErro = erro === 'nome' || erro === 'ativar' || erro === 'permissao' || erro === 'generico' ? adminErro(erro) : null;
+  const check = activation(positionsRes.count ?? 0, skillsRes.count ?? 0);
+  const blocked = !sport.active && !check.ready;
+  // Aviso só (decisão do orquestrador 3): o banco não impede desativar o único esporte ativo.
+  const onlyActive = sport.active && (activeRes.count ?? 0) === 1;
 
   return (
     <div className="frame">
@@ -61,6 +80,62 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
                 {createdMsg}
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="section roomy">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <form action={saveSportStatus.bind(null, key)} className="stack">
+              <h2 className="label accent">01 // Nome e status</h2>
+              <label className="field">
+                <span>Nome</span>
+                <input className="input" name="label" minLength={2} maxLength={40} required defaultValue={sport.label} />
+              </label>
+              <div className="stack-xs">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    name="active"
+                    defaultChecked={sport.active}
+                    disabled={blocked}
+                    aria-describedby="status-ajuda"
+                  />
+                  <span>Ativo</span>
+                </label>
+                <p className="muted" id="status-ajuda">
+                  {STATUS_HELP}
+                  {blocked && ' Complete a lista para ativar.'}
+                </p>
+              </div>
+              {blocked && (
+                <ul className="list">
+                  {check.items.map((item) => (
+                    <li key={item.label}>
+                      <div className="item">
+                        <span>{item.label}</span>
+                        {item.ok ? <span className="label accent">OK</span> : <span className="label muted">Falta</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {onlyActive && <p className="muted">Este é o único esporte ativo. Desativado, ninguém consegue criar time novo.</p>}
+              {statusOk && (
+                <p className="alert ok" role="status">
+                  {statusOk}
+                </p>
+              )}
+              {statusErro && (
+                <p className="alert" role="alert">
+                  {statusErro}
+                </p>
+              )}
+              <div>
+                <SubmitButton className="btn btn-dark" pendingText="Salvando…">
+                  Salvar nome e status
+                </SubmitButton>
+              </div>
+            </form>
           </div>
         </section>
       </main>

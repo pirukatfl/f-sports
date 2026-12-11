@@ -1,6 +1,13 @@
 // Regras puras do painel admin (fase 4). Sem imports: carregado direto pelo Node nos testes.
 
+/** Limite de posições ativas e de habilidades ativas por esporte (UI-SPEC). */
+export const MAX_ACTIVE = 12;
+
 const SPORT_KEY = /^[a-z][a-z0-9_]{1,29}$/; // mesma regra do check de sports.key
+const SKILL_KEY = /^[a-z][a-z0-9_]{1,39}$/; // chaves semeadas ('passe') e novas ('futebol_passe')
+const POSITION_KEY = /^[A-Z]{2,4}$/; // mesma regra do check de positions.key; também a de skills.short
+
+export type EntryKind = 'posicao' | 'habilidade';
 
 /** Texto em minúsculas, sem acento, com tudo que não é letra/dígito virando um só '_'. */
 function slug(v: string): string {
@@ -79,4 +86,170 @@ export function adminOk(code: unknown, label: string): string | null {
 export function adminErro(code: unknown): string | null {
   if (typeof code !== 'string') return null;
   return ERRO_COPY.get(code) ?? null;
+}
+
+/**
+ * Chave de habilidade nova: `${esporte}_${slug}` (skills.key é única no app inteiro; RESEARCH Pitfall 3),
+ * até 40 caracteres, sem '_' no fim. null quando o nome não tem letra nem dígito.
+ */
+export function skillKey(sport: string, label: string): string | null {
+  const s = slug(label).replace(/^_+|_+$/g, '');
+  if (!s) return null;
+  const key = `${sport}_${s}`.slice(0, 40).replace(/_+$/, '');
+  return SKILL_KEY.test(key) ? key : null;
+}
+
+// Map (e não objeto) para que um tipo vindo do formulário como '__proto__' nunca encontre nada.
+const ENTRY_KEY = new Map<string, RegExp>([
+  ['posicao', POSITION_KEY],
+  ['habilidade', SKILL_KEY],
+]);
+
+/** Formato da chave de uma posição (sigla) ou habilidade; o banco decide se ela existe. */
+export function isEntryKey(kind: unknown, v: unknown): boolean {
+  if (typeof kind !== 'string' || typeof v !== 'string') return false;
+  const re = ENTRY_KEY.get(kind);
+  return re ? re.test(v) : false;
+}
+
+/** Sigla da posição: 2 a 4 letras A-Z, guardada em caixa alta ('ala' -> 'ALA'), ou null. */
+export function parsePositionKey(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.trim().toUpperCase();
+  return POSITION_KEY.test(t) ? t : null;
+}
+
+/** Sigla curta da habilidade: null = sem sigla (campo vazio), undefined = inválida. */
+export function parseShort(v: unknown): string | null | undefined {
+  if (typeof v !== 'string') return null;
+  const t = v.trim().toUpperCase();
+  if (t === '') return null;
+  return POSITION_KEY.test(t) ? t : undefined;
+}
+
+/** Desenho do campinho ou null. */
+export function parseShape(v: unknown): 'quadra' | 'campo' | null {
+  return v === 'quadra' || v === 'campo' ? v : null;
+}
+
+/**
+ * Sugestões por vaga depois de mudar a formação (UI-SPEC seção 02, item 8). As sugestões acompanham a
+ * vaga de linha, não o número; a vaga do goleiro entra ou sai como null. Resultado: exatamente as vagas 1..starters.
+ */
+export function renumberSuggestions(
+  prev: Record<number, string | null>,
+  prevGoalkeeper: boolean,
+  nextGoalkeeper: boolean,
+  starters: number,
+): Record<number, string | null> {
+  const at = (n: number) => (Object.hasOwn(prev, n) ? (prev[n] ?? null) : null);
+  const prevFirst = prevGoalkeeper ? 2 : 1; // primeira vaga de linha antes
+  const nextFirst = nextGoalkeeper ? 2 : 1; // e depois
+  const out: Record<number, string | null> = {};
+  for (let n = 1; n <= starters; n++) {
+    if (nextGoalkeeper && n === 1) out[n] = prevGoalkeeper ? at(1) : null;
+    else out[n] = at(n - nextFirst + prevFirst);
+  }
+  return out;
+}
+
+type Ordered = { key: string; sort: number };
+
+/**
+ * Subir (-1) ou descer (+1) um item. Ordena por sort e depois chave (desempate estável), troca com o vizinho e
+ * renumera 1..n. Devolve as duas linhas trocadas (sempre) e qualquer outra cujo sort mude, na nova ordem,
+ * e o novo lugar (1-based) do item; null quando não há para onde mover.
+ */
+export function moveOrder(
+  list: readonly Ordered[],
+  key: string,
+  dir: -1 | 1,
+): { updates: Ordered[]; place: number } | null {
+  const sorted = [...list].sort((a, b) => a.sort - b.sort || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const i = sorted.findIndex((r) => r.key === key);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= sorted.length) return null;
+  const swapped = new Set([sorted[i].key, sorted[j].key]);
+  [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+  const updates = sorted
+    .map((r, idx) => ({ key: r.key, sort: idx + 1, changed: r.sort !== idx + 1 || swapped.has(r.key) }))
+    .filter((r) => r.changed)
+    .map(({ key: k, sort }) => ({ key: k, sort }));
+  return { updates, place: j + 1 };
+}
+
+const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
+const SQL_ERRORS = new Map<string, string>([
+  ['42501', 'Só o admin pode mudar os esportes.'],
+  ['23503', 'Essa posição não existe neste esporte.'],
+]);
+
+/** Texto fixo em pt-BR para um SQLSTATE das actions do admin; nunca devolve texto do banco. */
+export function adminError(code: unknown): string {
+  return (typeof code === 'string' ? SQL_ERRORS.get(code) : undefined) ?? GENERIC;
+}
+
+export type EntryEvent = 'adicionada' | 'salva' | 'reativada' | 'desativada';
+
+const ENTRY_NOUN = new Map<string, string>([
+  ['posicao', 'Posição'],
+  ['habilidade', 'Habilidade'],
+]);
+const ENTRY_TAIL = new Map<string, string>([
+  ['posicao:desativada', ' Quem já tem essa posição continua com ela.'],
+  ['habilidade:reativada', ' As notas antigas voltam a contar.'],
+  ['habilidade:desativada', ' Ela some das avaliações; as notas ficam guardadas.'],
+]);
+
+/** "Posição ALA adicionada.", "Habilidade Passe desativada. Ela some…" (copy da UI-SPEC). */
+export function entryMsg(kind: EntryKind, event: EntryEvent, name: string): string {
+  const noun = ENTRY_NOUN.get(kind) ?? '';
+  return `${noun} ${name} ${event}.${ENTRY_TAIL.get(`${kind}:${event}`) ?? ''}`;
+}
+
+const lower = (kind: EntryKind) => (kind === 'posicao' ? 'posição' : 'habilidade');
+const lowerPlural = (kind: EntryKind) => (kind === 'posicao' ? 'posições' : 'habilidades');
+
+/** "Já existe a posição ALA neste esporte." */
+export function duplicateMsg(kind: EntryKind, name: string): string {
+  return `Já existe a ${lower(kind)} ${name} neste esporte.`;
+}
+
+/** "Limite de 12 posições ativas. Desative uma para criar outra." */
+export function limitMsg(kind: EntryKind): string {
+  return `Limite de ${MAX_ACTIVE} ${lowerPlural(kind)} ativas. Desative uma para criar outra.`;
+}
+
+/** Desativar a última posição/habilidade ativa de um esporte ativo. */
+export function lastActiveMsg(kind: EntryKind): string {
+  return `Um esporte ativo precisa de pelo menos 1 ${lower(kind)} ativa. Desative o esporte antes.`;
+}
+
+/** "Ala foi para o 2º lugar." */
+export function movedMsg(name: string, place: number): string {
+  return `${name} foi para o ${place}º lugar.`;
+}
+
+/** "Formação salva: goleiro + 1-2-1, 5 titulares." */
+export function formationSavedMsg(formation: string, starters: number): string {
+  return `Formação salva: ${formation}, ${plural(starters, 'titular', 'titulares')}.`;
+}
+
+/** Confirmação de "Diminuir titulares": quem está nas vagas que somem vai para o banco. */
+export function shrinkQuestion(next: number, prev: number, teams: number): string {
+  const slots = next + 1 === prev ? `na vaga ${prev}` : `nas vagas ${next + 1} a ${prev}`;
+  return `Diminuir para ${plural(next, 'titular', 'titulares')}? Em ${plural(teams, 'time', 'times')}, quem está ${slots} vai para o banco.`;
+}
+
+/**
+ * Checklist para ativar um esporte. "Formação válida" é sempre OK: o check do banco garante a formação.
+ * O banco não exige o checklist; a action confere de novo antes de ativar.
+ */
+export function activation(activePositions: number, activeSkills: number): { items: { label: string; ok: boolean }[]; ready: boolean } {
+  const items = [
+    { label: 'Formação válida', ok: true },
+    { label: 'Pelo menos 1 posição ativa', ok: activePositions >= 1 },
+    { label: 'Pelo menos 1 habilidade ativa', ok: activeSkills >= 1 },
+  ];
+  return { items, ready: items.every((i) => i.ok) };
 }
