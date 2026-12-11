@@ -1,4 +1,4 @@
-import { fmt } from '@/lib/ratings';
+import { fmt, SOURCE_LABEL } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
@@ -34,7 +34,16 @@ function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean
           <span className="row" style={{ flexWrap: 'nowrap' }}>{content}</span>
         )}
       </td>
-      <td className={`r score${me ? ' accent' : ''}`}>{fmt(p.overall)}</td>
+      <td className={`r score${me ? ' accent' : ''}`}>
+        <span className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap', gap: 'var(--gx)' }}>
+          {p.source && (
+            <span className="tag tag-outline" title={p.source === 'time' ? 'Média dos colegas' : 'Autoavaliação'}>
+              {SOURCE_LABEL[p.source]}
+            </span>
+          )}
+          {fmt(p.overall)}
+        </span>
+      </td>
     </tr>
   );
 }

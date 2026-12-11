@@ -9,5 +9,6 @@ export type Player = {
   number: number | null;
   slot: number | null; // 1..5 = titular, null = banco
   role: 'owner' | 'member';
-  overall: number | null; // média das notas dos colegas no time
+  overall: number | null; // nota exibida: média dos colegas (2+ votos) ou, sem ela, a autoavaliação
+  source?: 'time' | 'auto' | null;
 };

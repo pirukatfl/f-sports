@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
-import { fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
+import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { updateName } from './actions';
 import { PhotoControls } from './PhotoControls';
@@ -46,8 +46,8 @@ export default async function PerfilPage({ searchParams }: Props) {
   // Média por time (D-02, HAB-05): inteira, das médias sem arredondar daquele time.
   const teamAverages = teams.map((t) => {
     const rows = avgRows.filter((r) => r.team_id === t.id);
-    const avgs = rows.map((r) => Number(r.avg_score)).filter((n) => Number.isFinite(n));
-    return { ...t, score: overall(avgs), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
+    // Só habilidades com 2+ votos contam (MIN_VOTES).
+    return { ...t, score: overall(countedAverages(rows)), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
   });
 
   // Autoavaliação por esporte (D-07): só os esportes dos times do usuário, por nome.
@@ -151,7 +151,7 @@ export default async function PerfilPage({ searchParams }: Props) {
           <section className="section roomy">
             <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
               <span className="label accent">03 // Média por time</span>
-              <p className="muted">Cada time calcula a sua média só com as notas dos colegas daquele time.</p>
+              <p className="muted">Cada time calcula a sua média só com as notas dos colegas daquele time, e uma habilidade só entra quando 2 ou mais colegas deram nota.</p>
               <ul className="list">
                 {teamAverages.map((t) => (
                   <li key={t.id}>

@@ -108,3 +108,8 @@ Fora desta fase: ocultar média até mínimo de votos (HAB-06, v2), histórico d
 
 *Phase: 03-habilidades*
 *Context gathered: 2026-12-11*
+
+## Ajuste pós-execução (2026-12-11, pedido do usuário)
+
+- **D-10:** A nota exibida do jogador (elenco, "Sua nota", ficha) é a **média dos colegas** quando existe; senão é a **autoavaliação**. Uma tag mostra a origem: "Time" ou "Auto".
+- **D-11:** A média do time só considera habilidades com **2 ou mais votos** (`MIN_VOTES = 2` em `src/lib/ratings.ts`). Com um voto só, a habilidade não entra na média (também evita revelar a nota de um único colega na tela). Aplicado na interface; o banco ainda devolve médias com 1 voto (endurecer no banco é opcional, exige migration).

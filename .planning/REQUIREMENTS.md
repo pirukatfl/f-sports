@@ -62,7 +62,7 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Habilidades
 
-- **HAB-06**: Ocultar a média do time até ter um número mínimo de votos
+- **HAB-06**: Ocultar a média do time até ter um número mínimo de votos (feito na interface em 2026-12-11 com mínimo 2; falta endurecer no banco)
 
 ## Out of Scope
 

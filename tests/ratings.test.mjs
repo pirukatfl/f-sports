@@ -21,6 +21,9 @@ import {
   liveScore,
   initialValues,
   buildSheet,
+  shownScore,
+  countedAverages,
+  MIN_VOTES,
   sheetVotes,
   teamVotes,
   shirtLine,
@@ -186,6 +189,20 @@ test('buildSheet', () => {
     team: 75,
     self: 70,
     votes: 3,
+    shown: 75,
+    source: 'time',
+  });
+  // Um voto só não conta: vale a autoavaliação, com a tag "auto".
+  assert.deepEqual(buildSheet(skills, selfRows, avgRows, 'x'), {
+    rows: [
+      { ...chute, self: 99, avg: null, votes: 1 },
+      { ...passe, self: null, avg: null, votes: 0 },
+    ],
+    team: null,
+    self: 99,
+    votes: 1,
+    shown: 99,
+    source: 'auto',
   });
   assert.deepEqual(buildSheet(skills, [], [], 'u'), {
     rows: [
@@ -195,6 +212,8 @@ test('buildSheet', () => {
     team: null,
     self: null,
     votes: 0,
+    shown: null,
+    source: null,
   });
 });
 
@@ -264,4 +283,19 @@ test('pickTeamId: URL, depois cookie, depois o primeiro', () => {
   assert.equal(pickTeamId(['t1', 't2'], undefined, 'zz'), 't1');
   assert.equal(pickTeamId([], 't1', 't1'), undefined);
   assert.equal(pickTeamId(['t1'], '__proto__', undefined), 't1');
+});
+
+test('shownScore e countedAverages (mínimo de 2 votos)', () => {
+  assert.equal(MIN_VOTES, 2);
+  assert.deepEqual(shownScore(80, 70), { score: 80, source: 'time' });
+  assert.deepEqual(shownScore(null, 70), { score: 70, source: 'auto' });
+  assert.deepEqual(shownScore(null, null), { score: null, source: null });
+  assert.deepEqual(
+    countedAverages([
+      { avg_score: '70.5', votes: 2 },
+      { avg_score: 90, votes: 1 },
+      { avg_score: 'x', votes: 3 },
+    ]),
+    [70.5],
+  );
 });

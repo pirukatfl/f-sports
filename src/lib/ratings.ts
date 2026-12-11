@@ -117,10 +117,32 @@ export function initialValues(keys: readonly string[], rows: { skill: string; sc
   return out;
 }
 
-/** Linha da ficha: autoavaliação e média dos colegas (sem arredondar) por habilidade. */
+/** Mínimo de colegas que deram nota numa habilidade para a média do time contar (pedido do usuário, 2026-12-11). */
+export const MIN_VOTES = 2;
+
+/** De onde vem a nota exibida: média dos colegas ("time") ou autoavaliação ("auto"). */
+export type ScoreSource = 'time' | 'auto';
+export const SOURCE_LABEL: Record<ScoreSource, string> = { time: 'Time', auto: 'Auto' };
+
+/** Nota exibida do jogador: média do time se houver; senão a autoavaliação; senão nada. */
+export function shownScore(team: number | null, self: number | null): { score: number | null; source: ScoreSource | null } {
+  if (team !== null) return { score: team, source: 'time' };
+  if (self !== null) return { score: self, source: 'auto' };
+  return { score: null, source: null };
+}
+
+/** Linha da ficha: autoavaliação e média dos colegas (sem arredondar) por habilidade.
+ *  `avg` só existe com MIN_VOTES votos ou mais. */
 export type SheetRow = { key: string; label: string; short: string | null; self: number | null; avg: number | null; votes: number };
 /** Dados simples e serializáveis da ficha (passam do servidor para o cliente). */
-export type SheetData = { rows: SheetRow[]; team: number | null; self: number | null; votes: number };
+export type SheetData = {
+  rows: SheetRow[];
+  team: number | null;
+  self: number | null;
+  votes: number;
+  shown: number | null;
+  source: ScoreSource | null;
+};
 
 /**
  * Ficha de um jogador num time. `team` e `self` são as notas gerais inteiras (D-02).
@@ -142,18 +164,35 @@ export function buildSheet(
       label: k.label,
       short: k.short,
       self: s ? s.score : null,
-      avg: Number.isFinite(avg) ? avg : null,
+      // Média de um só colega não conta (e revelaria a nota dele): só com MIN_VOTES ou mais.
+      avg: Number.isFinite(avg) && a && a.votes >= MIN_VOTES ? avg : null,
       votes: a ? a.votes : 0,
     };
   });
   const avgs = rows.flatMap((r) => (r.avg === null ? [] : [r.avg]));
   const selfs = rows.flatMap((r) => (r.self === null ? [] : [r.self]));
+  const team = overall(avgs);
+  const self = overall(selfs);
   return {
     rows,
-    team: overall(avgs),
-    self: overall(selfs),
+    team,
+    self,
     votes: rows.reduce((m, r) => Math.max(m, r.votes), 0),
+    ...shownFields(team, self),
   };
+}
+
+function shownFields(team: number | null, self: number | null) {
+  const { score, source } = shownScore(team, self);
+  return { shown: score, source };
+}
+
+/** Média do time por habilidade, só das habilidades com MIN_VOTES votos ou mais. */
+export function countedAverages(rows: { avg_score: number | string; votes: number }[]): number[] {
+  return rows.flatMap((r) => {
+    const n = Number(r.avg_score);
+    return Number.isFinite(n) && r.votes >= MIN_VOTES ? [n] : [];
+  });
 }
 
 /** `n` = maior número de votos de uma habilidade, não de pessoas: o texto diz o que é contado (WR-03). */

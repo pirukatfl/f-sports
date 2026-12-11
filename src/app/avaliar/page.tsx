@@ -13,6 +13,7 @@ import {
   nextPending,
   orderColleagues,
   overall,
+  countedAverages,
   pickTeamId,
   two,
   type Skill,
@@ -118,11 +119,9 @@ export default async function AvaliarPage({ searchParams }: Props) {
     const s = selfRows.find((r) => r.skill === k);
     hints[k] = s ? `Autoavaliação: ${s.score}` : 'Sem autoavaliação';
   }
+  // Só habilidades com 2+ votos contam para a média do time (MIN_VOTES).
   const teamAvgs = open
-    ? (avgs ?? [])
-        .filter((a) => a.user_id === open.user_id && keys.includes(a.skill))
-        .map((a) => Number(a.avg_score))
-        .filter((n) => Number.isFinite(n))
+    ? countedAverages((avgs ?? []).filter((a) => a.user_id === open.user_id && keys.includes(a.skill)))
     : [];
 
   const pending = open ? nextPending(ordered, open.user_id) : undefined;

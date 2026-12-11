@@ -33,7 +33,11 @@ export function PlayerSheet({
             <span className="headline-md num">{fmt(data.self)}</span>
           </div>
         </div>
-        <p className="muted">{sheetVotes(data.votes)}</p>
+        <p className="muted">
+          {data.team === null
+            ? 'A média do time aparece quando 2 ou mais colegas dão nota numa habilidade. Até lá, vale a autoavaliação.'
+            : sheetVotes(data.votes)}
+        </p>
         {userId !== meId ? (
           <Link className="btn btn-sm" style={action} href={`/avaliar?time=${teamId}&colega=${userId}`}>
             {`Avaliar ${firstName(name)}`}
