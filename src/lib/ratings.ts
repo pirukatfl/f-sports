@@ -101,3 +101,96 @@ export function initialValues(keys: readonly string[], rows: { skill: string; sc
   for (const k of keys) out[k] = rows.find((r) => r.skill === k)?.score ?? null;
   return out;
 }
+
+/** Linha da ficha: autoavaliação e média dos colegas (sem arredondar) por habilidade. */
+export type SheetRow = { key: string; label: string; short: string | null; self: number | null; avg: number | null; votes: number };
+/** Dados simples e serializáveis da ficha (passam do servidor para o cliente). */
+export type SheetData = { rows: SheetRow[]; team: number | null; self: number | null; votes: number };
+
+/**
+ * Ficha de um jogador num time. `team` e `self` são as notas gerais inteiras (D-02).
+ * `votes` = maior número de votos de uma habilidade: o agregado nunca revela avaliadores distintos.
+ */
+export function buildSheet(
+  skills: Skill[],
+  selfRows: { user_id: string; skill: string; score: number }[],
+  avgRows: { user_id: string; skill: string; avg_score: number | string; votes: number }[],
+  userId: string,
+): SheetData {
+  const rows: SheetRow[] = skills.map((k) => {
+    const s = selfRows.find((r) => r.user_id === userId && r.skill === k.key);
+    const a = avgRows.find((r) => r.user_id === userId && r.skill === k.key);
+    // PostgREST pode mandar numeric como texto.
+    const avg = a ? Number(a.avg_score) : NaN;
+    return {
+      key: k.key,
+      label: k.label,
+      short: k.short,
+      self: s ? s.score : null,
+      avg: Number.isFinite(avg) ? avg : null,
+      votes: a ? a.votes : 0,
+    };
+  });
+  const avgs = rows.flatMap((r) => (r.avg === null ? [] : [r.avg]));
+  const selfs = rows.flatMap((r) => (r.self === null ? [] : [r.self]));
+  return {
+    rows,
+    team: overall(avgs),
+    self: overall(selfs),
+    votes: rows.reduce((m, r) => Math.max(m, r.votes), 0),
+  };
+}
+
+/** Linha de votos da ficha. */
+export function sheetVotes(n: number): string {
+  if (n <= 0) return 'Ainda sem notas dos colegas';
+  return n === 1 ? 'Avaliado por 1 colega' : `Avaliado por ${n} colegas`;
+}
+
+/** Linha de votos da "Média por time" em /perfil. */
+export function teamVotes(n: number): string {
+  if (n <= 0) return 'Ninguém avaliou você ainda';
+  return n === 1 ? '1 colega avaliou você' : `${n} colegas avaliaram você`;
+}
+
+function two(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** "nº 07 · ALA", com textos para número e posição ausentes. */
+export function shirtLine(number: number | null, position: string | null): string {
+  return `${number != null ? `nº ${two(number)}` : 'sem número'} · ${position ?? 'sem posição'}`;
+}
+
+/** Nome acessível de um colega na lista de /avaliar. */
+export function colleagueLabel(name: string, number: number | null, position: string | null, given: number | null): string {
+  const num = number != null ? `número ${two(number)}` : 'sem número';
+  const state = given == null ? 'pendente' : `sua nota ${given}`;
+  return `${name}, ${position ?? 'sem posição'}, ${num}: ${state}`;
+}
+
+/** Nova lista: pendentes primeiro, depois avaliados; em cada grupo por nome (pt-BR). */
+export function orderColleagues<T extends { name: string; given: number | null }>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const pa = a.given == null ? 0 : 1;
+    const pb = b.given == null ? 0 : 1;
+    return pa - pb || a.name.localeCompare(b.name, 'pt-BR');
+  });
+}
+
+/** Próximo colega pendente que não é o atual. */
+export function nextPending<T extends { user_id: string; given: number | null }>(ordered: T[], currentId: string): T | undefined {
+  return ordered.find((c) => c.given == null && c.user_id !== currentId);
+}
+
+/** Sucesso ao avaliar um colega (ou ao apagar todas as notas dadas a ele). */
+export function peerSaved(first: string, cleared: boolean): string {
+  return cleared ? `Suas notas para ${first} foram apagadas.` : `Avaliação de ${first} salva.`;
+}
+
+/** Time escolhido (D-06): o da URL, senão o do cookie, senão o primeiro. Pertinência em array, nunca objeto. */
+export function pickTeamId(ids: readonly string[], fromUrl?: string, fromCookie?: string): string | undefined {
+  if (fromUrl !== undefined && ids.includes(fromUrl)) return fromUrl;
+  if (fromCookie !== undefined && ids.includes(fromCookie)) return fromCookie;
+  return ids[0];
+}
