@@ -63,6 +63,12 @@ const OK_COPY = new Map<string, (label: string) => string>([
   ['desativado', (label) => `${label} desativado. Os times que já existem continuam funcionando.`],
 ]);
 
+/**
+ * Com times no esporte, "Tem goleiro" não muda: ligar ou desligar renumeraria as vagas de linha, mas os jogadores
+ * ficam no número da vaga (WR-01). Ajuda do editor e erro do servidor usam o mesmo texto.
+ */
+export const GOALKEEPER_LOCKED = 'Com times usando este esporte, o goleiro não pode ser ligado ou desligado.';
+
 const ERRO_COPY = new Map<string, string>([
   ['nome', 'O nome vai de 2 a 40 caracteres.'],
   ['letras', 'Use letras no nome do esporte.'],
@@ -73,6 +79,8 @@ const ERRO_COPY = new Map<string, string>([
   ['sigla', 'A sigla tem de 2 a 4 letras, sem acento.'],
   ['nome-item', 'O nome vai de 2 a 30 caracteres.'],
   ['confirmar', 'Recarregue a página e confirme para diminuir os titulares.'],
+  ['goleiro', GOALKEEPER_LOCKED],
+  ['sugestoes', 'A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo.'],
 ]);
 
 /** Texto de ?ok= (código fixo) ou null; o valor cru da URL nunca é renderizado. */
@@ -96,6 +104,21 @@ export function skillKey(sport: string, label: string): string | null {
   const s = slug(label).replace(/^_+|_+$/g, '');
   if (!s) return null;
   const key = `${sport}_${s}`.slice(0, 40).replace(/_+$/, '');
+  return SKILL_KEY.test(key) ? key : null;
+}
+
+/** Tentativas de chave de habilidade antes de desistir (WR-04). */
+export const SKILL_KEY_TRIES = 20;
+
+/**
+ * Chave alternativa quando a de `skillKey` já existe em outro lugar do app (corte em 40 caracteres ou prefixo de
+ * outro esporte; WR-04): tentativa 1 = a própria chave, 2 = `${chave}_2`, 3 = `${chave}_3`… sempre até 40
+ * caracteres. A chave nunca aparece e nunca muda, então não precisa ser bonita.
+ */
+export function skillKeyVariant(base: string, attempt: number): string | null {
+  if (attempt <= 1) return SKILL_KEY.test(base) ? base : null;
+  const suffix = `_${attempt}`;
+  const key = `${base.slice(0, 40 - suffix.length).replace(/_+$/, '')}${suffix}`;
   return SKILL_KEY.test(key) ? key : null;
 }
 
@@ -132,25 +155,68 @@ export function parseShape(v: unknown): 'quadra' | 'campo' | null {
   return v === 'quadra' || v === 'campo' ? v : null;
 }
 
+type Suggestions = Record<number, string | null>;
+
+const slotKeys = (m: Suggestions) =>
+  Object.keys(m)
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 1);
+
 /**
- * Sugestões por vaga depois de mudar a formação (UI-SPEC seção 02, item 8). As sugestões acompanham a
- * vaga de linha, não o número; a vaga do goleiro entra ou sai como null. Resultado: exatamente as vagas 1..starters.
+ * Sugestões visíveis: exatamente as vagas 1..starters, lidas do mapa completo (que nunca é cortado: uma vaga que
+ * some ao digitar uma formação menor e volta depois recupera a sugestão; WR-02).
  */
-export function renumberSuggestions(
-  prev: Record<number, string | null>,
+export function visibleSuggestions(picked: Suggestions, starters: number): Suggestions {
+  const out: Suggestions = {};
+  for (let n = 1; n <= starters; n++) out[n] = Object.hasOwn(picked, n) ? (picked[n] ?? null) : null;
+  return out;
+}
+
+/**
+ * Ligar ou desligar "Tem goleiro" (só em esporte sem times; WR-01) renumera as vagas: as sugestões acompanham a
+ * vaga de linha, não o número (UI-SPEC seção 02, item 8). Nada é cortado. Ao desligar, a sugestão da vaga 1
+ * (goleiro) fica guardada em `keeper` e volta para a vaga 1 quando o goleiro é ligado de novo (WR-02).
+ */
+export function shiftSuggestions(
+  prev: Suggestions,
   prevGoalkeeper: boolean,
   nextGoalkeeper: boolean,
-  starters: number,
-): Record<number, string | null> {
-  const at = (n: number) => (Object.hasOwn(prev, n) ? (prev[n] ?? null) : null);
-  const prevFirst = prevGoalkeeper ? 2 : 1; // primeira vaga de linha antes
-  const nextFirst = nextGoalkeeper ? 2 : 1; // e depois
-  const out: Record<number, string | null> = {};
-  for (let n = 1; n <= starters; n++) {
-    if (nextGoalkeeper && n === 1) out[n] = prevGoalkeeper ? at(1) : null;
-    else out[n] = at(n - nextFirst + prevFirst);
+  keeper: string | null,
+): { suggest: Suggestions; keeper: string | null } {
+  if (prevGoalkeeper === nextGoalkeeper) return { suggest: { ...prev }, keeper };
+  const out: Suggestions = {};
+  if (prevGoalkeeper) {
+    for (const n of slotKeys(prev)) if (n >= 2) out[n - 1] = prev[n] ?? null;
+    return { suggest: out, keeper: Object.hasOwn(prev, 1) ? (prev[1] ?? null) : null };
   }
-  return out;
+  out[1] = keeper;
+  for (const n of slotKeys(prev)) out[n + 1] = prev[n] ?? null;
+  return { suggest: out, keeper };
+}
+
+/**
+ * Valor gravado para a sugestão de uma vaga: a sigla, se for uma das permitidas, ou null ("Sem sugestão").
+ * Permitidas = posições ativas do esporte + as que já estão gravadas em alguma vaga (mesmo desativadas): salvar a
+ * formação não apaga uma sugestão guardada, mas também não cria uma nova para posição desativada (WR-06).
+ */
+export function slotSuggestion(raw: unknown, allowed: ReadonlySet<string>): string | null {
+  if (raw === null || raw === '') return null;
+  const key = parsePositionKey(raw);
+  return key !== null && allowed.has(key) ? key : null;
+}
+
+/**
+ * Vagas agrupadas por sugestão (valores[0] = vaga 1), na ordem em que cada sugestão aparece primeiro:
+ * um UPDATE por grupo em vez de um por vaga.
+ */
+export function slotGroups(values: readonly (string | null)[]): [string | null, number[]][] {
+  const groups = new Map<string | null, number[]>();
+  values.forEach((v, i) => {
+    const slots = groups.get(v);
+    if (slots) slots.push(i + 1);
+    else groups.set(v, [i + 1]);
+  });
+  return [...groups];
 }
 
 type Ordered = { key: string; sort: number };
@@ -225,6 +291,15 @@ export function lastActiveMsg(kind: EntryKind): string {
   return `Um esporte ativo precisa de pelo menos 1 ${lower(kind)} ativa. Desative o esporte antes.`;
 }
 
+/** Máximo de linhas da lista "Times por esporte" no /admin (o max-rows padrão do PostgREST). */
+export const TEAM_LIST_LIMIT = 1000;
+
+/** Aviso quando a lista "Times por esporte" foi cortada (IN-08); null quando ela mostra todos os times. */
+export function teamsCutMsg(shown: number, total: number): string | null {
+  if (shown >= total) return null;
+  return `Mostrando ${shown} de ${plural(total, 'time', 'times')}: a lista para em ${TEAM_LIST_LIMIT}. A contagem de cada esporte inclui todos.`;
+}
+
 /** "Ala foi para o 2º lugar." */
 export function movedMsg(name: string, place: number): string {
   return `${name} foi para o ${place}º lugar.`;
@@ -235,7 +310,10 @@ export function formationSavedMsg(formation: string, starters: number): string {
   return `Formação salva: ${formation}, ${plural(starters, 'titular', 'titulares')}.`;
 }
 
-/** Confirmação de "Diminuir titulares": quem está nas vagas que somem vai para o banco. */
+/**
+ * Confirmação de "Diminuir titulares": quem está nas vagas que somem vai para o banco. `teams` = times com alguém
+ * nessas vagas (sport_teams_over), não todos os times do esporte (IN-01).
+ */
 export function shrinkQuestion(next: number, prev: number, teams: number): string {
   const slots = next + 1 === prev ? `na vaga ${prev}` : `nas vagas ${next + 1} a ${prev}`;
   return `Diminuir para ${plural(next, 'titular', 'titulares')}? Em ${plural(teams, 'time', 'times')}, quem está ${slots} vai para o banco.`;

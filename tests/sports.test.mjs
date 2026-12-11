@@ -2,14 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_ACTIVE,
+  GOALKEEPER_LOCKED,
   sportKey,
   skillKey,
+  skillKeyVariant,
+  SKILL_KEY_TRIES,
   isEntryKey,
   parseLabel,
   parsePositionKey,
   parseShort,
   parseShape,
-  renumberSuggestions,
+  shiftSuggestions,
+  slotSuggestion,
+  slotGroups,
+  visibleSuggestions,
   moveOrder,
   adminError,
   adminOk,
@@ -25,6 +31,8 @@ import {
   sportSummary,
   plural,
   teamsLabel,
+  teamsCutMsg,
+  TEAM_LIST_LIMIT,
 } from '../src/lib/sports.ts';
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -94,25 +102,57 @@ test('parseShape', () => {
   for (const bad of ['oval', '', null, undefined, 'Quadra']) assert.equal(parseShape(bad), null);
 });
 
-test('renumberSuggestions: as sugestões acompanham a vaga de linha', () => {
-  assert.deepEqual(renumberSuggestions({ 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' }, true, false, 4), {
-    1: 'FIX',
-    2: 'ALA',
-    3: 'ALA',
-    4: 'PIV',
-  });
-  assert.deepEqual(renumberSuggestions({ 1: 'FIX', 2: 'ALA', 3: 'ALA', 4: 'PIV' }, false, true, 5), {
-    1: null,
-    2: 'FIX',
-    3: 'ALA',
-    4: 'ALA',
-    5: 'PIV',
-  });
+test('visibleSuggestions: só as vagas 1..titulares, sem perder as de cima (WR-02)', () => {
   const futsal = { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' };
-  assert.deepEqual(renumberSuggestions(futsal, true, true, 7), { ...futsal, 6: null, 7: null });
-  assert.deepEqual(renumberSuggestions(futsal, true, true, 3), { 1: 'GOL', 2: 'FIX', 3: 'ALA' });
-  assert.deepEqual(renumberSuggestions({}, false, false, 2), { 1: null, 2: null });
-  assert.deepEqual(Object.keys(renumberSuggestions(futsal, true, false, 6)), ['1', '2', '3', '4', '5', '6']);
+  assert.deepEqual(visibleSuggestions(futsal, 4), { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA' });
+  assert.deepEqual(visibleSuggestions(futsal, 7), { ...futsal, 6: null, 7: null });
+  assert.deepEqual(visibleSuggestions({}, 2), { 1: null, 2: null });
+  // Passar por 1-2 (4 titulares) e voltar a 1-2-1: o mapa completo ainda tem a vaga 5.
+  const typed = { ...futsal };
+  visibleSuggestions(typed, 4);
+  assert.deepEqual(visibleSuggestions(typed, 5), futsal);
+  assert.deepEqual(visibleSuggestions(Object.create({ 1: 'X' }), 1), { 1: null });
+});
+
+test('shiftSuggestions: acompanha a vaga de linha e guarda a do goleiro (WR-02)', () => {
+  const futsal = { 1: 'GOL', 2: 'FIX', 3: 'ALA', 4: 'ALA', 5: 'PIV' };
+  const off = shiftSuggestions(futsal, true, false, null);
+  assert.deepEqual(off, { suggest: { 1: 'FIX', 2: 'ALA', 3: 'ALA', 4: 'PIV' }, keeper: 'GOL' });
+  // Ligar de novo devolve a sugestão do goleiro e o resto volta ao lugar.
+  assert.deepEqual(shiftSuggestions(off.suggest, false, true, off.keeper), { suggest: futsal, keeper: 'GOL' });
+  // Sem goleiro guardado, a vaga 1 nasce sem sugestão.
+  assert.deepEqual(shiftSuggestions({ 1: 'FIX', 2: 'PIV' }, false, true, null), {
+    suggest: { 1: null, 2: 'FIX', 3: 'PIV' },
+    keeper: null,
+  });
+  // Nada é cortado: vagas além dos titulares de agora também mudam de número.
+  assert.deepEqual(shiftSuggestions({ 1: 'GOL', 9: 'ATA' }, true, false, null).suggest, { 8: 'ATA' });
+  // Mesmo goleiro: nada muda (cópia).
+  const same = shiftSuggestions(futsal, true, true, 'X');
+  assert.deepEqual(same, { suggest: futsal, keeper: 'X' });
+  assert.notEqual(same.suggest, futsal);
+});
+
+test('slotSuggestion: ativa ou já gravada; o resto vira null (WR-06)', () => {
+  const allowed = new Set(['GOL', 'FIX', 'ALA']); // ALA desativada, mas gravada numa vaga
+  assert.equal(slotSuggestion('GOL', allowed), 'GOL');
+  assert.equal(slotSuggestion('ala', allowed), 'ALA');
+  assert.equal(slotSuggestion('ALA', allowed), 'ALA');
+  for (const v of ['PIV', '', null, 'G', 'GOLEIRO', 42, undefined]) assert.equal(slotSuggestion(v, allowed), null, String(v));
+});
+
+test('slotGroups: um grupo por sugestão, vagas 1-based na ordem', () => {
+  assert.deepEqual(slotGroups(['GOL', 'FIX', 'ALA', 'ALA', 'PIV']), [
+    ['GOL', [1]],
+    ['FIX', [2]],
+    ['ALA', [3, 4]],
+    ['PIV', [5]],
+  ]);
+  assert.deepEqual(slotGroups([null, 'ALA', null]), [
+    [null, [1, 3]],
+    ['ALA', [2]],
+  ]);
+  assert.deepEqual(slotGroups([]), []);
 });
 
 test('moveOrder: ordena por sort e chave, troca com o vizinho e renumera', () => {
@@ -175,6 +215,9 @@ test('adminOk e adminErro: só códigos fixos', () => {
   assert.equal(adminErro('sigla'), 'A sigla tem de 2 a 4 letras, sem acento.');
   assert.equal(adminErro('nome-item'), 'O nome vai de 2 a 30 caracteres.');
   assert.equal(adminErro('confirmar'), 'Recarregue a página e confirme para diminuir os titulares.');
+  assert.equal(adminErro('goleiro'), 'Com times usando este esporte, o goleiro não pode ser ligado ou desligado.');
+  assert.equal(adminErro('goleiro'), GOALKEEPER_LOCKED);
+  assert.equal(adminErro('sugestoes'), 'A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo.');
   for (const c of ['__proto__', 'toString', 'hasOwnProperty', '', undefined, ['nome']]) assert.equal(adminErro(c), null);
 });
 
@@ -209,6 +252,27 @@ test('formationSavedMsg e shrinkQuestion', () => {
   assert.equal(shrinkQuestion(3, 5, 2), 'Diminuir para 3 titulares? Em 2 times, quem está nas vagas 4 a 5 vai para o banco.');
   assert.equal(shrinkQuestion(4, 5, 1), 'Diminuir para 4 titulares? Em 1 time, quem está na vaga 5 vai para o banco.');
   assert.equal(shrinkQuestion(1, 11, 3), 'Diminuir para 1 titular? Em 3 times, quem está nas vagas 2 a 11 vai para o banco.');
+});
+
+test('skillKeyVariant: sufixo numérico quando a chave já existe (WR-04)', () => {
+  assert.equal(skillKeyVariant('futebol_passe', 1), 'futebol_passe');
+  assert.equal(skillKeyVariant('futebol_passe', 2), 'futebol_passe_2');
+  assert.equal(skillKeyVariant('futebol_passe', 12), 'futebol_passe_12');
+  // Chave de 40 caracteres: corta antes do sufixo, sem '_' sobrando.
+  const long = skillKey('abcdefghij_abcdefghij_abcdefghi', 'Finalização forte');
+  assert.equal(long, skillKey('abcdefghij_abcdefghij_abcdefghi', 'Finalização'));
+  const v = skillKeyVariant(long, 2);
+  assert.ok(v.length <= 40);
+  assert.ok(v.endsWith('_2'));
+  assert.notEqual(v, long);
+  assert.equal(isEntryKey('habilidade', v), true);
+  assert.equal(skillKeyVariant('a'.repeat(39) + '_x', 3), 'a'.repeat(38) + '_3');
+  // Prefixo cruzado: futebol + "Society passe" e futebol_society + "Passe" dão a mesma chave; a 2ª vira _2.
+  assert.equal(skillKey('futebol', 'Society passe'), skillKey('futebol_society', 'Passe'));
+  assert.equal(skillKeyVariant(skillKey('futebol_society', 'Passe'), 2), 'futebol_society_passe_2');
+  assert.equal(skillKeyVariant('Inválida', 1), null);
+  assert.ok(SKILL_KEY_TRIES >= 2);
+  for (let i = 1; i <= SKILL_KEY_TRIES; i++) assert.equal(isEntryKey('habilidade', skillKeyVariant(long, i)), true);
 });
 
 test('isEntryKey: formato das chaves de posição e habilidade', () => {
@@ -247,4 +311,14 @@ test('sportSummary, plural, teamsLabel', () => {
   assert.equal(teamsLabel(1), '01 time');
   assert.equal(teamsLabel(0), '00 times');
   assert.equal(teamsLabel(12), '12 times');
+});
+
+test('teamsCutMsg: aviso só quando a lista de times foi cortada (IN-08)', () => {
+  assert.equal(TEAM_LIST_LIMIT, 1000);
+  assert.equal(teamsCutMsg(0, 0), null);
+  assert.equal(teamsCutMsg(12, 12), null);
+  assert.equal(
+    teamsCutMsg(1000, 1500),
+    'Mostrando 1000 de 1500 times: a lista para em 1000. A contagem de cada esporte inclui todos.',
+  );
 });

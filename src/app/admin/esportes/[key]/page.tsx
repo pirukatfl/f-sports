@@ -60,11 +60,25 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
   const positionRows = positionRowsRes.data ?? [];
   const cfg = sportConfig(sport, positionRows, slotsRes.data ?? []);
   if (!cfg) throw new Error('admin: formação do esporte inválida');
+  // Sugestões gravadas, inclusive as de posição desativada (WR-06): o editor as mostra como "Sem sugestão" e as
+  // reenvia sem mudar, para salvar a formação não apagá-las. cfg.suggest (só ativas) fica para as páginas de time.
+  const stored: Record<number, string | null> = {};
+  for (const s of slotsRes.data ?? []) stored[s.slot] = s.position;
   type Row = { key: string; label: string; short?: string | null; active: boolean };
   const entries = (rows: Row[]) => rows.map((r) => ({ key: r.key, label: r.label, short: r.short ?? null, active: r.active }));
 
   const counts: { sport: string; teams: number }[] = countsRes.data ?? [];
   const teamCount = Number(counts.find((c) => c.sport === key)?.teams ?? 0);
+  // Diminuir para n titulares: quantos times têm alguém nas vagas que somem (IN-01). Só com times; no máximo 14 RPCs.
+  const over: Record<number, number> = {};
+  if (teamCount > 0) {
+    const targets = Array.from({ length: cfg.starters - 1 }, (_, i) => i + 1);
+    const res = await Promise.all(targets.map((n) => supabase.rpc('sport_teams_over', { p_sport: key, p_starters: n })));
+    res.forEach((r, i) => {
+      if (r.error) throw new Error('admin: leitura falhou');
+      over[targets[i]] = Number(r.data ?? 0);
+    });
+  }
   const createdMsg = ok === 'criado' ? adminOk('criado', sport.label) : null;
 
   // Seção 01: só códigos fixos da URL viram texto.
@@ -170,9 +184,10 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               goalkeeper={cfg.goalkeeper}
               shape={cfg.shape}
               starters={cfg.starters}
-              suggest={cfg.suggest}
+              suggest={stored}
               positions={cfg.positions}
               teams={teamCount}
+              over={over}
             />
           </div>
         </section>

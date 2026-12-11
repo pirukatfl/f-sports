@@ -129,7 +129,7 @@ export default async function PerfilPage({ searchParams }: Props) {
                   maxLength={40}
                   autoComplete="name"
                   defaultValue={name}
-                  placeholder="Ex: Rafael Mendes"
+                  placeholder="Ex.: Rafael Mendes"
                 />
               </label>
               <p className="muted">De 2 a 40 caracteres. É assim que o time vê você no elenco e no campinho.</p>

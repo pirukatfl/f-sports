@@ -15,6 +15,7 @@ import {
   parsePosition,
   parseNumber,
   numberTaken,
+  positionAllowed,
 } from '../src/lib/lineup.ts';
 
 const base = { avatar_url: null, overall: null };
@@ -138,4 +139,12 @@ test('parseNumber', () => {
 
 test('numberTaken', () => {
   assert.equal(numberTaken('Bruno Lima'), 'Número já usado por Bruno Lima. Escolha outro.');
+});
+
+test('positionAllowed: só posição ativa, ou a que o jogador já tem (WR-07)', () => {
+  assert.equal(positionAllowed('ALA', 'FIX', true), true);
+  assert.equal(positionAllowed('ALA', 'FIX', false), false);
+  assert.equal(positionAllowed('ALA', null, false), false);
+  // Quem já tem a posição desativada continua com ela.
+  assert.equal(positionAllowed('ALA', 'ALA', false), true);
 });

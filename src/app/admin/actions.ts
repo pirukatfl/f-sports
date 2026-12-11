@@ -7,8 +7,10 @@ import { FORMATION_COPY, checkFormation, formationIssue, formationText } from '@
 import { isSportKey } from '@/lib/ratings';
 import {
   MAX_ACTIVE,
+  SKILL_KEY_TRIES,
   activation,
   adminErro,
+  adminOk,
   adminError,
   duplicateMsg,
   entryMsg,
@@ -23,12 +25,18 @@ import {
   parseShape,
   parseShort,
   skillKey,
+  skillKeyVariant,
+  slotGroups,
+  slotSuggestion,
   sportKey,
   type EntryKind,
 } from '@/lib/sports';
 
-/** Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. */
-export type AdminResult = { ok: boolean; msg: string };
+/**
+ * Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. `saved` = falhou só uma
+ * parte e o resto já está gravado (saveFormation: formação salva, sugestões não).
+ */
+export type AdminResult = { ok: boolean; msg: string; saved?: boolean };
 
 const GENERIC = adminError(undefined);
 const fail = (msg: string): AdminResult => ({ ok: false, msg });
@@ -44,18 +52,22 @@ const sameName = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.to
 // Toda action exportada começa com requireAdmin(): Server Actions são endpoints POST públicos.
 // A barreira real é a RLS de admin no banco; nada de service role nem upsert (grants por coluna).
 
-export async function createSport(form: FormData) {
+/**
+ * Card "Novo esporte" (chamado pelo NewSportForm, sem `<form action>`; WR-05): devolve o erro como texto fixo,
+ * para o formulário manter o que foi digitado, ou a chave do esporte criado para o cliente abrir o editor.
+ */
+export async function createSport(form: FormData): Promise<AdminResult & { key?: string }> {
   const supabase = await requireAdmin();
 
   const label = parseLabel(form.get('label'), 2, 40);
-  if (!label) redirect('/admin?erro=nome');
+  if (!label) return fail(adminErro('nome') ?? GENERIC);
   const goalkeeper = form.get('goalkeeper') === 'on';
   const issue = formationIssue(form.get('formation'), goalkeeper);
-  if (issue) redirect(`/admin?erro=formacao-${issue}`);
+  if (issue) return fail(FORMATION_COPY.get(issue) ?? GENERIC);
   const key = sportKey(label);
-  if (!key) redirect('/admin?erro=letras');
+  if (!key) return fail(adminErro('letras') ?? GENERIC);
   const formation = checkFormation(form.get('formation'), goalkeeper);
-  if (!formation) redirect('/admin?erro=formacao-caracteres');
+  if (!formation) return fail(GENERIC);
 
   // Novo esporte vai para o fim da lista.
   const { data: last, error: lastError } = await supabase
@@ -64,7 +76,7 @@ export async function createSport(form: FormData) {
     .order('sort', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (lastError) redirect('/admin?erro=generico');
+  if (lastError) return fail(adminError(lastError.code));
   const sort = (typeof last?.sort === 'number' ? last.sort : 0) + 1;
 
   // Nasce desativado (default do banco) e com desenho quadra; a formação vai aparada (só linhas de linha).
@@ -73,13 +85,11 @@ export async function createSport(form: FormData) {
     .insert({ key, label, formation: formation.lines.join('-'), has_goalkeeper: goalkeeper, shape: 'quadra', sort })
     .select('key')
     .single();
-  if (error) {
-    // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin.
-    redirect(`/admin?erro=${error.code === '23505' ? 'repetido' : error.code === '42501' ? 'permissao' : 'generico'}`);
-  }
+  // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin (adminError).
+  if (error) return fail(error.code === '23505' ? (adminErro('repetido') ?? GENERIC) : adminError(error.code));
 
   revalidatePath('/admin');
-  redirect(`/admin/esportes/${key}?ok=criado`);
+  return { ok: true, msg: adminOk('criado', label) ?? '', key };
 }
 
 /** Seção 01 do editor (D-05): renomeia e ativa/desativa. Ativar exige o checklist; desativar não pede nada. */
@@ -134,9 +144,27 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   const shape = parseShape(form.get('shape'));
   if (!shape) return fail(GENERIC);
 
-  const { data: current, error: readError } = await supabase.from('sports').select('starters').eq('key', sport).maybeSingle();
+  // 1. Toda leitura e validação antes de escrever: um erro aqui não muda nada no banco (WR-03).
+  const [sportRes, positionsRes, storedRes] = await Promise.all([
+    supabase.from('sports').select('starters, has_goalkeeper').eq('key', sport).maybeSingle(),
+    supabase.from('positions').select('key').eq('sport', sport).eq('active', true),
+    // Sugestões gravadas antes de mudar a formação (o gatilho apaga as vagas que somem): as que apontam para
+    // posição desativada continuam valendo quando o editor as reenvia (WR-06).
+    supabase.from('sport_slots').select('position').eq('sport', sport),
+  ]);
+  const readError = sportRes.error ?? positionsRes.error ?? storedRes.error;
   if (readError) return fail(adminError(readError.code));
+  const current = sportRes.data;
   if (!current) return fail(GENERIC);
+
+  // Com times no esporte, o goleiro não liga nem desliga (WR-01): as vagas de linha mudariam de número,
+  // mas os jogadores continuam no número da vaga. O checkbox desabilitado não é barreira; a contagem é de um RPC definer.
+  if (goalkeeper !== current.has_goalkeeper) {
+    const { data: counts, error: countError } = await supabase.rpc('sport_team_counts');
+    if (countError) return fail(adminError(countError.code));
+    const rows: { sport: string; teams: number }[] = counts ?? [];
+    if (Number(rows.find((c) => c.sport === sport)?.teams ?? 0) > 0) return fail(adminErro('goleiro') ?? GENERIC);
+  }
 
   // Menos titulares: o servidor confere de novo se algum time perde titulares (a contagem vem de um RPC definer).
   if (f.starters < current.starters) {
@@ -145,49 +173,50 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
     if (Number(over ?? 0) > 0 && form.get('confirm') !== '1') return fail(adminErro('confirmar') ?? GENERIC);
   }
 
+  // Sugestões: posições ativas do esporte ou uma já gravada (WR-06); o resto vira "Sem sugestão" (null).
+  const allowed = new Set<string>((positionsRes.data ?? []).map((p) => p.key));
+  for (const s of storedRes.data ?? []) if (typeof s.position === 'string') allowed.add(s.position);
+  const groups = slotGroups(
+    Array.from({ length: f.starters }, (_, i) => slotSuggestion(form.get(`suggest.${i + 1}`), allowed)),
+  );
+
+  // 2. A formação. Daqui em diante o cache é revalidado em qualquer desfecho: o gatilho já pode ter criado
+  // ou apagado vagas (e mandado jogadores para o banco), e o editor e as páginas de time precisam ver isso.
   const { data, error } = await supabase
     .from('sports')
     .update({ formation: f.lines.join('-'), has_goalkeeper: goalkeeper, shape })
     .eq('key', sport)
     .select('starters');
-  if (error) return fail(adminError(error.code));
-  // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
-  if (!data?.length) return fail(adminError('42501'));
-
-  // Sugestões: só posições ativas do esporte; o resto vira "Sem sugestão" (null), como set_lineup_slot.
-  const { data: positions, error: posError } = await supabase
-    .from('positions')
-    .select('key')
-    .eq('sport', sport)
-    .eq('active', true);
-  if (posError) return fail(adminError(posError.code));
-  const active = new Set((positions ?? []).map((p) => p.key));
-  const groups = new Map<string | null, number[]>();
-  for (let n = 1; n <= f.starters; n++) {
-    const raw = form.get(`suggest.${n}`);
-    const key = raw === null || raw === '' ? null : parsePositionKey(raw);
-    const value = key !== null && active.has(key) ? key : null;
-    const slots = groups.get(value);
-    if (slots) slots.push(n);
-    else groups.set(value, [n]);
+  if (error || !data?.length) {
+    revalidatePath('/', 'layout');
+    // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
+    return fail(adminError(error ? error.code : '42501'));
   }
+
+  // 3. As sugestões, só depois: as vagas novas nascem no gatilho do passo 2. Cada grupo confere as linhas gravadas;
+  // se algum falhar, a formação já está salva e a mensagem diz isso (sem RPC transacional: decisão do orquestrador).
+  let suggestionsOk = true;
   for (const [position, slots] of groups) {
-    const { error: slotError } = await supabase
+    const { data: rows, error: slotError } = await supabase
       .from('sport_slots')
       .update({ position })
       .eq('sport', sport)
-      .in('slot', slots);
-    if (slotError) return fail(adminError(slotError.code));
+      .in('slot', slots)
+      .select('slot');
+    if (slotError || (rows ?? []).length !== slots.length) {
+      suggestionsOk = false;
+      break;
+    }
   }
 
-  // O editor e todas as páginas de time do esporte mudam.
   revalidatePath('/', 'layout');
+  if (!suggestionsOk) return { ok: false, msg: adminErro('sugestoes') ?? GENERIC, saved: true };
   return { ok: true, msg: formationSavedMsg(formationText(f.lines, goalkeeper), f.starters) };
 }
 
 /**
  * Seções 03 e 04 (D-03, ESP-03): adiciona uma posição (sigla imutável + nome) ou uma habilidade (nome + sigla
- * curta opcional; chave `${esporte}_${slug}`). Entra no fim da lista. Limite de MAX_ACTIVE ativas por esporte.
+ * curta opcional; chave `${esporte}_${slug}`, com `_2`, `_3`… se já existir). Entra no fim da lista. Limite de MAX_ACTIVE ativas por esporte.
  */
 export async function addEntry(sport: string, kind: string, form: FormData): Promise<AdminResult> {
   const supabase = await requireAdmin();
@@ -223,10 +252,22 @@ export async function addEntry(sport: string, kind: string, form: FormData): Pro
   if (list.filter((r) => r.active).length >= MAX_ACTIVE) return fail(limitMsg(entry.kind));
   const sort = list.reduce((max, r) => Math.max(max, r.sort), 0) + 1;
 
-  const row: { sport: string; key: string; label: string; sort: number; short?: string | null } =
-    entry.kind === 'posicao' ? { sport, key, label, sort } : { sport, key, label, short, sort };
-  const { error } = await supabase.from(entry.table).insert(row);
-  if (error) return fail(error.code === '23505' ? duplicateMsg(entry.kind, name) : adminError(error.code));
+  if (entry.kind === 'posicao') {
+    const { error } = await supabase.from('positions').insert({ sport, key, label, sort });
+    if (error) return fail(error.code === '23505' ? duplicateMsg(entry.kind, name) : adminError(error.code));
+  } else {
+    // skills.key é única no app inteiro: o nome já foi conferido acima, então 23505 aqui é só a chave batendo
+    // com a de outro esporte (ou um corte em 40 caracteres). Tenta `_2`, `_3`… (WR-04).
+    let saved = false;
+    for (let attempt = 1; attempt <= SKILL_KEY_TRIES && !saved; attempt++) {
+      const candidate = skillKeyVariant(key, attempt);
+      if (!candidate) break;
+      const { error } = await supabase.from('skills').insert({ sport, key: candidate, label, short, sort });
+      if (!error) saved = true;
+      else if (error.code !== '23505') return fail(adminError(error.code));
+    }
+    if (!saved) return fail(GENERIC);
+  }
 
   revalidatePath('/', 'layout');
   return { ok: true, msg: entryMsg(entry.kind, 'adicionada', name) };

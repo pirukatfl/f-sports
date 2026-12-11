@@ -68,7 +68,7 @@ Lista **não exaustiva** de ativos conhecidos, não uma allowlist fechada. O exe
 | `select.input` | Seletor nativo com o visual do `.input` (sublinhado, fundo transparente): `cursor: pointer; padding-right: var(--gl)`. A seta é a nativa. `select` entra no reset `button, input, select { font: inherit; color: inherit; }` |
 | `.pitch.campo` | Desenho "campo": `aspect-ratio: 3 / 2`; marcações em porcentagem (ver "Campinho genérico") |
 | `.pitch .goal` (+ `.l`, `.r`) | Pequena área do campo: `top: 50%; width: 5%; height: 28%; transform: translateY(-50%); border-width: 2px`; `.l { left: 0; border-left-width: 0 }`, `.r { right: 0; border-right-width: 0 }`. Só existe em `.pitch.campo` |
-| `.pitch.dense` | Formação cheia: `.dot` de 32×32px, `.name` com `max-width: 48px`, `.no` com `right: -8px` |
+| `.pitch.dense` | Formação cheia: `.dot` de 32×32px, `.name` com `max-width: min(48px, 11cqw)` (`.pitch.dense` é `container-type: inline-size`; no celular a pílula encolhe para caber no passo entre colunas, revisão IN-09) e `.no` no `right: -8px` da base |
 | `--depth` (variável no `style` do `.pitch`) | Maior número de jogadores numa linha. `.pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); }` |
 | `.entry` (+ `.entry.off`) | Linha editável das listas de posições e habilidades: `display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px`. `.entry .btn { min-height: 44px }`. `.off`: nome e sigla em `--outline` |
 | `.slots` | Grade das sugestões por vaga: `display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--gs) var(--gm)` |
@@ -95,7 +95,7 @@ Exceções:
 - **Alvos de toque:** botões de `.entry` ("Subir", "Descer", "Editar", "Salvar alteração", "Cancelar edição", "Desativar", "Reativar") têm `min-height: 44px`; `.check` já tem 44px; `select.input` herda a altura do `.input` existente (fora do contrato de espaçamento desta fase) + área de toque do rótulo inteiro (`label.field`), como os campos de texto existentes.
 - **Contorno de foco:** 2px com `outline-offset: 2px` (igual às fases 1 a 3). `select.input:focus` usa o mesmo sublinhado em acento do `.input:focus`.
 - **Largura do editor:** conteúdo das seções com `max-width: 640px` e `width: 100%`, como `/perfil`.
-- **Campinho denso:** `.dot` de 32px (múltiplo de 4) e pílula de no máximo 48px.
+- **Campinho denso:** `.dot` de 32px (múltiplo de 4) e pílula de no máximo 48px; em campinho estreito (celular), no máximo 11% da largura, menos que o passo de 12,4% entre 6 colunas.
 
 ---
 
@@ -193,11 +193,13 @@ Layout `.workspace.w-8-4`, o mesmo de `/times`.
 
 **Trilho (`aside.rail`):** `form.card.strong` (gap 16px), igual ao "Criar novo time":
 1. `.stack-xs`: `span.label.accent` "Novo esporte" + `h2.headline-md` "Cadastrar esporte".
-2. `label.field` "Nome" + `input.input` (`name="label"`, `minLength=2`, `maxLength=40`, `required`, placeholder "Ex: Futebol society").
-3. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `required`, placeholder "Ex: 2-3-1") + `p.muted` "Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2."
+2. `label.field` "Nome" + `input.input` (`name="label"`, `minLength=2`, `maxLength=40`, `required`, placeholder "Ex.: Futebol society").
+3. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `required`, placeholder "Ex.: 2-3-1") + `p.muted` "Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2."
 4. `label.check`: checkbox `name="goalkeeper"` (marcado por padrão) + "Tem goleiro".
-5. Alertas do formulário.
-6. `SubmitButton` `.btn.btn-accent.btn-block` **"Criar esporte"**, pendente **"Criando…"**.
+5. Alertas do formulário: `p.sr-only` `role="status"` `aria-live="polite"` sempre montado + `.alert` visível (padrão do editor).
+6. Botão `.btn.btn-accent.btn-block` **"Criar esporte"**, pendente **"Criando…"** (`aria-disabled` durante o envio).
+
+Envio manual (componente cliente `NewSportForm`, `onSubmit` + transição, como o editor): um erro (formação inválida, conferida antes de enviar; nome, letras ou esporte repetido, conferidos no servidor) aparece no card **sem limpar o que foi digitado** nem desmarcar "Tem goleiro" **(revisão WR-05)**.
 
 Esporte novo nasce **desativado** e com desenho Quadra. Sucesso: redireciona para o editor com `.alert.ok` "Esporte criado. Cadastre posições e habilidades e depois ative." **(Claude's choice: um esporte sem posições nem habilidades não pode aparecer para quem cria time)**.
 
@@ -222,14 +224,14 @@ Coluna única: `main.grow` dentro do `.frame`, seções empilhadas, conteúdo de
 1. `h2.label.accent` "02 // Formação".
 2. `label.field` "Formação" + `input.input` (`name="formation"`, `inputMode="text"`, `autoComplete="off"`, `spellCheck={false}`, placeholder "1-2-1", `aria-describedby` → ajuda e erro).
 3. `p.muted` ajuda: "Só os jogadores de linha, de trás para a frente, separados por hífen. O goleiro conta à parte. Ex.: 1-2-1 (futsal), 4-4-2 (futebol), 3-3 (vôlei)."
-4. `label.check`: checkbox `name="goalkeeper"` + **"Tem goleiro"** (marcado por padrão em esporte novo). Ajuda `p.muted`: "Com goleiro, a vaga 1 é dele e conta como mais um titular."
+4. `label.check`: checkbox `name="goalkeeper"` + **"Tem goleiro"** (marcado por padrão em esporte novo). Ajuda `p.muted`: "Com goleiro, a vaga 1 é dele e conta como mais um titular." **Com times usando o esporte, o checkbox fica `disabled`** e a ajuda acrescenta "Com times usando este esporte, o goleiro não pode ser ligado ou desligado." (o servidor recusa a mudança com o mesmo texto; sem times, continua livre) **(revisão WR-01: ligar ou desligar o goleiro renumeraria as vagas de linha, mas os jogadores ficam no número da vaga)**.
 5. **Contagem ao vivo** — `p.num` (14px/500, `aria-live="polite"`): **"5 titulares (goleiro + 1-2-1)"**; sem goleiro: **"6 titulares (3-3)"**; 1 titular: "1 titular (…)". Atualiza a cada tecla e ao marcar/desmarcar "Tem goleiro". Com a formação inválida: `p.muted` "-- titulares" **(substitui a caixa `.stat` "Titulares")**.
 6. `fieldset` sem borda com `legend.label.muted` "Desenho" + dois `label.check` com rádio: **"Quadra"** e **"Campo"**.
 7. **Prévia** — `span.label.muted` "Prévia" + `Pitch` só leitura com a formação digitada, o goleiro, o desenho escolhido e as sugestões atuais. Cada vaga aparece como `.spot.empty`: círculo com a sigla sugerida (ou o número da vaga sem sugestão) e pílula "Vaga {n}". `role="img"`, `aria-label` "Prévia do campinho: {5} titulares, goleiro e {1-2-1}" (sem goleiro: "Prévia do campinho: {6} titulares, {3-3}"). Atualiza ao vivo (formação e "Tem goleiro"); com a formação inválida, a prévia mantém o último desenho válido e fica com `opacity: 0.5`.
-8. **Sugestão por vaga (D-03)** — `span.label.muted` "Posição sugerida por vaga" + `p.muted` "Quem entra numa vaga sem ter posição recebe a sugerida." + `.slots` com um `label.field` por vaga: `span` "Vaga {n}" + `select.input` (`name="suggest.{n}"`) com "Sem sugestão" + as posições ativas na ordem do esporte, cada opção "{SIGLA} · {nome}". A grade cresce e encolhe com a formação; vagas novas começam em "Sem sugestão". Sem posições ativas: em vez da grade, `p.muted` "Cadastre posições na seção 03 para sugerir uma por vaga." Ligar ou desligar "Tem goleiro" renumera as vagas: as sugestões já escolhidas acompanham a vaga de linha (não o número) e a vaga do goleiro entra ou sai como "Sem sugestão" **(Claude's choice)**.
+8. **Sugestão por vaga (D-03)** — `span.label.muted` "Posição sugerida por vaga" + `p.muted` "Quem entra numa vaga sem ter posição recebe a sugerida." + `.slots` com um `label.field` por vaga: `span` "Vaga {n}" + `select.input` (`name="suggest.{n}"`) com "Sem sugestão" + as posições ativas na ordem do esporte, cada opção "{SIGLA} · {nome}". Uma sugestão gravada que aponta para posição desativada aparece como "Sem sugestão", mas salvar a formação não a apaga: ela só muda se o admin escolher outra opção na vaga, e volta a valer quando a posição for reativada **(revisão WR-06: "desativado some do app, não do banco")**. A grade cresce e encolhe com a formação; vagas novas começam em "Sem sugestão". Uma vaga que some enquanto o admin digita (ex.: passar por `1-2` a caminho de `1-2-1`) e volta antes de salvar recupera a sugestão que tinha **(revisão WR-02)**. Sem posições ativas: em vez da grade, `p.muted` "Cadastre posições na seção 03 para sugerir uma por vaga." Ligar ou desligar "Tem goleiro" (só sem times, ver item 4) renumera as vagas: as sugestões já escolhidas acompanham a vaga de linha (não o número); ao desligar, a sugestão do goleiro fica guardada e volta para a vaga 1 se ele for ligado de novo (sem sugestão guardada, a vaga 1 entra como "Sem sugestão") **(Claude's choice; revisão WR-02)**.
 9. Erro de formação (`p.alert`, `role="alert"`, id ligado ao `aria-describedby`): aparece ao sair do campo ou ao enviar, não a cada tecla; some assim que a formação volta a ser válida **(Claude's choice)**.
-10. Alertas do envio + `SubmitButton` `.btn.btn-accent.btn-block` **"Salvar formação"**, pendente **"Salvando…"**. Salva formação, "Tem goleiro", desenho e sugestões juntos.
-11. **Menos titulares com times existentes:** se o novo total (linhas + goleiro) é menor que o atual e o esporte tem times, o botão abre a confirmação inline (`ConfirmInline`, ver Copywriting) no lugar dele. Confirmar manda os jogadores das vagas que deixam de existir para o banco, em todos os times do esporte **(Claude's choice: não travar a edição; o dono reescala depois)**. Mais titulares ou mesma soma com linhas diferentes: salva direto; os jogadores mantêm o número da vaga.
+10. Alertas do envio (`p.sr-only` `role="status"` `aria-live="polite"` sempre montado + `.alert`/`.alert.ok` visível com `aria-hidden`, como nas seções 03 e 04; revisão IN-04) + `SubmitButton` `.btn.btn-accent.btn-block` **"Salvar formação"**, pendente **"Salvando…"**. Salva formação, "Tem goleiro", desenho e sugestões juntos. O servidor lê e valida tudo antes de gravar; grava a formação e depois as sugestões. Se só as sugestões falharem, o alerta diz que a formação foi salva e as sugestões não, e a página é revalidada de qualquer jeito **(revisão WR-03)**.
+11. **Menos titulares com times existentes:** se o novo total (linhas + goleiro) é menor que o atual e algum time do esporte tem alguém nas vagas que somem ({X} na pergunta = só esses times, contados por `sport_teams_over`; revisão IN-01), o botão abre a confirmação inline (`ConfirmInline`, ver Copywriting) no lugar dele. Enter no campo da formação abre a mesma confirmação (foco em "Manter {M} titulares"; revisão IN-03). Depois de confirmar, o foco vai para "Salvar formação". Confirmar manda os jogadores das vagas que deixam de existir para o banco, em todos os times do esporte **(Claude's choice: não travar a edição; o dono reescala depois)**. Mais titulares ou mesma soma com linhas diferentes: salva direto; os jogadores mantêm o número da vaga.
 
 **Seção 03 — Posições (`section.section.roomy`):**
 1. `h2.label.accent` "03 // Posições" + `p.muted` "A sigla aparece no campinho e no elenco e não muda depois de criada."
@@ -246,7 +248,7 @@ Coluna única: `main.grow` dentro do `.frame`, seções empilhadas, conteúdo de
 - `h2.label.accent` "04 // Habilidades" + `p.muted` "Na ordem desta lista, as habilidades aparecem na autoavaliação, na avaliação dos colegas e na ficha."
 - Linha: ordem + `span.tag.tag-soft` sigla curta (só se existir) + nome + "Desativada".
 - Editar: `label.field` "Nome" (2 a 30) + `label.field` "Sigla curta (opcional)" + `input.input.short` (`maxLength=4`, placeholder "PAS"; vazio tira a sigla).
-- Adicionar: "Nome" (placeholder "Passe") + "Sigla" opcional + **"Adicionar habilidade"**. Limite: 12 habilidades ativas (o contrato da fase 3 cobre até 12).
+- Adicionar: "Nome" (placeholder "Passe") + "Sigla curta (opcional)" (mesmo rótulo da edição; revisão IN-06) + **"Adicionar habilidade"**. Limite: 12 habilidades ativas (o contrato da fase 3 cobre até 12).
 
 ### 4. `/times` — criar time com esporte (D-04, ESP-04)
 
@@ -255,6 +257,7 @@ No `form.card.strong` do trilho, entre o título e "Nome do time":
 - `p.muted` "O esporte não muda depois."
 - Sempre aparece, mesmo com um esporte ativo só **(Claude's choice: deixa claro que o time tem esporte e qual)**.
 - Nenhum esporte ativo: o `select` dá lugar a `p.alert` "Nenhum esporte disponível agora. Tente mais tarde." e o botão "Criar time" fica `disabled`.
+- Falha ao ler os esportes (rede, RLS): o `select` dá lugar a `p.alert` "Não foi possível carregar os esportes. Recarregue a página." e "Criar time" fica `disabled` **(revisão IN-07: não confundir com "nenhum esporte ativo")**.
 - O botão "Criar time" (`.btn.btn-dark.btn-block`) não muda.
 
 Na lista de times (`ul.list`), a esquerda vira `.stack-xs` com o nome + `span.label.muted` com o esporte ("Futsal"); a direita continua "Abrir campinho".
@@ -305,7 +308,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Checklist de ativação | Formação válida · Pelo menos 1 posição ativa · Pelo menos 1 habilidade ativa · OK / Falta · Complete a lista para ativar. |
 | Ajuda da formação | Só os jogadores de linha, de trás para a frente, separados por hífen. O goleiro conta à parte. Ex.: 1-2-1 (futsal), 4-4-2 (futebol), 3-3 (vôlei). |
 | Ajuda da formação (card de criação) | Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2. |
-| Goleiro | Tem goleiro · Com goleiro, a vaga 1 é dele e conta como mais um titular. |
+| Goleiro | Tem goleiro · Com goleiro, a vaga 1 é dele e conta como mais um titular. · (com times) Com times usando este esporte, o goleiro não pode ser ligado ou desligado. |
 | Contagem ao vivo | {T} titulares (goleiro + {formação}) / {T} titulares ({formação}) / 1 titular ({formação}) / -- titulares |
 | Desenho | Desenho · Quadra · Campo |
 | Prévia | Prévia · Vaga {n} |
@@ -313,7 +316,7 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Ajuda das posições | A sigla aparece no campinho e no elenco e não muda depois de criada. |
 | Ajuda das habilidades | Na ordem desta lista, as habilidades aparecem na autoavaliação, na avaliação dos colegas e na ficha. |
 | Campos | Nome · Formação · Sigla · Sigla curta (opcional) · Esporte · Nome do time (existe) |
-| Placeholders | Ex: Futebol society · Ex: 2-3-1 · 1-2-1 · ALA · Ala · Passe · PAS |
+| Placeholders | Ex.: Futebol society · Ex.: 2-3-1 · 1-2-1 · ALA · Ala · Passe · PAS |
 | Item desativado | Desativada |
 | Limite | Limite de 12 posições ativas. Desative uma para criar outra. / Limite de 12 habilidades ativas. Desative uma para criar outra. |
 | Seletor ao criar time | Esporte · {nome} · {N} titulares · O esporte não muda depois. |
@@ -331,12 +334,14 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Sucesso: habilidade desativada | Habilidade {nome} desativada. Ela some das avaliações; as notas ficam guardadas. |
 | Sucesso: habilidade reativada | Habilidade {nome} reativada. As notas antigas voltam a contar. |
 | Sucesso: ordem | {Nome} foi para o {n}º lugar. |
+| Aviso: lista "Times por esporte" cortada | Mostrando {n} de {T} times: a lista para em 1000. A contagem de cada esporte inclui todos. (`p.muted` abaixo do título; o título e cada grupo usam as contagens de `sport_team_counts`; revisão IN-08) |
 | Empty state heading (`/admin` sem esportes) | Nenhum esporte ainda |
 | Empty state body (`/admin` sem esportes) | Cadastre o primeiro esporte no formulário "Novo esporte". |
 | Empty state (sem posições) | Nenhuma posição ainda. Adicione a primeira abaixo, ex.: GOL · Goleiro. |
 | Empty state (sem habilidades) | Nenhuma habilidade ainda. Adicione a primeira abaixo, ex.: Passe · PAS. |
 | Empty state (sugestões sem posições) | Cadastre posições na seção 03 para sugerir uma por vaga. |
 | Empty state (criar time sem esporte ativo) | Nenhum esporte disponível agora. Tente mais tarde. |
+| Error: leitura dos esportes em `/times` | Não foi possível carregar os esportes. Recarregue a página. |
 | Error: formação vazia | Escreva a formação, ex.: 1-2-1. |
 | Error: formação com outros caracteres | Use só números separados por hífen, ex.: 4-4-2. |
 | Error: linha fora da faixa | Cada linha vai de 1 a 6 jogadores. |
@@ -350,6 +355,8 @@ Voz do DESIGN.md: direta, esportiva, pt-BR, sentence case. Termos fixos: **Espor
 | Error: habilidade repetida | Já existe a habilidade {nome} neste esporte. |
 | Error: ativar incompleto | Para ativar, o esporte precisa de formação válida, 1 posição e 1 habilidade ativas. |
 | Error: desativar a última ativa | Um esporte ativo precisa de pelo menos 1 posição ativa. Desative o esporte antes. / Um esporte ativo precisa de pelo menos 1 habilidade ativa. Desative o esporte antes. |
+| Error: formação salva sem as sugestões | A formação foi salva, mas as sugestões por vaga não. Confira as vagas e salve de novo. |
+| Error: goleiro com times | Com times usando este esporte, o goleiro não pode ser ligado ou desligado. |
 | Error: sem permissão (RLS) | Só o admin pode mudar os esportes. |
 | Error: sessão expirada | Sua sessão expirou. Entre de novo. |
 | Error: genérico | Não foi possível salvar. Verifique a conexão e tente de novo. |

@@ -2,7 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { isUuid, lineupError, numberTaken, parseNumber, parsePosition, parseSlot, type LineupResult } from '@/lib/lineup';
+import {
+  isUuid,
+  lineupError,
+  numberTaken,
+  parseNumber,
+  parsePosition,
+  parseSlot,
+  positionAllowed,
+  type LineupResult,
+} from '@/lib/lineup';
 
 /**
  * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
@@ -26,7 +35,9 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError(error.code), gone: true };
     }
-    if (error.code === '22023') {
+    // 23503 aqui é a FK da vaga (team_members_slot_fkey): o admin diminuiu os titulares entre a checagem e o
+    // UPDATE (IN-02). As posições gravadas por set_lineup_slot vêm de sport_slots, que já tem FK para positions.
+    if (error.code === '22023' || error.code === '23503') {
       // A vaga sumiu (o admin diminuiu os titulares): atualiza a página para o painel mostrar as vagas de agora.
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError('22023') };
@@ -48,6 +59,32 @@ export async function setPosition(teamId: string, userId: string, position: stri
 
   const pos = parsePosition(position);
   if (!isUuid(teamId) || !isUuid(userId) || pos === null) return { ok: false, error: lineupError(undefined) };
+
+  // Posição desativada não entra (WR-07): a FK só confere que a sigla existe no esporte, e uma aba aberta antes
+  // de o admin desativar ainda mostra o botão. Quem já tem a posição continua com ela. Checagem do app; o banco
+  // não exige `active` aqui (risco aceito, sem migration).
+  const { data: member, error: memberError } = await supabase
+    .from('team_members')
+    .select('sport, position')
+    .eq('team_id', teamId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (memberError) return { ok: false, error: lineupError(memberError.code) };
+  if (member && member.position !== pos) {
+    const { data: active, error: activeError } = await supabase
+      .from('positions')
+      .select('key')
+      .eq('sport', member.sport)
+      .eq('key', pos)
+      .eq('active', true)
+      .maybeSingle();
+    if (activeError) return { ok: false, error: lineupError(activeError.code) };
+    if (!positionAllowed(pos, member.position, active !== null)) {
+      // Mesma resposta da sigla fora do esporte: atualiza a página com as posições de agora.
+      revalidatePath(`/times/${teamId}`);
+      return { ok: false, error: lineupError('23503') };
+    }
+  }
 
   const { data, error } = await supabase
     .from('team_members')

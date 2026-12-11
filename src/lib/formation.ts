@@ -47,12 +47,6 @@ export const FORMATION_COPY: ReadonlyMap<string, string> = new Map<string, strin
   ['titulares', 'A formação passa de 15 titulares.'],
 ]);
 
-/** Texto fixo do erro da formação ou null quando ela é válida. */
-export function formationError(v: unknown, goalkeeper: boolean): string | null {
-  const issue = formationIssue(v, goalkeeper);
-  return issue === null ? null : (FORMATION_COPY.get(issue) ?? null);
-}
-
 /** Colunas do campinho: o goleiro é uma coluna de 1 à esquerda. */
 export function columnsOf(lines: readonly number[], goalkeeper: boolean): number[] {
   return goalkeeper ? [1, ...lines] : [...lines];

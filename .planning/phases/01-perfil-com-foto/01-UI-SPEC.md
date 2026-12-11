@@ -155,7 +155,7 @@ Estrutura: `.frame` > `TopBar current="perfil"` > `main.grow` (coluna única, s�
 **Seção B: nome de exibição** (`section.section.roomy`)
 - `span.label.accent`: "01 // Nome de exibição"
 - `<form>` (Server Action) com `.stack`:
-  - `label.field` > `span` "Nome de exibição" + `input.input` com `name="name"`, `required`, `minLength={2}`, `maxLength={40}`, `autoComplete="name"`, `defaultValue` igual ao nome atual e placeholder `Ex: Rafael Mendes`.
+  - `label.field` > `span` "Nome de exibição" + `input.input` com `name="name"`, `required`, `minLength={2}`, `maxLength={40}`, `autoComplete="name"`, `defaultValue` igual ao nome atual e placeholder `Ex.: Rafael Mendes`.
   - `p.muted` (corpo de 14px): "De 2 a 40 caracteres. É assim que o time vê você no elenco e no campinho."
   - `button.btn.btn-accent`: "Salvar nome". Ocupa a largura toda no mobile (`.btn-block` abaixo de 1024px); no desktop fica alinhado à direita, como no protótipo 03. **(default escolhido pelo pesquisador — revisar)**
   - **Estado pendente:** enquanto a Server Action roda, o botão fica `disabled` (opacidade 0.5, `cursor: progress`), com o texto "Salvando…" e `aria-disabled="true"`. Isso usa `useFormStatus` num pequeno componente cliente de botão de envio (React 19, sem dependência nova). Ao terminar, volta para "Salvar nome".
@@ -260,7 +260,7 @@ Voz do DESIGN.md: direta, esportiva, em pt-BR e em sentence case. CAIXA ALTA apa
 | Primary CTA (pendente) | Salvando… |
 | Título da página (`<title>` / eyebrow) | Meu perfil |
 | Rótulo do campo | Nome de exibição |
-| Placeholder do campo | Ex: Rafael Mendes |
+| Placeholder do campo | Ex.: Rafael Mendes |
 | Ajuda do campo | De 2 a 40 caracteres. É assim que o time vê você no elenco e no campinho. |
 | Botão de foto (sem foto) | Enviar foto |
 | Botão de foto (com foto) | Trocar foto |

@@ -19,7 +19,7 @@ export default async function TeamsPage({ searchParams }: Props) {
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
   const errMsg = typeof erro === 'string' ? ERRORS.get(erro) : undefined;
   const supabase = await createClient();
-  const [{ data: teams }, { data: sports }] = await Promise.all([
+  const [{ data: teams }, { data: sports, error: sportsError }] = await Promise.all([
     supabase.from('teams').select('id, name, sport').order('created_at'),
     supabase.from('sports').select('key, label, starters, active, sort').order('sort').order('key'),
   ]);
@@ -67,7 +67,10 @@ export default async function TeamsPage({ searchParams }: Props) {
               <span className="label accent">Criar novo time</span>
               <h2 className="headline-md">Nova pelada semanal</h2>
             </div>
-            {active.length ? (
+            {sportsError ? (
+              // Leitura falhou (rede, RLS): não é o mesmo que "nenhum esporte ativo" (IN-07).
+              <p className="alert" role="alert">Não foi possível carregar os esportes. Recarregue a página.</p>
+            ) : active.length ? (
               <div className="stack-xs">
                 <label className="field">
                   <span>Esporte</span>
@@ -86,7 +89,7 @@ export default async function TeamsPage({ searchParams }: Props) {
             )}
             <label className="field">
               <span>Nome do time</span>
-              <input className="input" name="name" placeholder="Ex: Sábado na Laje FC" minLength={2} maxLength={40} required />
+              <input className="input" name="name" placeholder="Ex.: Sábado na Laje FC" minLength={2} maxLength={40} required />
             </label>
             <button className="btn btn-dark btn-block" disabled={!active.length}>
               Criar time
