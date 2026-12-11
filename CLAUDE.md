@@ -1,6 +1,6 @@
 # F-sports
 
-PWA para times de futsal: elenco, escalação, convite por link e avaliação de habilidades.
+PWA para times de pelada (futsal e outros esportes cadastrados no `/admin`): elenco, escalação, convite por link e avaliação de habilidades.
 Produto completo em `docs/BRIEFING.md`.
 
 ## Stack
@@ -24,6 +24,9 @@ Produto completo em `docs/BRIEFING.md`.
 - `npm run dev` · `npm run build` · `npm run typecheck`
 
 ## Domínio (resumo)
-- `profiles` (nome, foto) · `teams` (dono) · `team_members` (posição GOL/FIX/ALA/PIV, número, `slot` 1–5 = titular, null = banco)
+- `profiles` (nome, foto) · `admins` (quem é admin; só o SQL Editor grava) · `is_admin()` (usada nas policies e no `/admin`)
+- `sports` (`formation` = só as linhas de linha, ex. `1-2-1`; `has_goalkeeper`; `starters` gerado = soma das linhas + goleiro; `shape` quadra/campo; `active`) · `positions` (sigla por esporte, chave imutável) · `sport_slots` (vaga 1..titulares com a posição sugerida; um gatilho acompanha a formação)
+- `teams` (dono, `sport` escolhido na criação, nunca muda) · `team_members` (`sport` copiado do time; `position` = sigla do esporte, número, `slot` 1..titulares = titular, null = banco)
 - `team_invites` (token com validade; `accept_invite(token)` faz o usuário entrar)
-- `skills` (lista fixa) · `self_ratings` (autoavaliação) · `peer_ratings` (nota dos colegas, por time) · view `team_skill_averages`
+- `skills` (por esporte, `active`; chave nunca muda) · `self_ratings` (autoavaliação) · `peer_ratings` (nota dos colegas, por time, só em habilidade ativa) · view `team_skill_averages`
+- Painel `/admin`: só admin (`requireAdmin()` → 404); escrita em esportes, posições, vagas e habilidades só pela RLS de admin
