@@ -87,6 +87,17 @@ export function SkillRatings({
               step={1}
               value={p}
               aria-valuetext={v === null ? 'Sem nota' : String(v)}
+              // Em "Não sei", tocar no thumb (mesmo valor = sem evento input) ou apertar Espaço/Enter
+              // dá a nota da posição atual (IN-07).
+              onPointerDown={() => {
+                if (v === null && !disabled) change(k.key, p);
+              }}
+              onKeyDown={(e) => {
+                if (v === null && !disabled && (e.key === ' ' || e.key === 'Enter')) {
+                  e.preventDefault();
+                  change(k.key, p);
+                }
+              }}
               onChange={(e) => {
                 const n = Number(e.target.value);
                 setPos((cur) => ({ ...cur, [k.key]: n }));
