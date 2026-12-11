@@ -81,7 +81,7 @@ Plans:
   2. Usuário abre "Avaliar", escolhe um colega de um time, envia notas e consegue alterá-las depois
   3. Ninguém consegue avaliar a si mesmo nem alguém de fora dos seus times (bloqueado pela RLS)
   4. A ficha do jogador no time mostra, por habilidade, autoavaliação e média do time com o número de votos
-  5. A nota geral no elenco reflete a média dos colegas naquele time, como número inteiro (escala 40–99, D-02)
+  5. A nota geral no elenco é a média dos colegas naquele time (só habilidades com 2+ votos), ou a autoavaliação com tag "Auto" enquanto não houver média; número inteiro (escala 40–99, D-02, D-10, D-11)
 **Plans**: 4 plans
 
 Plans:
