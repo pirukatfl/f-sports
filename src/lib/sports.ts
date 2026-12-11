@@ -178,6 +178,17 @@ export function shiftSuggestions(
   return { suggest: out, keeper };
 }
 
+/**
+ * Valor gravado para a sugestão de uma vaga: a sigla, se for uma das permitidas, ou null ("Sem sugestão").
+ * Permitidas = posições ativas do esporte + as que já estão gravadas em alguma vaga (mesmo desativadas): salvar a
+ * formação não apaga uma sugestão guardada, mas também não cria uma nova para posição desativada (WR-06).
+ */
+export function slotSuggestion(raw: unknown, allowed: ReadonlySet<string>): string | null {
+  if (raw === null || raw === '') return null;
+  const key = parsePositionKey(raw);
+  return key !== null && allowed.has(key) ? key : null;
+}
+
 type Ordered = { key: string; sort: number };
 
 /**

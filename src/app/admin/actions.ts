@@ -23,6 +23,7 @@ import {
   parseShape,
   parseShort,
   skillKey,
+  slotSuggestion,
   sportKey,
   type EntryKind,
 } from '@/lib/sports';
@@ -158,6 +159,11 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
     if (Number(over ?? 0) > 0 && form.get('confirm') !== '1') return fail(adminErro('confirmar') ?? GENERIC);
   }
 
+  // Sugestões gravadas antes de mudar a formação (o gatilho apaga as vagas que somem): as que apontam para posição
+  // desativada continuam valendo quando o editor as reenvia (WR-06).
+  const { data: storedSlots, error: storedError } = await supabase.from('sport_slots').select('position').eq('sport', sport);
+  if (storedError) return fail(adminError(storedError.code));
+
   const { data, error } = await supabase
     .from('sports')
     .update({ formation: f.lines.join('-'), has_goalkeeper: goalkeeper, shape })
@@ -167,19 +173,18 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
   if (!data?.length) return fail(adminError('42501'));
 
-  // Sugestões: só posições ativas do esporte; o resto vira "Sem sugestão" (null), como set_lineup_slot.
+  // Sugestões: posições ativas do esporte ou uma já gravada (WR-06); o resto vira "Sem sugestão" (null).
   const { data: positions, error: posError } = await supabase
     .from('positions')
     .select('key')
     .eq('sport', sport)
     .eq('active', true);
   if (posError) return fail(adminError(posError.code));
-  const active = new Set((positions ?? []).map((p) => p.key));
+  const allowed = new Set<string>((positions ?? []).map((p) => p.key));
+  for (const s of storedSlots ?? []) if (typeof s.position === 'string') allowed.add(s.position);
   const groups = new Map<string | null, number[]>();
   for (let n = 1; n <= f.starters; n++) {
-    const raw = form.get(`suggest.${n}`);
-    const key = raw === null || raw === '' ? null : parsePositionKey(raw);
-    const value = key !== null && active.has(key) ? key : null;
+    const value = slotSuggestion(form.get(`suggest.${n}`), allowed);
     const slots = groups.get(value);
     if (slots) slots.push(n);
     else groups.set(value, [n]);

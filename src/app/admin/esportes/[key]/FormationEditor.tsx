@@ -54,8 +54,11 @@ export function FormationEditor({
   const issue = formationIssue(text, gk);
   const slots = visibleSuggestions(picked, total);
   const error = showError && issue ? (FORMATION_COPY.get(issue) ?? null) : null;
-  // Só posições ativas aparecem; uma sugestão para posição desativada fica como "Sem sugestão".
+  // Só posições ativas aparecem; uma sugestão para posição desativada aparece como "Sem sugestão", mas não se perde:
+  // ela vai num campo oculto até o admin escolher outra coisa na vaga (WR-06).
   const known = new Set(positions.map((p) => p.key));
+  const shown: Record<number, string | null> = {};
+  for (const [n, v] of Object.entries(slots)) shown[Number(n)] = v !== null && known.has(v) ? v : null;
   const shrinking = parsed !== null && parsed.starters < starters && teams > 0;
   // Com times no esporte, "Tem goleiro" fica travado (o servidor confere de novo).
   const gkLocked = teams > 0;
@@ -221,7 +224,7 @@ export function FormationEditor({
             lines={lines}
             goalkeeper={gk}
             shape={pitchShape}
-            suggest={slots}
+            suggest={shown}
             players={[]}
             label={previewLabel(lines, gk)}
           />
@@ -238,13 +241,15 @@ export function FormationEditor({
         <div className="slots">
           {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
             const value = slots[n] ?? null;
+            const hidden = value !== null && !known.has(value);
             return (
               <label key={n} className="field">
                 <span>{`Vaga ${n}`}</span>
+                {hidden && <input type="hidden" name={`suggest.${n}`} value={value} />}
                 <select
                   className="input"
-                  name={`suggest.${n}`}
-                  value={value !== null && known.has(value) ? value : ''}
+                  name={hidden ? undefined : `suggest.${n}`}
+                  value={hidden ? '' : (value ?? '')}
                   onChange={(e) => {
                     const v = e.target.value;
                     setPicked((cur) => ({ ...cur, [n]: v === '' ? null : v }));

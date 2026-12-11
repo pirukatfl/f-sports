@@ -60,6 +60,10 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
   const positionRows = positionRowsRes.data ?? [];
   const cfg = sportConfig(sport, positionRows, slotsRes.data ?? []);
   if (!cfg) throw new Error('admin: formação do esporte inválida');
+  // Sugestões gravadas, inclusive as de posição desativada (WR-06): o editor as mostra como "Sem sugestão" e as
+  // reenvia sem mudar, para salvar a formação não apagá-las. cfg.suggest (só ativas) fica para as páginas de time.
+  const stored: Record<number, string | null> = {};
+  for (const s of slotsRes.data ?? []) stored[s.slot] = s.position;
   type Row = { key: string; label: string; short?: string | null; active: boolean };
   const entries = (rows: Row[]) => rows.map((r) => ({ key: r.key, label: r.label, short: r.short ?? null, active: r.active }));
 
@@ -170,7 +174,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               goalkeeper={cfg.goalkeeper}
               shape={cfg.shape}
               starters={cfg.starters}
-              suggest={cfg.suggest}
+              suggest={stored}
               positions={cfg.positions}
               teams={teamCount}
             />

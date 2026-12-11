@@ -11,6 +11,7 @@ import {
   parseShort,
   parseShape,
   shiftSuggestions,
+  slotSuggestion,
   visibleSuggestions,
   moveOrder,
   adminError,
@@ -125,6 +126,14 @@ test('shiftSuggestions: acompanha a vaga de linha e guarda a do goleiro (WR-02)'
   const same = shiftSuggestions(futsal, true, true, 'X');
   assert.deepEqual(same, { suggest: futsal, keeper: 'X' });
   assert.notEqual(same.suggest, futsal);
+});
+
+test('slotSuggestion: ativa ou já gravada; o resto vira null (WR-06)', () => {
+  const allowed = new Set(['GOL', 'FIX', 'ALA']); // ALA desativada, mas gravada numa vaga
+  assert.equal(slotSuggestion('GOL', allowed), 'GOL');
+  assert.equal(slotSuggestion('ala', allowed), 'ALA');
+  assert.equal(slotSuggestion('ALA', allowed), 'ALA');
+  for (const v of ['PIV', '', null, 'G', 'GOLEIRO', 42, undefined]) assert.equal(slotSuggestion(v, allowed), null, String(v));
 });
 
 test('moveOrder: ordena por sort e chave, troca com o vizinho e renumera', () => {
