@@ -1,0 +1,294 @@
+'use client';
+
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { ConfirmInline } from '@/components/ConfirmInline';
+import { Pitch } from '@/components/Pitch';
+import { FORMATION_COPY, checkFormation, countLabel, formationIssue, previewLabel, startersOf } from '@/lib/formation';
+import { adminError, renumberSuggestions, shrinkQuestion } from '@/lib/sports';
+import type { PitchShape } from '@/lib/types';
+import { saveFormation, type AdminResult } from '../../actions';
+
+const HELP =
+  'Só os jogadores de linha, de trás para a frente, separados por hífen. O goleiro conta à parte. Ex.: 1-2-1 (futsal), 4-4-2 (futebol), 3-3 (vôlei).';
+const GENERIC = adminError(undefined);
+
+/**
+ * Seção 02 do editor (UI-SPEC): formação, "Tem goleiro", desenho, prévia ao vivo e sugestão por vaga.
+ * Envio manual (onSubmit + transição), sem `<form action>`: o React resetaria os campos controlados após o envio.
+ */
+export function FormationEditor({
+  sportKey,
+  formation,
+  goalkeeper,
+  shape,
+  starters,
+  suggest,
+  positions,
+  teams,
+}: {
+  sportKey: string;
+  formation: string;
+  goalkeeper: boolean;
+  shape: PitchShape;
+  starters: number;
+  suggest: Record<number, string | null>;
+  positions: { key: string; label: string }[];
+  teams: number;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [text, setText] = useState(formation);
+  const [gk, setGk] = useState(goalkeeper);
+  const [pitchShape, setPitchShape] = useState<PitchShape>(shape);
+  const [slots, setSlots] = useState<Record<number, string | null>>(suggest);
+  const [lastValid, setLastValid] = useState<number[]>(() => checkFormation(formation, goalkeeper)?.lines ?? [1]);
+  const [showError, setShowError] = useState(false);
+  const [result, setResult] = useState<AdminResult | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const parsed = checkFormation(text, gk);
+  const lines = parsed?.lines ?? lastValid;
+  const total = startersOf(lines, gk);
+  const issue = formationIssue(text, gk);
+  const error = showError && issue ? (FORMATION_COPY.get(issue) ?? null) : null;
+  // Só posições ativas aparecem; uma sugestão para posição desativada fica como "Sem sugestão".
+  const known = new Set(positions.map((p) => p.key));
+  const shrinking = parsed !== null && parsed.starters < starters && teams > 0;
+
+  // Depois de confirmar, a confirmação some da tela: o foco vai para "Salvar formação".
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!shrinking && refocus.current) {
+      refocus.current = false;
+      submitRef.current?.focus();
+    }
+  }, [shrinking]);
+
+  function edited() {
+    setResult(null);
+  }
+
+  function changeText(v: string) {
+    setText(v);
+    edited();
+    const next = checkFormation(v, gk);
+    if (next) {
+      setShowError(false);
+      setLastValid(next.lines);
+      setSlots((cur) => renumberSuggestions(cur, gk, gk, next.starters));
+    }
+  }
+
+  function toggleGoalkeeper(next: boolean) {
+    setGk(next);
+    edited();
+    const now = checkFormation(text, next);
+    if (now) {
+      setLastValid(now.lines);
+      setShowError(false);
+    }
+    // As sugestões acompanham a vaga de linha; a vaga do goleiro entra ou sai como "Sem sugestão".
+    setSlots((cur) => renumberSuggestions(cur, gk, next, startersOf(now?.lines ?? lines, next)));
+  }
+
+  async function send(fd: FormData): Promise<AdminResult> {
+    try {
+      return await saveFormation(sportKey, fd);
+    } catch {
+      return { ok: false, msg: GENERIC };
+    }
+  }
+
+  return (
+    <form
+      ref={formRef}
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (isPending) return;
+        if (!parsed) {
+          setShowError(true);
+          return;
+        }
+        // Com menos titulares e times, só a confirmação inline salva (Enter no campo não pula a pergunta).
+        if (shrinking) return;
+        const fd = new FormData(e.currentTarget);
+        startTransition(async () => {
+          const r = await send(fd);
+          startTransition(() => setResult(r));
+        });
+      }}
+    >
+      <div className="stack-xs">
+        <label className="field">
+          <span>Formação</span>
+          <input
+            className="input"
+            name="formation"
+            inputMode="text"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="1-2-1"
+            value={text}
+            readOnly={isPending}
+            aria-describedby={error ? 'formacao-ajuda formacao-erro' : 'formacao-ajuda'}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => changeText(e.target.value)}
+            onBlur={() => {
+              if (!checkFormation(text, gk)) setShowError(true);
+            }}
+          />
+        </label>
+        <p className="muted" id="formacao-ajuda">
+          {HELP}
+        </p>
+      </div>
+
+      {error && (
+        <p className="alert" role="alert" id="formacao-erro">
+          {error}
+        </p>
+      )}
+
+      <div className="stack-xs">
+        <label className="check">
+          <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => toggleGoalkeeper(e.target.checked)} />
+          <span>Tem goleiro</span>
+        </label>
+        <p className="muted">Com goleiro, a vaga 1 é dele e conta como mais um titular.</p>
+      </div>
+
+      <p className={parsed ? 'num' : 'num muted'} style={parsed ? { fontWeight: 500 } : undefined} aria-live="polite">
+        {countLabel(parsed?.lines ?? null, gk)}
+      </p>
+
+      <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <legend className="label muted">Desenho</legend>
+        <div className="row">
+          <label className="check">
+            <input
+              type="radio"
+              name="shape"
+              value="quadra"
+              checked={pitchShape === 'quadra'}
+              onChange={() => {
+                setPitchShape('quadra');
+                edited();
+              }}
+            />
+            <span>Quadra</span>
+          </label>
+          <label className="check">
+            <input
+              type="radio"
+              name="shape"
+              value="campo"
+              checked={pitchShape === 'campo'}
+              onChange={() => {
+                setPitchShape('campo');
+                edited();
+              }}
+            />
+            <span>Campo</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div className="stack-xs">
+        <span className="label muted">Prévia</span>
+        {/* Formação inválida: fica o último desenho válido, apagado. */}
+        <div style={parsed ? undefined : { opacity: 0.5 }}>
+          <Pitch
+            preview
+            lines={lines}
+            goalkeeper={gk}
+            shape={pitchShape}
+            suggest={slots}
+            players={[]}
+            label={previewLabel(lines, gk)}
+          />
+        </div>
+      </div>
+
+      <div className="stack-xs">
+        <span className="label muted">Posição sugerida por vaga</span>
+        <p className="muted">Quem entra numa vaga sem ter posição recebe a sugerida.</p>
+      </div>
+      {positions.length === 0 ? (
+        <p className="muted">Cadastre posições na seção 03 para sugerir uma por vaga.</p>
+      ) : (
+        <div className="slots">
+          {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+            const value = slots[n] ?? null;
+            return (
+              <label key={n} className="field">
+                <span>{`Vaga ${n}`}</span>
+                <select
+                  className="input"
+                  name={`suggest.${n}`}
+                  value={value !== null && known.has(value) ? value : ''}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setSlots((cur) => ({ ...cur, [n]: v === '' ? null : v }));
+                    edited();
+                  }}
+                >
+                  <option value="">Sem sugestão</option>
+                  {positions.map((p) => (
+                    <option key={p.key} value={p.key}>{`${p.key} · ${p.label}`}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {result &&
+        (result.ok ? (
+          <p className="alert ok" role="status">
+            {result.msg}
+          </p>
+        ) : (
+          <p className="alert" role="alert">
+            {result.msg}
+          </p>
+        ))}
+
+      {shrinking && parsed ? (
+        <ConfirmInline
+          trigger="Salvar formação"
+          triggerClassName="btn btn-accent btn-block"
+          question={shrinkQuestion(parsed.starters, starters, teams)}
+          confirmLabel="Diminuir titulares"
+          cancelLabel={`Manter ${starters} titulares`}
+          pendingLabel="Salvando…"
+          groupLabel="Confirmar diminuir titulares"
+          onConfirm={async () => {
+            const form = formRef.current;
+            if (!form) return GENERIC;
+            const fd = new FormData(form);
+            fd.set('confirm', '1');
+            const r = await send(fd);
+            if (!r.ok) return r.msg;
+            // Sucesso: a página revalidada traz os novos titulares e a confirmação sai da tela.
+            refocus.current = true;
+            setResult(r);
+            return null;
+          }}
+        />
+      ) : (
+        <button
+          ref={submitRef}
+          type="submit"
+          className="btn btn-accent btn-block"
+          // Só aria-disabled: `disabled` tiraria o foco do botão durante o envio.
+          aria-disabled={isPending}
+          style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
+        >
+          {isPending ? 'Salvando…' : 'Salvar formação'}
+        </button>
+      )}
+    </form>
+  );
+}

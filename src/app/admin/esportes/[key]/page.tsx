@@ -5,9 +5,11 @@ import { BottomNav } from '@/components/BottomNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
+import { sportConfig } from '@/lib/formation';
 import { isSportKey } from '@/lib/ratings';
 import { activation, adminErro, adminOk, plural } from '@/lib/sports';
 import { saveSportStatus } from '../../actions';
+import { FormationEditor } from './FormationEditor';
 
 export const metadata: Metadata = { title: 'Admin · Esporte' };
 
@@ -24,7 +26,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
   const [{ key }, { ok, erro }] = await Promise.all([params, searchParams]);
   if (!isSportKey(key)) notFound();
 
-  const [sportRes, countsRes, positionsRes, skillsRes, activeRes] = await Promise.all([
+  const [sportRes, countsRes, positionsRes, skillsRes, activeRes, positionRowsRes, slotsRes] = await Promise.all([
     supabase
       .from('sports')
       .select('key, label, active, formation, has_goalkeeper, shape, starters, sort')
@@ -35,12 +37,26 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
     supabase.from('positions').select('key', { count: 'exact', head: true }).eq('sport', key).eq('active', true),
     supabase.from('skills').select('key', { count: 'exact', head: true }).eq('sport', key).eq('active', true),
     supabase.from('sports').select('key', { count: 'exact', head: true }).eq('active', true),
+    // Todas as posições (ativas e desativadas), na ordem do esporte; desempate pela chave.
+    supabase.from('positions').select('key, label, sort, active').eq('sport', key).order('sort').order('key'),
+    supabase.from('sport_slots').select('slot, position').eq('sport', key).order('slot'),
   ]);
-  if (sportRes.error || countsRes.error || positionsRes.error || skillsRes.error || activeRes.error) {
+  if (
+    sportRes.error ||
+    countsRes.error ||
+    positionsRes.error ||
+    skillsRes.error ||
+    activeRes.error ||
+    positionRowsRes.error ||
+    slotsRes.error
+  ) {
     throw new Error('admin: leitura falhou');
   }
   const sport = sportRes.data;
   if (!sport) notFound();
+  const positionRows = positionRowsRes.data ?? [];
+  const cfg = sportConfig(sport, positionRows, slotsRes.data ?? []);
+  if (!cfg) throw new Error('admin: formação do esporte inválida');
 
   const counts: { sport: string; teams: number }[] = countsRes.data ?? [];
   const teamCount = Number(counts.find((c) => c.sport === key)?.teams ?? 0);
@@ -137,6 +153,22 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
                 </SubmitButton>
               </div>
             </form>
+          </div>
+        </section>
+
+        <section className="section roomy">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <h2 className="label accent">02 // Formação</h2>
+            <FormationEditor
+              sportKey={key}
+              formation={cfg.formation}
+              goalkeeper={cfg.goalkeeper}
+              shape={cfg.shape}
+              starters={cfg.starters}
+              suggest={cfg.suggest}
+              positions={cfg.positions}
+              teams={teamCount}
+            />
           </div>
         </section>
       </main>

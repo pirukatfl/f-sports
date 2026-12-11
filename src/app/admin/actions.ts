@@ -3,9 +3,24 @@
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { checkFormation, formationIssue } from '@/lib/formation';
+import { FORMATION_COPY, checkFormation, formationIssue, formationText } from '@/lib/formation';
 import { isSportKey } from '@/lib/ratings';
-import { activation, parseLabel, sportKey } from '@/lib/sports';
+import {
+  activation,
+  adminErro,
+  adminError,
+  formationSavedMsg,
+  parseLabel,
+  parsePositionKey,
+  parseShape,
+  sportKey,
+} from '@/lib/sports';
+
+/** Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. */
+export type AdminResult = { ok: boolean; msg: string };
+
+const GENERIC = adminError(undefined);
+const fail = (msg: string): AdminResult => ({ ok: false, msg });
 
 // Toda action exportada começa com requireAdmin(): Server Actions são endpoints POST públicos.
 // A barreira real é a RLS de admin no banco; nada de service role nem upsert (grants por coluna).
@@ -81,4 +96,72 @@ export async function saveSportStatus(key: string, form: FormData) {
   revalidatePath('/', 'layout');
   const ok = wantActive === current.active ? 'salvo' : wantActive ? 'ativado' : 'desativado';
   redirect(`${back}?ok=${ok}`);
+}
+
+/**
+ * Seção 02 do editor (D-02 revisado, D-03, D-06): formação, goleiro, desenho e sugestão por vaga, juntos.
+ * O gatilho sync_sport_slots cria e apaga as vagas (quem estava numa vaga que some vai para o banco pela FK);
+ * o app só atualiza sport_slots.position. Diminuir titulares com times exige confirm=1 (RESEARCH Pitfall 5).
+ */
+export async function saveFormation(sport: string, form: FormData): Promise<AdminResult> {
+  const supabase = await requireAdmin();
+  if (!isSportKey(sport)) return fail(GENERIC);
+
+  const goalkeeper = form.get('goalkeeper') === 'on';
+  const issue = formationIssue(form.get('formation'), goalkeeper);
+  if (issue) return fail(FORMATION_COPY.get(issue) ?? GENERIC);
+  const f = checkFormation(form.get('formation'), goalkeeper);
+  if (!f) return fail(GENERIC);
+  const shape = parseShape(form.get('shape'));
+  if (!shape) return fail(GENERIC);
+
+  const { data: current, error: readError } = await supabase.from('sports').select('starters').eq('key', sport).maybeSingle();
+  if (readError) return fail(adminError(readError.code));
+  if (!current) return fail(GENERIC);
+
+  // Menos titulares: o servidor confere de novo se algum time perde titulares (a contagem vem de um RPC definer).
+  if (f.starters < current.starters) {
+    const { data: over, error: overError } = await supabase.rpc('sport_teams_over', { p_sport: sport, p_starters: f.starters });
+    if (overError) return fail(adminError(overError.code));
+    if (Number(over ?? 0) > 0 && form.get('confirm') !== '1') return fail(adminErro('confirmar') ?? GENERIC);
+  }
+
+  const { data, error } = await supabase
+    .from('sports')
+    .update({ formation: f.lines.join('-'), has_goalkeeper: goalkeeper, shape })
+    .eq('key', sport)
+    .select('starters');
+  if (error) return fail(adminError(error.code));
+  // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
+  if (!data?.length) return fail(adminError('42501'));
+
+  // Sugestões: só posições ativas do esporte; o resto vira "Sem sugestão" (null), como set_lineup_slot.
+  const { data: positions, error: posError } = await supabase
+    .from('positions')
+    .select('key')
+    .eq('sport', sport)
+    .eq('active', true);
+  if (posError) return fail(adminError(posError.code));
+  const active = new Set((positions ?? []).map((p) => p.key));
+  const groups = new Map<string | null, number[]>();
+  for (let n = 1; n <= f.starters; n++) {
+    const raw = form.get(`suggest.${n}`);
+    const key = raw === null || raw === '' ? null : parsePositionKey(raw);
+    const value = key !== null && active.has(key) ? key : null;
+    const slots = groups.get(value);
+    if (slots) slots.push(n);
+    else groups.set(value, [n]);
+  }
+  for (const [position, slots] of groups) {
+    const { error: slotError } = await supabase
+      .from('sport_slots')
+      .update({ position })
+      .eq('sport', sport)
+      .in('slot', slots);
+    if (slotError) return fail(adminError(slotError.code));
+  }
+
+  // O editor e todas as páginas de time do esporte mudam.
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: formationSavedMsg(formationText(f.lines, goalkeeper), f.starters) };
 }
