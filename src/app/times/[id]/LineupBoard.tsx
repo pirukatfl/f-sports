@@ -6,7 +6,9 @@ import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
+import { TeamFormationForm, type FormationDraft } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
+import { teamPreviewLabel } from '@/lib/formation';
 import {
   benchLabel,
   describeMove,
@@ -19,9 +21,10 @@ import {
   type LineupResult,
 } from '@/lib/lineup';
 import type { SheetData } from '@/lib/ratings';
+import { formationNote } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
-import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setNumber, setPosition } from './actions';
 import { useLineupDrag } from './useLineupDrag';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
@@ -40,26 +43,34 @@ export function LineupBoard({
   teamId,
   players,
   meId,
-  pitchHead,
+  legend,
   rosterHead,
   sheets,
   teamName,
   sport,
+  teamFormation,
+  sportFormation,
 }: {
   teamId: string;
   players: Player[];
   meId: string;
-  pitchHead: React.ReactNode;
+  legend: React.ReactNode;
   rosterHead: React.ReactNode;
   sheets: Record<string, SheetData>;
   teamName: string;
+  /** Esporte já com a formação do time (teamConfig). */
   sport: SportConfig;
+  /** Formação própria; null = segue a do esporte. */
+  teamFormation: string | null;
+  sportFormation: string;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [notice, setNotice] = useState<Message | null>(null);
   // Resultado do último arraste, sob o campinho (o painel fica fechado e tem a mensagem dele).
   const [dropped, setDropped] = useState<Message | null>(null);
+  // Formação sendo digitada; null = formulário fechado. Aberto, ninguém é movido: o campinho é só a prévia.
+  const [draft, setDraft] = useState<FormationDraft | null>(null);
   const [isPending, startTransition] = useTransition();
   // Arraste em salvamento: o React volta para null quando a transição termina, com sucesso ou erro.
   const [moving, setMoving] = useOptimistic<{ id: string; slot: number | null } | null>(null);
@@ -68,6 +79,8 @@ export function LineupBoard({
   const rosterHeadRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<Element | null>(null);
   const focusSlot = useRef<number | null>(null);
+  const formationRef = useRef<HTMLDivElement>(null);
+  const changeRef = useRef<HTMLButtonElement>(null);
 
   // Derivado a cada render: as props revalidadas trazem os valores novos; quem saiu do time fecha o painel.
   const sel = players.find((p) => p.user_id === selected);
@@ -107,6 +120,32 @@ export function LineupBoard({
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const editing = draft !== null;
+  useEffect(() => {
+    if (editing) formationRef.current?.querySelector('input')?.focus();
+  }, [editing]);
+
+  /** Fecha o painel sem close() (que devolveria o foco e rolaria a página) e limpa as mensagens. */
+  function clear() {
+    openerRef.current = null;
+    setSelected(null);
+    setMessage(null);
+    setNotice(null);
+    setDropped(null);
+  }
+
+  function editFormation() {
+    if (isPending || editing) return;
+    clear();
+    setDraft({ lines: sport.lines, valid: true });
+  }
+
+  function closeFormation(saved?: string) {
+    setDraft(null);
+    if (saved !== undefined) setDropped({ kind: 'ok', text: saved });
+    changeRef.current?.focus();
+  }
+
   function select(userId: string) {
     openerRef.current = document.activeElement;
     setSelected(userId);
@@ -144,15 +183,8 @@ export function LineupBoard({
   }
 
   const { drag, over, ghostRef, sourceProps, boardProps } = useLineupDrag({
-    disabled: isPending,
-    onStart() {
-      // Fecha o painel sem close(): devolver o foco rolaria a página no meio do arraste.
-      openerRef.current = null;
-      setSelected(null);
-      setMessage(null);
-      setNotice(null);
-      setDropped(null);
-    },
+    disabled: isPending || editing,
+    onStart: clear,
     onDrop(userId, slot) {
       const okText = describeMove(players, userId, slot);
       startTransition(async () => {
@@ -167,6 +199,7 @@ export function LineupBoard({
   const savingIds = shown.filter((p, i) => p !== players[i]).map((p) => p.user_id);
 
   function hint() {
+    if (editing) return '';
     if (moving) return 'Salvando…';
     if (drag && dragged) {
       const occupant = players.find((p) => p.slot === over);
@@ -231,20 +264,65 @@ export function LineupBoard({
   return (
     <>
       <section className="section strong tinted" {...boardProps}>
-        {pitchHead}
-        <div ref={pitchRef}>
-          <Pitch
-            lines={sport.lines}
-            goalkeeper={sport.goalkeeper}
-            shape={sport.shape}
-            suggest={sport.suggest}
-            players={shown}
-            selectedId={selected}
-            onPick={pick}
-            disabled={isPending}
-            dnd={{ sourceProps, draggingId: drag?.id ?? null, over, savingIds }}
-          />
+        <div className="row between">
+          {legend}
+          <div className="row">
+            <span className="label muted num">{formationNote(teamFormation, sportFormation)}</span>
+            <button
+              ref={changeRef}
+              type="button"
+              className="btn btn-sm"
+              style={{ minHeight: 44 }}
+              aria-expanded={editing}
+              onClick={editFormation}
+            >
+              Trocar formação
+            </button>
+          </div>
         </div>
+        {draft ? (
+          <>
+            <div ref={formationRef}>
+              <TeamFormationForm
+                current={sport.formation}
+                sportFormation={sportFormation}
+                goalkeeper={sport.goalkeeper}
+                starters={sport.starters}
+                players={players}
+                save={(form) => saveTeamFormation(teamId, form)}
+                onDraft={setDraft}
+                onSaved={closeFormation}
+                onCancel={closeFormation}
+                submitClassName="btn btn-dark"
+              />
+            </div>
+            {/* Formação inválida: fica o último desenho válido, apagado. */}
+            <div style={draft.valid ? undefined : { opacity: 0.5 }}>
+              <Pitch
+                lines={draft.lines}
+                goalkeeper={sport.goalkeeper}
+                shape={sport.shape}
+                suggest={{}}
+                players={players}
+                label={teamPreviewLabel(draft.lines, sport.goalkeeper, 'dono')}
+              />
+            </div>
+          </>
+        ) : (
+          <div ref={pitchRef}>
+            <Pitch
+              lines={sport.lines}
+              goalkeeper={sport.goalkeeper}
+              shape={sport.shape}
+              suggest={sport.suggest}
+              players={shown}
+              selectedId={selected}
+              onPick={pick}
+              disabled={isPending}
+              dnd={{ sourceProps, draggingId: drag?.id ?? null, over, savingIds }}
+            />
+          </div>
+        )}
         {drag && drag.from !== null && (
           <div className={over === 'banco' ? 'bench-drop over' : 'bench-drop'} data-drop="banco">Banco</div>
         )}
@@ -262,8 +340,8 @@ export function LineupBoard({
           meId={meId}
           selectedId={selected}
           onSelect={toggle}
-          disabled={isPending}
-          grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending }}
+          disabled={isPending || editing}
+          grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending || editing }}
         />
       </section>
 

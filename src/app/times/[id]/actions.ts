@@ -12,6 +12,9 @@ import {
   positionAllowed,
   type LineupResult,
 } from '@/lib/lineup';
+import { SESSION_EXPIRED } from '@/lib/ratings';
+import { teamError, type TeamResult } from '@/lib/team';
+import { writeFormation } from '@/lib/team-write';
 
 /**
  * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
@@ -35,10 +38,10 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError(error.code), gone: true };
     }
-    // 23503 aqui é a FK da vaga (team_members_slot_fkey): o admin diminuiu os titulares entre a checagem e o
+    // 23503 aqui é a FK da vaga (team_members_team_slot_fkey): os titulares diminuíram entre a checagem e o
     // UPDATE (IN-02). As posições gravadas por set_lineup_slot vêm de sport_slots, que já tem FK para positions.
     if (error.code === '22023' || error.code === '23503') {
-      // A vaga sumiu (o admin diminuiu os titulares): atualiza a página para o painel mostrar as vagas de agora.
+      // A vaga sumiu (a formação do time ou do esporte diminuiu): atualiza a página para o painel mostrar as vagas de agora.
       revalidatePath(`/times/${teamId}`);
       return { ok: false, error: lineupError('22023') };
     }
@@ -168,4 +171,32 @@ export async function setNumber(teamId: string, userId: string, raw: string): Pr
 
   revalidatePath(`/times/${teamId}`);
   return { ok: true };
+}
+
+/** Autentica e lê o time do dono. Um teamId de outro time (ou de um time em que só é membro) não acha linha. */
+async function ownTeam(teamId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { error: teamError(undefined, 'dono', 'time') };
+  const { data: team, error } = await supabase
+    .from('teams')
+    .select('id, sport, formation')
+    .eq('id', teamId)
+    .eq('owner_id', user.id)
+    .maybeSingle();
+  if (!team) return { error: teamError(error ? undefined : '42501', 'dono', 'time') };
+  return { supabase, team };
+}
+
+/** Formação do time (D-01). A permissão de verdade está em set_team_formation; o texto do erro nunca vem do banco. */
+export async function saveTeamFormation(teamId: string, form: FormData): Promise<TeamResult> {
+  const own = await ownTeam(teamId);
+  if (own.error !== undefined) return { ok: false, msg: own.error };
+  const result = await writeFormation(own.supabase, own.team, form, 'dono');
+  // Em qualquer desfecho: se alguém entrou numa vaga que some, a lista de quem vai para o banco precisa atualizar.
+  revalidatePath(`/times/${teamId}`);
+  return result;
 }
