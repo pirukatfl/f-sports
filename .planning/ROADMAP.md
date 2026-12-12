@@ -16,8 +16,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
 - [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
 - [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
-- [ ] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, tamanho do time, arrastar e soltar, sorteio de times
-- [ ] **Phase 04.2: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
+- [ ] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, arrastar e soltar, sorteio de times
+- [ ] **Phase 04.2: Jogo e presença** - Dono abre o jogo, jogadores confirmam presença, vagas, reservas e lista de espera; elenco sem limite
+- [ ] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
@@ -124,16 +125,16 @@ Plans:
 
 ### Phase 04.1: Campinho interativo e sorteio (INSERTED)
 
-**Goal:** O dono monta o time direto no campinho: troca a formação, arrasta jogadores entre vagas, define o tamanho do time e sorteia 1 ou 2 times equilibrados
+**Goal:** O dono monta o time direto no campinho: troca a formação, arrasta jogadores entre vagas e sorteia 1 ou 2 times equilibrados
 **Mode:** mvp
-**Requirements**: CAM-01, CAM-02, CAM-03, CAM-04, CAM-05
+**Requirements**: CAM-01, CAM-03, CAM-04, CAM-05
 **Depends on:** Phase 4
 **Success Criteria** (what must be TRUE):
   1. O dono troca a formação do seu time no próprio campinho, dentro dos limites do esporte (o padrão vem do admin)
-  2. O dono define o total de jogadores do time e quantos são reservas; com o time cheio, o convite avisa que lotou
+  2. O dono escolhe a formação numa lista, sem precisar digitar (D-08). O limite de jogadores saiu desta fase: vale para o jogo, não para o elenco (D-09, fase 04.2)
   3. O dono arrasta um jogador da lista para uma vaga, ou de uma vaga para outra (troca), no mouse e no toque; tocar para escolher continua funcionando pelo teclado
   4. O dono sorteia 2 times equilibrados pelas notas (ou 1 time com os melhores), ou de forma aleatória, vê o resultado no campinho em cores diferentes e decide se salva; salvo, todos do time veem
-  5. O admin vê e ajusta no /admin a formação, o tamanho e o último sorteio de qualquer time (regra do admin)
+  5. O admin vê e ajusta no /admin a formação e o último sorteio de qualquer time (regra do admin)
 **Plans:** 6 plans
 
 Plans:
@@ -151,12 +152,30 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 04.1-06-PLAN.md — /admin/times/[id]: formação, tamanho e último sorteio de qualquer time, com os mesmos componentes do dono — wave 4
 
-### Phase 04.2: Admin completo (INSERTED)
+### Phase 04.2: Jogo e presença (INSERTED)
+
+**Goal:** O dono abre o próximo jogo e diz quantas pessoas cabem; cada jogador confirma se vai, e o sorteio usa quem confirmou. O elenco do time não tem limite
+**Mode:** mvp
+**Requirements**: JOG-01, JOG-02, JOG-03, JOG-04, JOG-05, JOG-06
+**Depends on:** Phase 04.1
+**Success Criteria** (what must be TRUE):
+  1. Qualquer pessoa com convite válido entra no time, com qualquer número de jogadores; "Limitar o tamanho do time" e "Time cheio" não existem mais
+  2. O dono abre um jogo com data, hora e local e define quantos são reservas; o app mostra o total de vagas (titulares dos dois times + reservas) e só há um jogo aberto por vez
+  3. Cada jogador toca "Vou" (na linha ou no gol) ou "Não vou", e o dono marca por qualquer um; o time todo vê quem confirmou
+  4. Com as vagas cheias, quem confirma entra na lista de espera e sobe sozinho, em ordem, quando alguém desiste; goleiro e linha têm vagas separadas, e o limite vale também com duas pessoas confirmando ao mesmo tempo
+  5. O sorteio parte de quem está confirmado no jogo
+  6. O admin vê e ajusta no /admin o jogo e as presenças de qualquer time (regra do admin)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 04.2 to break down)
+
+### Phase 04.3: Admin completo (INSERTED)
 
 **Goal:** O admin controla pelo painel /admin tudo o que o app já faz (regra do usuário, 2026-12-11: toda funcionalidade tem reflexo no admin)
 **Mode:** mvp
 **Requirements**: ADM-01, ADM-02, ADM-03, ADM-04
-**Depends on:** Phase 04.1
+**Depends on:** Phase 04.2
 **Success Criteria** (what must be TRUE):
   1. O admin lista e busca usuários, vê o perfil (nome, foto, times) e pode editar nome/foto ou bloquear o acesso
   2. O admin lista todos os times, abre qualquer um e edita nome, dono, elenco (posição, número, titular/banco) e remove jogadores
@@ -165,7 +184,7 @@ Plans:
 **Plans:** 0 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 04.2 to break down)
+- [ ] TBD (run /gsd-plan-phase 04.3 to break down)
 
 ### Phase 5: PWA e produção
 **Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade

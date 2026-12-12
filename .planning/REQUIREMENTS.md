@@ -42,10 +42,19 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 ### Campinho interativo e sorteio
 
 - [ ] **CAM-01**: Dono troca a formação do time no campinho, dentro dos limites do esporte
-- [ ] **CAM-02**: Dono define quantas pessoas participam do **jogo** e quantas são reservas, por confirmação de presença; o elenco do time não tem limite (revisto em 2026-12-12, D-09; sai da 04.1 para uma fase própria)
+- [x] ~~**CAM-02**: limite de jogadores do time~~ Substituído em 2026-12-12 por JOG-01..JOG-04: o limite é do jogo, não do elenco (D-09)
 - [ ] **CAM-03**: Dono arrasta e solta jogadores entre lista e vagas (mouse e toque), com alternativa por teclado
 - [ ] **CAM-04**: Dono sorteia 2 times equilibrados pelas notas, 1 time com os melhores, ou aleatório; vê no campinho e salva para o time ver
-- [ ] **CAM-05**: Admin vê e ajusta formação, tamanho e sorteio de qualquer time
+- [ ] **CAM-05**: Admin vê e ajusta formação e sorteio de qualquer time
+
+### Jogo e presença
+
+- [ ] **JOG-01**: O elenco do time não tem limite; convite válido sempre funciona
+- [ ] **JOG-02**: Dono abre um jogo por vez (data, hora, local) e define quantos são reservas; o total de vagas soma os titulares dos dois times e as reservas
+- [ ] **JOG-03**: Jogador confirma "Vou" (linha ou gol) ou "Não vou"; o dono marca por qualquer um
+- [ ] **JOG-04**: Vagas separadas de goleiro e linha, com lista de espera que sobe sozinha quando alguém desiste
+- [ ] **JOG-05**: O sorteio usa quem confirmou presença
+- [ ] **JOG-06**: Admin vê e ajusta jogo e presenças de qualquer time
 
 ### Admin completo
 
@@ -118,14 +127,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ESP-04 | Phase 4 | Pending |
 | ESP-05 | Phase 4 | Pending |
 | CAM-01 | Phase 04.1 | Pending |
-| CAM-02 | Phase 04.1 | Pending |
+| CAM-02 | - | Substituído por JOG-01..04 |
 | CAM-03 | Phase 04.1 | Pending |
 | CAM-04 | Phase 04.1 | Pending |
 | CAM-05 | Phase 04.1 | Pending |
-| ADM-01 | Phase 04.2 | Pending |
-| ADM-02 | Phase 04.2 | Pending |
-| ADM-03 | Phase 04.2 | Pending |
-| ADM-04 | Phase 04.2 | Pending |
+| JOG-01 | Phase 04.2 | Pending |
+| JOG-02 | Phase 04.2 | Pending |
+| JOG-03 | Phase 04.2 | Pending |
+| JOG-04 | Phase 04.2 | Pending |
+| JOG-05 | Phase 04.2 | Pending |
+| JOG-06 | Phase 04.2 | Pending |
+| ADM-01 | Phase 04.3 | Pending |
+| ADM-02 | Phase 04.3 | Pending |
+| ADM-03 | Phase 04.3 | Pending |
+| ADM-04 | Phase 04.3 | Pending |
 | PWA-01 | Phase 5 | Pending |
 | PWA-02 | Phase 5 | Pending |
 | PWA-03 | Phase 5 | Pending |
