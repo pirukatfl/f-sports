@@ -73,7 +73,10 @@ export function NewSportForm() {
         <FormationSelect
           label="Formação"
           value={formation}
-          onChange={setFormation}
+          onChange={(v) => {
+            setFormation(v);
+            setResult(null);
+          }}
           goalkeeper={gk}
           selectRef={formationRef}
           pending={isPending}
