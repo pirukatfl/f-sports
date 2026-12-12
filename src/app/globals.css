@@ -415,6 +415,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .grip:hover { color: var(--on-surface); }
 .grip:disabled { opacity: 0.5; cursor: progress; }
 .table tr.sel .grip { color: inherit; }
+/* A alça ocupa 44px: no celular o selo "Dono" desce uma linha em vez de empurrar a média para fora. */
+.table:has(.grip) .pick:has(.tag) { flex-wrap: wrap; row-gap: var(--gx); padding-block: var(--gx); }
 .table tr.lifting { opacity: 0.5; }
 .bench-drop {
   min-height: 48px; display: grid; place-items: center; border: 2px dashed var(--on-surface);
