@@ -426,7 +426,9 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 
 /* Fase 04.1: campinho de dois times. --cols = colunas dos dois times juntos; --depth = maior linha, como no .dense. */
 .pitch-scroll { overflow-x: auto; }
-.pitch.duo { min-width: calc(var(--cols) * 40px); min-height: max(260px, calc(var(--depth, 0) * 64px)); }
+/* Cada time ocupa 34% da largura, então 40px por coluna deixariam os nomes (36px) se cobrirem com 5+ colunas por time.
+   54px por coluna menos 108px dá ~36px entre colunas vizinhas; 4 por time (1-2-1 + goleiro) cabem em 360px sem rolar. */
+.pitch.duo { min-width: calc(var(--cols) * 54px - 108px); min-height: max(260px, calc(var(--depth, 0) * 64px)); }
 .pitch.duo .spot .dot { width: 32px; height: 32px; }
 .pitch.duo .spot .name { max-width: 36px; }
 .spot.home .dot { border-width: 2px; border-color: var(--team-home); }
