@@ -4,12 +4,15 @@ import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
+import { TeamSizeForm } from '@/components/TeamSizeForm';
 import { TopBar } from '@/components/TopBar';
-import { sportConfig } from '@/lib/formation';
+import { sportConfig, teamConfig } from '@/lib/formation';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
+import { formationNote, isFull, maxPlayers, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
+import { saveTeamSize } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
@@ -21,7 +24,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id, sport').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport, formation, max_reserves').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -49,6 +52,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       ? null
       : sportConfig(sportRes.data, positionRes.data ?? [], slotRes.data ?? []);
   if (!sport) throw new Error('time: leitura do esporte falhou');
+  // Formação do time, ou a do esporte: é ela que vale no campinho, no painel e nas contagens (D-01).
+  const config = teamConfig(sport, team.formation);
   const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
   // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
@@ -74,14 +79,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
+  const max = maxPlayers(config.starters, team.max_reserves);
+  const full = isFull(players.length, max);
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
-  const pitchHead = (
-    <div className="row between">
-      <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
-      <span className="label muted">Formação {sport.formation}</span>
-    </div>
+  const legend = (
+    <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
   );
   const rosterHead = (
     <div className="row between">
@@ -101,9 +105,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <h1 className="headline">Campinho &amp; elenco</h1>
             </div>
             <div className="row">
-              <span className="tag tag-outline num">{`${sport.starters}v${sport.starters} // ${starters} escalados`}</span>
+              <span className="tag tag-outline num">{`${config.starters}v${config.starters} // ${starters} escalados`}</span>
               <span className="tag tag-soft">{sport.label}</span>
-              <span className="tag tag-soft num">{players.length} no elenco</span>
+              <span className="tag tag-soft num">{rosterTag(players.length, max)}</span>
+              {full && <span className="tag tag-dark">Time cheio</span>}
             </div>
           </div>
 
@@ -113,16 +118,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
               teamName={team.name}
               players={players}
               meId={user.id}
-              pitchHead={pitchHead}
+              legend={legend}
               rosterHead={rosterHead}
               sheets={sheets}
-              sport={sport}
+              sport={config}
+              teamFormation={team.formation}
+              sportFormation={sport.formation}
             />
           ) : (
             <>
               <section className="section strong tinted">
-                {pitchHead}
-                <Pitch lines={sport.lines} goalkeeper={sport.goalkeeper} shape={sport.shape} suggest={sport.suggest} players={players} />
+                <div className="row between">
+                  {legend}
+                  <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
+                </div>
+                <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players} />
                 {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
               </section>
 
@@ -162,8 +172,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
 
+          {isOwner && (
+            <TeamSizeForm
+              className="card"
+              title={<span className="label accent">Tamanho do time</span>}
+              starters={config.starters}
+              members={players.length}
+              reserves={team.max_reserves}
+              save={saveTeamSize.bind(null, team.id)}
+              submitClassName="btn btn-sm btn-dark"
+            />
+          )}
+
           <section className="stack" style={{ gap: 'var(--gs)', marginTop: 'auto' }}>
             <span className="label accent">Link de convite</span>
+            {full && <p className="muted">Time cheio. O link não aceita mais ninguém até abrir vaga.</p>}
             {convite ? (
               <>
                 <input className="input boxed" readOnly value={convite} aria-label="Link de convite do time" />
