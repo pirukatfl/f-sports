@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { FormationSelect } from '@/components/FormationSelect';
 import { FORMATION_COPY, formationIssue } from '@/lib/formation';
 import { adminError } from '@/lib/sports';
 import { createSport, type AdminResult } from './actions';
@@ -15,7 +16,9 @@ const GENERIC = adminError(undefined);
  */
 export function NewSportForm() {
   const router = useRouter();
-  const formationRef = useRef<HTMLInputElement>(null);
+  const formationRef = useRef<HTMLSelectElement>(null);
+  const [formation, setFormation] = useState('');
+  const [gk, setGk] = useState(true);
   const [result, setResult] = useState<AdminResult | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -67,26 +70,21 @@ export function NewSportForm() {
         />
       </label>
       <div className="stack-xs">
-        <label className="field">
-          <span>Formação</span>
-          <input
-            ref={formationRef}
-            className="input"
-            name="formation"
-            inputMode="text"
-            autoComplete="off"
-            required
-            placeholder="Ex.: 2-3-1"
-            readOnly={isPending}
-            aria-describedby="novo-formacao-ajuda"
-          />
-        </label>
+        <FormationSelect
+          label="Formação"
+          value={formation}
+          onChange={setFormation}
+          goalkeeper={gk}
+          selectRef={formationRef}
+          pending={isPending}
+          describedBy="novo-formacao-ajuda"
+        />
         <p className="muted" id="novo-formacao-ajuda">
           Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2.
         </p>
       </div>
       <label className="check">
-        <input type="checkbox" name="goalkeeper" defaultChecked />
+        <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => setGk(e.target.checked)} />
         <span>Tem goleiro</span>
       </label>
       {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}

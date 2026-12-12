@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
+import { FormationSelect } from '@/components/FormationSelect';
 import { Pitch } from '@/components/Pitch';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue, previewLabel, startersOf } from '@/lib/formation';
 import { GOALKEEPER_LOCKED, adminError, shiftSuggestions, shrinkQuestion, visibleSuggestions } from '@/lib/sports';
@@ -143,25 +144,19 @@ export function FormationEditor({
       }}
     >
       <div className="stack-xs">
-        <label className="field">
-          <span>Formação</span>
-          <input
-            className="input"
-            name="formation"
-            inputMode="text"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="1-2-1"
-            value={text}
-            readOnly={isPending}
-            aria-describedby={error ? 'formacao-ajuda formacao-erro' : 'formacao-ajuda'}
-            aria-invalid={error ? true : undefined}
-            onChange={(e) => changeText(e.target.value)}
-            onBlur={() => {
-              if (!checkFormation(text, gk)) setShowError(true);
-            }}
-          />
-        </label>
+        <FormationSelect
+          label="Formação"
+          value={text}
+          onChange={changeText}
+          goalkeeper={gk}
+          initial={formation}
+          pending={isPending}
+          describedBy={error ? 'formacao-ajuda formacao-erro' : 'formacao-ajuda'}
+          invalid={error !== null}
+          onBlur={() => {
+            if (!checkFormation(text, gk)) setShowError(true);
+          }}
+        />
         <p className="muted" id="formacao-ajuda">
           {HELP}
         </p>

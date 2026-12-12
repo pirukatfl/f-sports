@@ -23,6 +23,44 @@ export function checkFormation(v: unknown, goalkeeper: boolean): { lines: number
   return starters >= 1 && starters <= MAX_STARTERS ? { lines, starters } : null;
 }
 
+/** Formações comuns oferecidas na lista, só jogadores de linha. O que não está aqui entra por "Outra (digitar)". */
+const COMMON = [
+  '1',
+  '1-1 2',
+  '1-2 2-1 1-1-1 3',
+  '1-2-1 2-2 3-1 1-3 2-1-1 1-1-2',
+  '2-2-1 2-1-2 1-3-1 3-2 2-3 1-2-2 3-1-1',
+  '3-3 2-3-1 3-2-1 2-2-2 3-1-2 1-3-2',
+  '3-3-1 2-3-2 3-2-2 2-4-1 4-2-1 3-1-2-1',
+  '3-3-2 3-4-1 4-3-1 3-2-3 2-4-2 4-2-2',
+  '4-3-2 3-4-2 4-4-1 3-3-3 4-2-3 5-3-1',
+  '4-4-2 4-3-3 4-2-3-1 3-5-2 4-5-1 5-3-2 3-4-3 5-4-1 4-1-4-1 4-3-2-1 4-3-1-2',
+  '4-4-3 5-4-2 4-3-4',
+  '4-4-4 5-4-3 6-6',
+  '5-5-3 5-4-4 4-5-4',
+  '5-5-4 5-4-5 4-5-5',
+  '5-5-5 6-5-4',
+].flatMap((g) => g.split(' '));
+
+/**
+ * Formações da lista por total de titulares, do menor para o maior, até MAX_STARTERS. `extra` (a atual, a do
+ * esporte) entra no grupo dela quando não é das comuns; texto inválido é ignorado.
+ */
+export function formationGroups(
+  goalkeeper: boolean,
+  extra: readonly (string | undefined)[] = [],
+): { starters: number; formations: string[] }[] {
+  const groups = new Map<number, string[]>();
+  for (const v of new Set([...COMMON, ...extra])) {
+    const f = checkFormation(v, goalkeeper);
+    if (!f) continue;
+    const text = f.lines.join('-');
+    const list = groups.get(f.starters) ?? [];
+    if (!list.includes(text)) groups.set(f.starters, [...list, text]);
+  }
+  return [...groups].sort(([a], [b]) => a - b).map(([starters, formations]) => ({ starters, formations }));
+}
+
 export type FormationIssue = 'vazia' | 'caracteres' | 'linha' | 'linhas' | 'titulares';
 
 /** Primeiro problema da formação digitada, na ordem da UI-SPEC; null = válida (o mesmo que checkFormation !== null). */
@@ -40,7 +78,7 @@ export function formationIssue(v: unknown, goalkeeper: boolean): FormationIssue 
 
 // Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada.
 export const FORMATION_COPY: ReadonlyMap<string, string> = new Map<string, string>([
-  ['vazia', 'Escreva a formação, ex.: 1-2-1.'],
+  ['vazia', 'Escolha ou digite a formação, ex.: 1-2-1.'],
   ['caracteres', 'Use só números separados por hífen, ex.: 4-4-2.'],
   ['linha', 'Cada linha vai de 1 a 6 jogadores.'],
   ['linhas', 'Use no máximo 5 linhas.'],

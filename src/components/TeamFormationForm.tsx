@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
+import { FormationSelect } from '@/components/FormationSelect';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue } from '@/lib/formation';
 import { firstName } from '@/lib/lineup';
 import { CONFIRM_SHRINK, benchText, benchedBy, teamError, teamShrinkQuestion, type TeamResult } from '@/lib/team';
 
-/** Formação digitada, para a prévia do campinho: as últimas linhas válidas. */
+/** Formação escolhida, para a prévia do campinho: as últimas linhas válidas. */
 export type FormationDraft = { lines: number[]; valid: boolean };
 
 /**
@@ -43,7 +44,7 @@ export function TeamFormationForm({
   const [showIssue, setShowIssue] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLSelectElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
 
@@ -128,29 +129,25 @@ export function TeamFormationForm({
       style={{ gap: 'var(--gs)' }}
       onSubmit={submit}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') cancel();
+        // Na lista, Esc fecha as opções: não pode descartar a edição junto.
+        if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) cancel();
       }}
     >
-      <label className="field">
-        <span>Formação do time</span>
-        <input
-          ref={inputRef}
-          className="input"
-          name="formation"
-          inputMode="text"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={sportFormation}
-          value={text}
-          readOnly={isPending}
-          aria-describedby={error ? `${id}-ajuda ${id}-erro` : `${id}-ajuda`}
-          aria-invalid={error ? true : undefined}
-          onChange={(e) => change(e.target.value)}
-          onBlur={() => {
-            if (!parsed) setShowIssue(true);
-          }}
-        />
-      </label>
+      <FormationSelect
+        label="Formação do time"
+        value={text}
+        onChange={change}
+        goalkeeper={goalkeeper}
+        initial={current}
+        standard={sportFormation}
+        selectRef={inputRef}
+        pending={isPending}
+        describedBy={error ? `${id}-ajuda ${id}-erro` : `${id}-ajuda`}
+        invalid={Boolean(error)}
+        onBlur={() => {
+          if (!parsed) setShowIssue(true);
+        }}
+      />
       <p className="muted" id={`${id}-ajuda`}>
         {goalkeeper
           ? 'Só os jogadores de linha, de trás para a frente. O goleiro segue o esporte.'

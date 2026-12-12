@@ -6,6 +6,7 @@ import {
   startersOf,
   checkFormation,
   formationIssue,
+  formationGroups,
   FORMATION_COPY,
   columnsOf,
   formationSpots,
@@ -73,7 +74,7 @@ test('checkFormation e formationIssue concordam', () => {
 });
 
 test('FORMATION_COPY', () => {
-  assert.equal(FORMATION_COPY.get('vazia'), 'Escreva a formação, ex.: 1-2-1.');
+  assert.equal(FORMATION_COPY.get('vazia'), 'Escolha ou digite a formação, ex.: 1-2-1.');
   assert.equal(FORMATION_COPY.get('caracteres'), 'Use só números separados por hífen, ex.: 4-4-2.');
   assert.equal(FORMATION_COPY.get('linha'), 'Cada linha vai de 1 a 6 jogadores.');
   assert.equal(FORMATION_COPY.get('linhas'), 'Use no máximo 5 linhas.');
@@ -82,7 +83,7 @@ test('FORMATION_COPY', () => {
   // Como o editor e o card de criação usam: FORMATION_COPY.get(formationIssue(...)).
   assert.equal(formationIssue('1-2-1', true), null);
   assert.equal(FORMATION_COPY.get(formationIssue('6-6-6', true)), 'A formação passa de 15 titulares.');
-  assert.equal(FORMATION_COPY.get(formationIssue('', false)), 'Escreva a formação, ex.: 1-2-1.');
+  assert.equal(FORMATION_COPY.get(formationIssue('', false)), 'Escolha ou digite a formação, ex.: 1-2-1.');
 });
 
 test('formationSpots', () => {
@@ -204,4 +205,24 @@ test('teamPreviewLabel', () => {
   assert.equal(teamPreviewLabel([2, 2], true, 'dono'), 'Prévia da formação: 5 titulares, goleiro e 2-2');
   assert.equal(teamPreviewLabel([2, 2], true, 'admin'), 'Prévia do campinho do time: 5 titulares, goleiro e 2-2');
   assert.equal(teamPreviewLabel([1], false, 'dono'), 'Prévia da formação: 1 titular, 1');
+});
+
+test('formationGroups: só formações válidas, no grupo certo, sem repetir e em ordem', () => {
+  for (const gk of [true, false]) {
+    const groups = formationGroups(gk);
+    assert.deepEqual(groups.map((g) => g.starters), [...groups.map((g) => g.starters)].sort((a, b) => a - b));
+    const all = groups.flatMap((g) => g.formations);
+    assert.equal(new Set(all).size, all.length);
+    for (const g of groups) for (const f of g.formations) assert.equal(checkFormation(f, gk)?.starters, g.starters, f);
+  }
+  assert.ok(formationGroups(true).find((g) => g.starters === 5).formations.includes('1-2-1'));
+  assert.ok(formationGroups(true).find((g) => g.starters === 11).formations.includes('4-4-2'));
+  assert.ok(formationGroups(false).find((g) => g.starters === 6).formations.includes('3-3'));
+});
+
+test('formationGroups: a formação atual fora das comuns entra; repetida, vazia e inválida não', () => {
+  const five = (extra) => formationGroups(true, extra).find((g) => g.starters === 5).formations;
+  assert.ok(five(['1-1-1-1']).includes('1-1-1-1'));
+  assert.deepEqual(five(['1-2-1', ' 1-2-1 ', '', 'x', undefined]), five([]));
+  assert.equal(formationGroups(true, ['5-5-5']).at(-1).starters, 15); // com goleiro seriam 16
 });

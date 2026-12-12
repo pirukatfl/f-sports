@@ -122,7 +122,7 @@ export function LineupBoard({
 
   const editing = draft !== null;
   useEffect(() => {
-    if (editing) formationRef.current?.querySelector('input')?.focus();
+    if (editing) formationRef.current?.querySelector('select')?.focus();
   }, [editing]);
 
   /** Fecha o painel sem close() (que devolveria o foco e rolaria a página) e limpa as mensagens. */
