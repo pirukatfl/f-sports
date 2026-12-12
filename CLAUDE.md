@@ -25,8 +25,11 @@ Produto completo em `docs/BRIEFING.md`.
 
 ## Domínio (resumo)
 - `profiles` (nome, foto) · `admins` (quem é admin; só o SQL Editor grava) · `is_admin()` (usada nas policies e no `/admin`)
-- `sports` (`formation` = só as linhas de linha, ex. `1-2-1`; `has_goalkeeper`; `starters` gerado = soma das linhas + goleiro; `shape` quadra/campo; `active`) · `positions` (sigla por esporte, chave imutável) · `sport_slots` (vaga 1..titulares com a posição sugerida; um gatilho acompanha a formação)
-- `teams` (dono, `sport` escolhido na criação, nunca muda) · `team_members` (`sport` copiado do time; `position` = sigla do esporte, número, `slot` 1..titulares = titular, null = banco)
-- `team_invites` (token com validade; `accept_invite(token)` faz o usuário entrar)
+- `sports` (`formation` = só as linhas de linha, ex. `1-2-1`; `has_goalkeeper`; `starters` gerado = soma das linhas + goleiro; `shape` quadra/campo; `active`) · `positions` (sigla por esporte, chave imutável) · `sport_slots` (só a posição sugerida de cada vaga; vale enquanto o time segue a formação do esporte; um gatilho acompanha a formação)
+- `teams` (dono, `sport` escolhido na criação, nunca muda; `formation` própria, null = segue o esporte; `max_reserves`, null = sem limite; as duas só mudam por `set_team_formation` / `set_team_reserves`, dono ou admin) · `team_members` (`sport` copiado do time; `position` = sigla do esporte, número, `slot` 1..titulares do time = titular, aponta para `team_slots`, null = banco)
+- `team_slots` (uma linha por titular do time; só gatilhos gravam; vaga que some manda o jogador para o banco)
+- `team_invites` (token com validade; `accept_invite(token)` faz o usuário entrar e recusa time cheio com `PT409`; `invite_team_status(token)` dá nome, limite e se está cheio)
+- `team_draws` + `team_draw_players` (último sorteio do time; só `save_team_draw` / `clear_team_draw` gravam, dono ou admin; o time e o admin leem; não muda a escalação)
 - `skills` (por esporte, `active`; chave nunca muda) · `self_ratings` (autoavaliação) · `peer_ratings` (nota dos colegas, por time, só em habilidade ativa) · view `team_skill_averages`
 - Painel `/admin`: só admin (`requireAdmin()` → 404); escrita em esportes, posições, vagas e habilidades só pela RLS de admin
+- `/admin/times/[id]` usa `admin_team(id)`, `admin_team_skill_stats(id)` e `teams_by_sport()`. Nunca criar policy de admin em `teams`: "Seus times" lê `teams` sem filtro e confia na RLS
