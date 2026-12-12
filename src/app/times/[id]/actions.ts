@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { DrawSaveResult } from '@/lib/draw';
 import { createClient } from '@/lib/supabase/server';
 import {
   isUuid,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/lineup';
 import { SESSION_EXPIRED } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
-import { writeFormation, writeReserves } from '@/lib/team-write';
+import { writeDraw, writeFormation, writeReserves } from '@/lib/team-write';
 
 /**
  * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
@@ -206,6 +207,20 @@ export async function saveTeamSize(teamId: string, form: FormData): Promise<Team
   const own = await ownTeam(teamId);
   if (own.error !== undefined) return { ok: false, msg: own.error };
   const result = await writeReserves(own.supabase, own.team, form, 'dono');
+  revalidatePath(`/times/${teamId}`);
+  return result;
+}
+
+/** Salva o sorteio (D-05). Não muda a escalação. Quem pode salvar é decidido em save_team_draw. */
+export async function saveDraw(teamId: string, mode: unknown, picks: unknown): Promise<DrawSaveResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { ok: false, msg: teamError(undefined, 'dono', 'sorteio') };
+  const result = await writeDraw(supabase, teamId, mode, picks, 'dono');
+  // Em qualquer desfecho: se alguém saiu ou a formação mudou, o próximo sorteio precisa dos dados de agora.
   revalidatePath(`/times/${teamId}`);
   return result;
 }
