@@ -42,7 +42,7 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 ### Campinho interativo e sorteio
 
 - [ ] **CAM-01**: Dono troca a formação do time no campinho, dentro dos limites do esporte
-- [ ] **CAM-02**: Dono define total de jogadores e de reservas; convite avisa quando o time está cheio
+- [ ] **CAM-02**: Dono define quantas pessoas participam do **jogo** e quantas são reservas, por confirmação de presença; o elenco do time não tem limite (revisto em 2026-12-12, D-09; sai da 04.1 para uma fase própria)
 - [ ] **CAM-03**: Dono arrasta e solta jogadores entre lista e vagas (mouse e toque), com alternativa por teclado
 - [ ] **CAM-04**: Dono sorteia 2 times equilibrados pelas notas, 1 time com os melhores, ou aleatório; vê no campinho e salva para o time ver
 - [ ] **CAM-05**: Admin vê e ajusta formação, tamanho e sorteio de qualquer time
