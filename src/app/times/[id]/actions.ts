@@ -14,7 +14,7 @@ import {
 } from '@/lib/lineup';
 import { SESSION_EXPIRED } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
-import { writeFormation } from '@/lib/team-write';
+import { writeFormation, writeReserves } from '@/lib/team-write';
 
 /**
  * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
@@ -197,6 +197,15 @@ export async function saveTeamFormation(teamId: string, form: FormData): Promise
   if (own.error !== undefined) return { ok: false, msg: own.error };
   const result = await writeFormation(own.supabase, own.team, form, 'dono');
   // Em qualquer desfecho: se alguém entrou numa vaga que some, a lista de quem vai para o banco precisa atualizar.
+  revalidatePath(`/times/${teamId}`);
+  return result;
+}
+
+/** Tamanho do time (D-02): quantas reservas, ou sem limite. Um número menor que o elenco atual é aceito e só fecha a porta. */
+export async function saveTeamSize(teamId: string, form: FormData): Promise<TeamResult> {
+  const own = await ownTeam(teamId);
+  if (own.error !== undefined) return { ok: false, msg: own.error };
+  const result = await writeReserves(own.supabase, own.team, form, 'dono');
   revalidatePath(`/times/${teamId}`);
   return result;
 }

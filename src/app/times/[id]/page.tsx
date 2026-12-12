@@ -4,13 +4,15 @@ import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
+import { TeamSizeForm } from '@/components/TeamSizeForm';
 import { TopBar } from '@/components/TopBar';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { formationNote } from '@/lib/team';
+import { formationNote, isFull, maxPlayers, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
+import { saveTeamSize } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
@@ -77,6 +79,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
   const starters = players.filter((p) => p.slot).length;
+  const max = maxPlayers(config.starters, team.max_reserves);
+  const full = isFull(players.length, max);
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
@@ -103,7 +107,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <div className="row">
               <span className="tag tag-outline num">{`${config.starters}v${config.starters} // ${starters} escalados`}</span>
               <span className="tag tag-soft">{sport.label}</span>
-              <span className="tag tag-soft num">{players.length} no elenco</span>
+              <span className="tag tag-soft num">{rosterTag(players.length, max)}</span>
+              {full && <span className="tag tag-dark">Time cheio</span>}
             </div>
           </div>
 
@@ -167,8 +172,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
 
+          {isOwner && (
+            <TeamSizeForm
+              className="card"
+              title={<span className="label accent">Tamanho do time</span>}
+              starters={config.starters}
+              members={players.length}
+              reserves={team.max_reserves}
+              save={saveTeamSize.bind(null, team.id)}
+              submitClassName="btn btn-sm btn-dark"
+            />
+          )}
+
           <section className="stack" style={{ gap: 'var(--gs)', marginTop: 'auto' }}>
             <span className="label accent">Link de convite</span>
+            {full && <p className="muted">Time cheio. O link não aceita mais ninguém até abrir vaga.</p>}
             {convite ? (
               <>
                 <input className="input boxed" readOnly value={convite} aria-label="Link de convite do time" />
