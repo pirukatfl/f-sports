@@ -16,6 +16,9 @@ import {
   pitchLabel,
   previewLabel,
   sportConfig,
+  teamConfig,
+  duoSpots,
+  teamPreviewLabel,
 } from '../src/lib/formation.ts';
 
 test('MAX_STARTERS', () => {
@@ -164,4 +167,41 @@ test('sportConfig ignora posição desativada e recusa formação ou desenho inv
   assert.equal(sportConfig({ ...FUTSAL, formation: 'x' }, POS, SLOTS), null);
   assert.equal(sportConfig({ ...FUTSAL, shape: 'oval' }, POS, SLOTS), null);
   assert.equal(sportConfig({ ...FUTSAL, shape: 'campo' }, POS, SLOTS).shape, 'campo');
+});
+
+test('teamConfig usa a formação do time, sem posição sugerida', () => {
+  const sport = sportConfig(FUTSAL, POS, SLOTS);
+  assert.equal(teamConfig(sport, null), sport);
+  assert.deepEqual(teamConfig(sport, '2-2'), {
+    ...sport,
+    formation: '2-2',
+    lines: [2, 2],
+    starters: 5,
+    slots: [1, 2, 3, 4, 5],
+    suggest: { 1: null, 2: null, 3: null, 4: null, 5: null },
+  });
+  assert.equal(sport.formation, '1-2-1'); // o esporte recebido não muda
+  const big = teamConfig(sport, '4-4-2');
+  assert.equal(big.starters, 11);
+  assert.equal(big.slots.length, 11);
+  assert.equal(teamConfig(sport, '1').starters, 2);
+  // Formação inválida ou acima de 15 titulares: vale a do esporte.
+  for (const bad of ['x', '', '7', '6-6-6']) assert.equal(teamConfig(sport, bad), sport);
+});
+
+test('duoSpots: Time A na metade esquerda, Time B espelhado', () => {
+  assert.deepEqual(duoSpots([1, 2, 1], true, 'a'), [[8, 50], [19.4, 50], [30.6, 22], [30.6, 78], [42, 50]]);
+  assert.deepEqual(duoSpots([1, 2, 1], true, 'b'), [[92, 50], [80.6, 50], [69.4, 22], [69.4, 78], [58, 50]]);
+  for (const [lines, gk] of [[[4, 4, 2], true], [[3, 3], false], [[4], false], [[6, 6, 3], false]]) {
+    const a = duoSpots(lines, gk, 'a');
+    assert.equal(a.length, startersOf(lines, gk));
+    assert.ok(a.every(([x]) => x >= 8 && x <= 42));
+    assert.ok(duoSpots(lines, gk, 'b').every(([x]) => x >= 58 && x <= 92));
+  }
+});
+
+test('teamPreviewLabel', () => {
+  assert.equal(teamPreviewLabel([2, 2], true, 'dono'), 'Prévia da formação: 5 titulares, goleiro e 2-2');
+  assert.equal(teamPreviewLabel([2, 2], true, 'admin'), 'Prévia do campinho do time: 5 titulares, goleiro e 2-2');
+  assert.equal(teamPreviewLabel([1], false, 'dono'), 'Prévia da formação: 1 titular, 1');
 });
