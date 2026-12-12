@@ -87,7 +87,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Layout */
 .workspace { flex: 1; display: grid; grid-template-columns: 1fr; }
-.workspace > .main { display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
+.workspace > .main { min-width: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
 .workspace > .rail { display: flex; flex-direction: column; gap: var(--gl); padding: var(--gm); }
 @media (min-width: 1024px) {
   .workspace { grid-template-columns: 9fr 3fr; }
@@ -197,6 +197,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .legend { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--on-surface); background: var(--team-home); }
 .pitch {
   position: relative; min-height: 260px; aspect-ratio: 2 / 1; overflow: hidden;
+  max-width: 100%; /* no celular, 260px de altura na proporção 2/1 pediria 520px e a página passaria da tela */
   background: var(--pitch); border: 2px solid var(--pitch-line); border-radius: var(--r-xl);
 }
 @media (min-width: 1024px) { .pitch { min-height: 300px; } }
