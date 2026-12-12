@@ -67,6 +67,14 @@ export function formationSpots(lines: readonly number[], goalkeeper: boolean): [
   return out;
 }
 
+/** (x%, y%) das vagas no campinho de dois times: A de 8% a 42%, atacando para a direita; B espelhado. */
+export function duoSpots(lines: readonly number[], goalkeeper: boolean, side: 'a' | 'b'): [number, number][] {
+  return formationSpots(lines, goalkeeper).map(([x, y]) => {
+    const a = r1(8 + ((x - 8) * 34) / 62);
+    return [side === 'a' ? a : r1(100 - a), y];
+  });
+}
+
 /** Campinho denso (UI-SPEC): 5+ colunas ou alguma coluna com 4+. */
 export function isDense(lines: readonly number[], goalkeeper: boolean): boolean {
   const cols = columnsOf(lines, goalkeeper);
@@ -105,6 +113,13 @@ export function previewLabel(lines: readonly number[], goalkeeper: boolean): str
   return `Prévia do campinho: ${t} ${t === 1 ? 'titular' : 'titulares'}, ${spoken(lines, goalkeeper)}`;
 }
 
+/** aria-label da prévia da formação do time, no campinho do dono ou no /admin. */
+export function teamPreviewLabel(lines: readonly number[], goalkeeper: boolean, who: 'dono' | 'admin'): string {
+  const t = startersOf(lines, goalkeeper);
+  const what = who === 'dono' ? 'Prévia da formação' : 'Prévia do campinho do time';
+  return `${what}: ${t} ${t === 1 ? 'titular' : 'titulares'}, ${spoken(lines, goalkeeper)}`;
+}
+
 type SportRow = { key: string; label: string; formation: string; has_goalkeeper: boolean; shape: string; starters: number };
 type PositionRow = { key: string; label: string; sort: number; active: boolean };
 type SlotRow = { slot: number; position: string | null };
@@ -140,4 +155,17 @@ export function sportConfig(row: SportRow, positions: readonly PositionRow[], sl
     suggest,
     positions: active,
   };
+}
+
+/**
+ * SportConfig com a formação do time; null (ou inválida) = a do esporte. Com formação própria não há posição
+ * sugerida por vaga: em 2-2, a vaga 3 não é mais um ALA (UI-SPEC). O goleiro sempre vem do esporte.
+ */
+export function teamConfig(sport: SportConfig, formation: string | null): SportConfig {
+  const own = formation === null ? null : checkFormation(formation, sport.goalkeeper);
+  if (!own) return sport;
+  const { lines, starters } = own;
+  const slots = Array.from({ length: starters }, (_, i) => i + 1);
+  const suggest: Record<number, string | null> = Object.fromEntries(slots.map((n) => [n, null]));
+  return { ...sport, formation: lines.join('-'), lines, starters, slots, suggest };
 }
