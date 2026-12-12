@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAG_START, EDGE, edgeStep, parseDrop, passed, SCROLL_STEP } from '../src/lib/drag.ts';
+import { applyMove, DRAG_START, dragHint, EDGE, edgeStep, parseDrop, passed, SCROLL_STEP } from '../src/lib/drag.ts';
 
 test('passed: menos de 8px é toque, 8px ou mais é arraste', () => {
   assert.equal(DRAG_START, 8);
@@ -39,4 +39,37 @@ test('edgeStep: rola 8px a menos de 48px da borda; embaixo, acima da barra infer
   assert.equal(edgeStep(693, 740, 0), 8);
   assert.equal(edgeStep(-5, 740, 0), -8);
   assert.equal(edgeStep(800, 740, 64), 8);
+});
+
+const elenco = [
+  { user_id: 'a', name: 'Ana', slot: 1 },
+  { user_id: 'b', name: 'Bruno', slot: 2 },
+  { user_id: 'c', name: 'Caio', slot: null },
+];
+const lugares = (list) => Object.fromEntries(list.map((p) => [p.user_id, p.slot]));
+
+test('applyMove segue a regra de set_lineup_slot: o ocupante vai para o lugar antigo de quem chegou', () => {
+  const antes = structuredClone(elenco);
+  assert.deepEqual(lugares(applyMove(elenco, 'c', 1)), { a: null, b: 2, c: 1 });
+  assert.deepEqual(lugares(applyMove(elenco, 'b', 1)), { a: 2, b: 1, c: null });
+  assert.deepEqual(lugares(applyMove(elenco, 'a', 3)), { a: 3, b: 2, c: null });
+  assert.deepEqual(lugares(applyMove(elenco, 'a', null)), { a: null, b: 2, c: null });
+  assert.deepEqual(applyMove(elenco, 'x', 1), antes);
+  assert.deepEqual(elenco, antes);
+});
+
+test('applyMove só troca os objetos de quem mudou', () => {
+  const depois = applyMove(elenco, 'c', 1);
+  assert.deepEqual(depois.map((p, i) => p === elenco[i]), [false, true, false]);
+  assert.equal(depois[2].name, 'Caio');
+});
+
+test('dragHint', () => {
+  const h = { name: 'Eduardo', from: 2, target: null, role: null, occupant: null };
+  assert.equal(dragHint({ ...h, target: 3, role: 'ALA' }), 'Soltar Eduardo no slot 3 · ALA.');
+  assert.equal(dragHint({ ...h, target: 3 }), 'Soltar Eduardo no slot 3.');
+  assert.equal(dragHint({ ...h, target: 3, role: 'ALA', occupant: 'Caio' }), 'Trocar Eduardo com Caio.');
+  assert.equal(dragHint({ ...h, target: 'banco' }), 'Mandar Eduardo para o banco.');
+  assert.equal(dragHint(h), 'Solte numa vaga ou no banco. Solte fora para cancelar.');
+  assert.equal(dragHint({ ...h, from: null }), 'Solte numa vaga. Solte fora para cancelar.');
 });

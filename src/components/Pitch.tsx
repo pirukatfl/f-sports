@@ -29,7 +29,7 @@ export function Pitch({
   selectedId?: string | null;
   onPick?: (slot: number) => void;
   disabled?: boolean;
-  dnd?: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null };
+  dnd?: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null; savingIds: string[] };
   preview?: boolean;
   label?: string;
 }) {
@@ -109,6 +109,7 @@ export function Pitch({
           p && dnd ? 'dnd' : '',
           lifting ? 'lifting' : '',
           dnd?.over === slot ? 'over' : '',
+          p && dnd?.savingIds.includes(p.user_id) ? 'saving' : '',
         ]
           .filter(Boolean)
           .join(' ');
@@ -144,6 +145,6 @@ export function Pitch({
   return editable ? (
     <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>
   ) : (
-    <div className={cls} style={style} role="img" aria-label={pitchLabel(lines, goalkeeper)}>{body}</div>
+    <div className={cls} style={style} role="img" aria-label={label ?? pitchLabel(lines, goalkeeper)}>{body}</div>
   );
 }

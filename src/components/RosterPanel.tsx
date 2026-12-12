@@ -101,7 +101,7 @@ export function RosterPanel({
       <table className="table">
         <thead>
           <tr>
-            {grip && <th scope="col"><span className="sr-only">Arrastar</span></th>}
+            {grip && <th scope="col" style={{ width: 44 }}><span className="sr-only">Arrastar</span></th>}
             <th scope="col">#</th>
             <th scope="col">Pos</th>
             <th scope="col">Atleta</th>

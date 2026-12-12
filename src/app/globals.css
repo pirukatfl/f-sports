@@ -151,7 +151,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
 .tabs > a { padding: var(--gs) var(--gm); text-align: center; transition: background-color var(--t-state); }
 .tabs > a:hover { background: var(--surface-container); }
-.tabs > a[aria-selected='true'] { background: var(--primary); color: var(--on-primary); }
+.tabs > a[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 
 /* Alertas, selos, cartões */
 .alert { padding: var(--gs) var(--gm); border: 1px solid var(--error); border-radius: var(--r-md); color: var(--error); background: #fef2f2; }
@@ -394,6 +394,7 @@ button.spot.dnd {
 /* O navegador arrastaria a própria foto e cancelaria o gesto. */
 button.spot.dnd img { pointer-events: none; }
 .spot.lifting .dot { opacity: 0.4; border: 2px dashed var(--surface-lowest); }
+.spot.saving { opacity: 0.5; }
 .spot.over.empty .dot { background: var(--pitch-line); color: var(--pitch); }
 .spot.over:not(.empty) .dot { outline: 2px solid var(--surface-lowest); outline-offset: 2px; }
 .spot.over:not(.empty) .name { background: var(--surface-lowest); color: var(--primary); }
@@ -419,3 +420,17 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   border-radius: var(--r-md); color: var(--on-surface-variant);
 }
 .bench-drop.over { background: var(--primary); color: var(--on-primary); border: 2px solid var(--primary); }
+
+/* Fase 04.1: campinho de dois times. --cols = colunas dos dois times juntos; --depth = maior linha, como no .dense. */
+.pitch-scroll { overflow-x: auto; }
+.pitch.duo { min-width: calc(var(--cols) * 40px); min-height: max(260px, calc(var(--depth, 0) * 64px)); }
+.pitch.duo .spot .dot { width: 32px; height: 32px; }
+.pitch.duo .spot .name { max-width: 36px; }
+.spot.home .dot { border-width: 2px; border-color: var(--team-home); }
+.spot.away .dot { border-width: 2px; border-color: var(--team-away); }
+.spot.away:not(.empty) .dot { background: var(--team-away); } /* sem foto, as iniciais ficam na cor do time */
+.spot.home .name { background: var(--team-home); color: #fff; }
+.spot.away .name { background: var(--team-away); color: #fff; }
+.legend.away { background: var(--team-away); }
+.teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
+@media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }

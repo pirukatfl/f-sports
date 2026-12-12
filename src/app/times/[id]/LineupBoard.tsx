@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
+import { applyMove, dragHint } from '@/lib/drag';
 import {
   benchLabel,
   describeMove,
@@ -60,6 +61,8 @@ export function LineupBoard({
   // Resultado do último arraste, sob o campinho (o painel fica fechado e tem a mensagem dele).
   const [dropped, setDropped] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Arraste em salvamento: o React volta para null quando a transição termina, com sucesso ou erro.
+  const [moving, setMoving] = useOptimistic<{ id: string; slot: number | null } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
   const rosterHeadRef = useRef<HTMLDivElement>(null);
@@ -153,12 +156,30 @@ export function LineupBoard({
     onDrop(userId, slot) {
       const okText = describeMove(players, userId, slot);
       startTransition(async () => {
+        setMoving({ id: userId, slot });
         const res = await attempt(() => moveToSlot(teamId, userId, slot));
         setDropped(res.ok ? { kind: 'ok', text: okText } : { kind: 'erro', text: res.error });
       });
     },
   });
   const dragged = drag && players.find((p) => p.user_id === drag.id);
+  const shown = moving ? applyMove(players, moving.id, moving.slot) : players;
+  const savingIds = shown.filter((p, i) => p !== players[i]).map((p) => p.user_id);
+
+  function hint() {
+    if (moving) return 'Salvando…';
+    if (drag && dragged) {
+      const occupant = players.find((p) => p.slot === over);
+      return dragHint({
+        name: firstName(dragged.name),
+        from: drag.from,
+        target: over,
+        role: typeof over === 'number' ? (sport.suggest[over] ?? null) : null,
+        occupant: over !== null && occupant ? firstName(occupant.name) : null,
+      });
+    }
+    return dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel);
+  }
 
   function changePosition(pos: string) {
     if (!sel || isPending || pos === sel.position) return;
@@ -217,20 +238,18 @@ export function LineupBoard({
             goalkeeper={sport.goalkeeper}
             shape={sport.shape}
             suggest={sport.suggest}
-            players={players}
+            players={shown}
             selectedId={selected}
             onPick={pick}
             disabled={isPending}
-            dnd={{ sourceProps, draggingId: drag?.id ?? null, over }}
+            dnd={{ sourceProps, draggingId: drag?.id ?? null, over, savingIds }}
           />
         </div>
         {drag && drag.from !== null && (
           <div className={over === 'banco' ? 'bench-drop over' : 'bench-drop'} data-drop="banco">Banco</div>
         )}
         {dropped?.kind === 'erro' && <p className="alert" role="alert">{dropped.text}</p>}
-        <p className="muted" aria-live="polite">
-          {dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel)}
-        </p>
+        <p className="muted" aria-live="polite">{hint()}</p>
       </section>
 
       <section className="section" {...boardProps}>
@@ -239,7 +258,7 @@ export function LineupBoard({
           {notice && <p className={notice.kind === 'ok' ? 'alert ok' : 'alert'}>{notice.text}</p>}
         </div>
         <RosterPanel
-          players={players}
+          players={shown}
           meId={meId}
           selectedId={selected}
           onSelect={toggle}
