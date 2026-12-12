@@ -151,6 +151,8 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
 .tabs > a { padding: var(--gs) var(--gm); text-align: center; transition: background-color var(--t-state); }
 .tabs > a:hover { background: var(--surface-container); }
+/* Para dentro: o overflow do .tabs cortaria o contorno de foco por fora. */
+.tabs > a:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .tabs > a[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 
 /* Alertas, selos, cartões */
