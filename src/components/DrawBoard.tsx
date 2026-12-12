@@ -19,7 +19,7 @@ import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
-import { DrawPitch } from './DrawResult';
+import { DrawPitch, DrawTeams } from './DrawResult';
 
 /** Sorteio na tela, ainda não salvo. `names` guarda quem estava no elenco: quem sai depois some dos dados da página. */
 type Preview = Omit<SavedDraw, 'createdAt'> & { names: Map<string, string> };
@@ -253,6 +253,8 @@ export function DrawBoard({
           </p>
         )}
       </section>
+
+      {shown && <DrawTeams picks={shown.picks} mode={shown.mode} players={players} />}
     </>
   );
 }

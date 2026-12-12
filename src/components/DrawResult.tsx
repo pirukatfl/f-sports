@@ -1,7 +1,8 @@
-import { sideAverage, splitSides, type DrawMode, type DrawPick } from '@/lib/draw';
+import { balanceText, sideAverage, splitSides, type DrawMode, type DrawPick } from '@/lib/draw';
 import { parseFormation } from '@/lib/formation';
 import { START, fmt } from '@/lib/ratings';
 import type { PitchShape, Player } from '@/lib/types';
+import { Avatar } from './Avatar';
 import { Pitch } from './Pitch';
 
 /** Desenho de um sorteio, só leitura e sem hooks: serve ao painel do dono, à página do membro e ao /admin. */
@@ -71,6 +72,62 @@ export function DrawPitch({
         />
       )}
       {children}
+    </section>
+  );
+}
+
+function PlayerRow({ player, slot }: { player: Player; slot?: number }) {
+  return (
+    <li>
+      <div className="item">
+        {slot !== undefined && <span className="num muted">{String(slot).padStart(2, '0')}</span>}
+        <Avatar src={player.avatar_url} name={player.name} size="sm" />
+        <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{player.name}</span>
+        {player.position && <span className="tag tag-soft">{player.position}</span>}
+        <span className="num">{fmt(player.overall)}</span>
+      </div>
+    </li>
+  );
+}
+
+/** Os times em texto: tudo o que o campinho mostra por posição e cor também está aqui. */
+export function DrawTeams(result: Result) {
+  const { teams, out } = sidesOf(result);
+  const balance = teams.length === 2 ? balanceText(teams[0].average, teams[1].average) : null;
+  const head = { background: 'var(--surface-low)' };
+  return (
+    <section className="section">
+      {balance && <p className="num" style={{ fontWeight: 500 }}>{balance}</p>}
+      <div className="teams" style={{ alignItems: 'start' }}>
+        {teams.map((t) => (
+          <ul key={t.name} className="list" aria-label={t.name}>
+            <li>
+              <div className="item" style={head}>
+                <div className="stack-xs">
+                  <span className="row" style={{ flexWrap: 'nowrap' }}>
+                    <span className={`legend${t.color}`} style={{ flex: 'none' }} />
+                    <span className="label">{t.label}</span>
+                  </span>
+                  <span className="muted num">{t.list.length} {t.list.length === 1 ? 'jogador' : 'jogadores'}</span>
+                </div>
+                <span className="row" style={{ flexWrap: 'nowrap' }}>
+                  <span className="label muted">Média</span>
+                  <span className="headline-md num">{fmt(t.average)}</span>
+                </span>
+              </div>
+            </li>
+            {t.list.map((p) => <PlayerRow key={p.user_id} player={p} slot={p.slot} />)}
+          </ul>
+        ))}
+        {out.length > 0 && (
+          <ul className="list" aria-label="De fora">
+            <li>
+              <div className="item" style={head}><span className="label num">De fora ({out.length})</span></div>
+            </li>
+            {out.map((p) => <PlayerRow key={p.user_id} player={p} />)}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

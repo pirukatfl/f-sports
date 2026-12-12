@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { DrawBoard } from '@/components/DrawBoard';
-import { DrawPitch } from '@/components/DrawResult';
+import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TeamSizeForm } from '@/components/TeamSizeForm';
@@ -139,19 +139,24 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <DrawBoard players={players} sport={sport} config={config} saved={saved} save={saveDraw.bind(null, team.id)} />
             ) : (
               saved && (
-                <DrawPitch
-                  picks={saved.picks}
-                  mode={saved.mode}
-                  formation={saved.formation}
-                  goalkeeper={saved.goalkeeper}
-                  shape={sport.shape}
-                  players={players}
-                  status={
-                    <span className="tag tag-soft num">
-                      Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
-                    </span>
-                  }
-                />
+                <>
+                  <DrawPitch
+                    picks={saved.picks}
+                    mode={saved.mode}
+                    formation={saved.formation}
+                    goalkeeper={saved.goalkeeper}
+                    shape={sport.shape}
+                    players={players}
+                    status={
+                      <span className="tag tag-soft num">
+                        Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
+                      </span>
+                    }
+                  >
+                    <p className="muted">O dono sorteou estes times. A escalação oficial está na aba Escalação.</p>
+                  </DrawPitch>
+                  <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
+                </>
               )
             )
           ) : isOwner ? (
