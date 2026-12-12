@@ -313,7 +313,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 .table tbody tr.sel, .table tbody tr.sel:hover { background: var(--primary); color: var(--on-primary); }
 .table tbody tr.sel .muted, .table tbody tr.sel .accent, .table tbody tr.sel .score.accent, .table tbody tr.sel .label { color: var(--on-primary); }
 .table tbody tr.sel .tag-outline { border-color: currentColor; }
-.table tbody tr.sel td:first-child::before {
+.table tbody tr.sel td.num::before {
   content: ''; display: inline-block; width: 6px; height: 10px; margin-right: 4px; background: var(--on-primary);
   clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
 }
@@ -404,4 +404,18 @@ button.spot.dnd img { pointer-events: none; }
 .ghost .dot { outline: 2px solid var(--surface-lowest); }
 .ghost .name { background: var(--surface-lowest); color: var(--primary); border: 1px solid var(--on-surface); }
 html.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
-html.dragging .spot.dnd { cursor: grabbing; }
+html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
+.grip {
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--outline);
+  display: grid; place-items: center; touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.grip:hover { color: var(--on-surface); }
+.grip:disabled { opacity: 0.5; cursor: progress; }
+.table tr.sel .grip { color: inherit; }
+.table tr.lifting { opacity: 0.5; }
+.bench-drop {
+  min-height: 48px; display: grid; place-items: center; border: 2px dashed var(--on-surface);
+  border-radius: var(--r-md); color: var(--on-surface-variant);
+}
+.bench-drop.over { background: var(--primary); color: var(--on-primary); border: 2px solid var(--primary); }

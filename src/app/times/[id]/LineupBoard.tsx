@@ -224,18 +224,28 @@ export function LineupBoard({
             dnd={{ sourceProps, draggingId: drag?.id ?? null, over }}
           />
         </div>
+        {drag && drag.from !== null && (
+          <div className={over === 'banco' ? 'bench-drop over' : 'bench-drop'} data-drop="banco">Banco</div>
+        )}
         {dropped?.kind === 'erro' && <p className="alert" role="alert">{dropped.text}</p>}
         <p className="muted" aria-live="polite">
           {dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel)}
         </p>
       </section>
 
-      <section className="section">
+      <section className="section" {...boardProps}>
         <div ref={rosterHeadRef} tabIndex={-1}>{rosterHead}</div>
         <div role="status" aria-live="polite">
           {notice && <p className={notice.kind === 'ok' ? 'alert ok' : 'alert'}>{notice.text}</p>}
         </div>
-        <RosterPanel players={players} meId={meId} selectedId={selected} onSelect={toggle} disabled={isPending} />
+        <RosterPanel
+          players={players}
+          meId={meId}
+          selectedId={selected}
+          onSelect={toggle}
+          disabled={isPending}
+          grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending }}
+        />
       </section>
 
       {sel && (

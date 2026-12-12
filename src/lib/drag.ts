@@ -2,6 +2,10 @@
 
 /** Movimento, em px, a partir do qual o toque vira arraste. */
 export const DRAG_START = 8;
+/** Faixa, em px, perto da borda da tela em que a página rola sozinha. */
+export const EDGE = 48;
+/** Quanto a página rola por quadro. */
+export const SCROLL_STEP = 8;
 
 /** Vaga (1..15) ou a faixa "Banco". */
 export type DropTarget = number | 'banco';
@@ -19,4 +23,10 @@ export function parseDrop(value: string | undefined, from: number | null): DropT
   if (value === undefined || !/^([1-9]|1[0-5])$/.test(value)) return null;
   const slot = Number(value);
   return slot === from ? null : slot;
+}
+
+/** Rolagem deste quadro. `bottom` = altura da barra inferior (0 no desktop): a faixa de baixo começa acima dela. */
+export function edgeStep(y: number, height: number, bottom: number): number {
+  if (y < EDGE) return -SCROLL_STEP;
+  return y > height - bottom - EDGE ? SCROLL_STEP : 0;
 }

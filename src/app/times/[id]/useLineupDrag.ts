@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { parseDrop, passed, type DragSource, type DropTarget } from '@/lib/drag';
+import { edgeStep, parseDrop, passed, type DragSource, type DropTarget } from '@/lib/drag';
 
 type Gesture = {
   id: string;
   from: number | null;
-  source: HTMLElement;
   pid: number;
   x0: number;
   y0: number;
@@ -15,6 +14,7 @@ type Gesture = {
   /** toque = ainda não andou 8px; cancelado = Esc, com o dedo ainda na tela. */
   phase: 'toque' | 'arraste' | 'cancelado';
   listeners: AbortController;
+  frame: number;
 };
 
 /**
@@ -72,16 +72,27 @@ export function useLineupDrag({
         if (e.key !== 'Escape' || g.phase !== 'arraste') return;
         e.stopPropagation();
         g.phase = 'cancelado';
-        stop();
+        stop(g);
       },
       { capture: true, signal: g.listeners.signal },
     );
     latest.current.onStart();
     setDrag({ id: g.id, from: g.from });
+    scroll(g);
+  }
+
+  /** Um quadro do arraste: rola perto das bordas e confere o alvo de novo, porque a página anda sob o dedo parado. */
+  function scroll(g: Gesture) {
+    const bar = document.querySelector<HTMLElement>('.bottomnav')?.offsetHeight ?? 0;
+    const step = edgeStep(g.y, window.innerHeight, bar);
+    if (step !== 0) window.scrollBy(0, step);
+    track(g);
+    g.frame = requestAnimationFrame(() => scroll(g));
   }
 
   /** Tira tudo que o arraste ativo pôs na tela. */
-  function stop() {
+  function stop(g: Gesture) {
+    cancelAnimationFrame(g.frame);
     document.documentElement.classList.remove('dragging');
     swallow.current = true;
     setDrag(null);
@@ -95,7 +106,7 @@ export function useLineupDrag({
     gesture.current = null;
     g.listeners.abort();
     if (g.phase === 'toque') return; // o clique normal seleciona
-    if (g.phase === 'arraste') stop();
+    if (g.phase === 'arraste') stop(g);
     // O clique vem antes deste timer; se não vier (origem desabilitada), o próximo toque não pode ser engolido.
     setTimeout(() => {
       swallow.current = false;
@@ -110,7 +121,7 @@ export function useLineupDrag({
     const { pointerId: pid, clientX: x, clientY: y } = e;
     source.setPointerCapture(pid);
     const listeners = new AbortController();
-    const g: Gesture = { id, from, source, pid, x0: x, y0: y, x, y, phase: 'toque', listeners };
+    const g: Gesture = { id, from, pid, x0: x, y0: y, x, y, phase: 'toque', listeners, frame: 0 };
     gesture.current = g;
 
     function on(type: 'pointermove' | 'pointerup' | 'pointercancel' | 'lostpointercapture', run: () => void) {
@@ -141,8 +152,11 @@ export function useLineupDrag({
   // Saiu da página no meio do gesto: nada pode ficar preso.
   useEffect(
     () => () => {
-      gesture.current?.listeners.abort();
+      const g = gesture.current;
+      if (!g) return;
       gesture.current = null;
+      g.listeners.abort();
+      cancelAnimationFrame(g.frame);
       document.documentElement.classList.remove('dragging');
     },
     [],

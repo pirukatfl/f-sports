@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAG_START, parseDrop, passed } from '../src/lib/drag.ts';
+import { DRAG_START, EDGE, edgeStep, parseDrop, passed, SCROLL_STEP } from '../src/lib/drag.ts';
 
 test('passed: menos de 8px é toque, 8px ou mais é arraste', () => {
   assert.equal(DRAG_START, 8);
@@ -25,4 +25,18 @@ test('parseDrop ignora o lugar onde o jogador já está', () => {
   assert.equal(parseDrop('3', 3), null);
   assert.equal(parseDrop('4', 3), 4);
   assert.equal(parseDrop('banco', null), null);
+});
+
+test('edgeStep: rola 8px a menos de 48px da borda; embaixo, acima da barra inferior', () => {
+  assert.equal(EDGE, 48);
+  assert.equal(SCROLL_STEP, 8);
+  assert.equal(edgeStep(47, 740, 64), -8);
+  assert.equal(edgeStep(48, 740, 64), 0);
+  assert.equal(edgeStep(628, 740, 64), 0);
+  assert.equal(edgeStep(629, 740, 64), 8);
+  // Sem barra inferior (desktop) o limite desce até a altura menos 48.
+  assert.equal(edgeStep(692, 740, 0), 0);
+  assert.equal(edgeStep(693, 740, 0), 8);
+  assert.equal(edgeStep(-5, 740, 0), -8);
+  assert.equal(edgeStep(800, 740, 64), 8);
 });
