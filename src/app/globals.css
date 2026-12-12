@@ -87,7 +87,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Layout */
 .workspace { flex: 1; display: grid; grid-template-columns: 1fr; }
-.workspace > .main { display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
+.workspace > .main { min-width: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
 .workspace > .rail { display: flex; flex-direction: column; gap: var(--gl); padding: var(--gm); }
 @media (min-width: 1024px) {
   .workspace { grid-template-columns: 9fr 3fr; }
@@ -151,7 +151,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
 .tabs > a { padding: var(--gs) var(--gm); text-align: center; transition: background-color var(--t-state); }
 .tabs > a:hover { background: var(--surface-container); }
-.tabs > a[aria-selected='true'] { background: var(--primary); color: var(--on-primary); }
+.tabs > a[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 
 /* Alertas, selos, cartões */
 .alert { padding: var(--gs) var(--gm); border: 1px solid var(--error); border-radius: var(--r-md); color: var(--error); background: #fef2f2; }
@@ -197,6 +197,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .legend { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--on-surface); background: var(--team-home); }
 .pitch {
   position: relative; min-height: 260px; aspect-ratio: 2 / 1; overflow: hidden;
+  max-width: 100%; /* no celular, 260px de altura na proporção 2/1 pediria 520px e a página passaria da tela */
   background: var(--pitch); border: 2px solid var(--pitch-line); border-radius: var(--r-xl);
 }
 @media (min-width: 1024px) { .pitch { min-height: 300px; } }
@@ -216,14 +217,14 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
 .pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.spot .dot {
+.spot .dot, .ghost .dot {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
   font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.spot .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 .spot .dot.face { position: relative; }
-.spot .dot.face > :not(.no) { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.spot .dot.face > :not(.no), .ghost .dot.face > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .spot .no {
   position: absolute; right: -8px; bottom: -4px; height: 16px; min-width: 20px; padding: 0 4px;
   display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--on-primary);
@@ -293,7 +294,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 .spot.sel .dot { outline: 2px solid var(--surface-lowest); outline-offset: 2px; }
 .spot.sel .name { background: var(--surface-lowest); color: var(--primary); }
 /* Cursor 16-bit (arte própria): triângulo em degraus acima do jogador selecionado */
-.spot.sel::before {
+.spot.sel::before, .ghost::before {
   content: ''; position: absolute; left: 50%; top: -10px; transform: translateX(-50%);
   width: 10px; height: 6px; background: var(--surface-lowest);
   clip-path: polygon(0 0, 10px 0, 10px 2px, 8px 2px, 8px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
@@ -313,7 +314,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 .table tbody tr.sel, .table tbody tr.sel:hover { background: var(--primary); color: var(--on-primary); }
 .table tbody tr.sel .muted, .table tbody tr.sel .accent, .table tbody tr.sel .score.accent, .table tbody tr.sel .label { color: var(--on-primary); }
 .table tbody tr.sel .tag-outline { border-color: currentColor; }
-.table tbody tr.sel td:first-child::before {
+.table tbody tr.sel td.num::before {
   content: ''; display: inline-block; width: 6px; height: 10px; margin-right: 4px; background: var(--on-primary);
   clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
 }
@@ -385,3 +386,54 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 @media (min-width: 1024px) { .btn.mobile-only { display: none; } }
 .btn[aria-current='page'], .btn[aria-current='page']:hover { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .list a[aria-current='page'] .accent, .list a[aria-current='page'] .muted { color: var(--on-primary); }
+
+/* Fase 04.1: arrastar. touch-action só nas origens: o resto do campinho e do elenco continua rolando a página. */
+button.spot.dnd {
+  touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* O navegador arrastaria a própria foto e cancelaria o gesto. */
+button.spot.dnd img { pointer-events: none; }
+.spot.lifting .dot { opacity: 0.4; border: 2px dashed var(--surface-lowest); }
+.spot.saving { opacity: 0.5; }
+.spot.over.empty .dot { background: var(--pitch-line); color: var(--pitch); }
+.spot.over:not(.empty) .dot { outline: 2px solid var(--surface-lowest); outline-offset: 2px; }
+.spot.over:not(.empty) .name { background: var(--surface-lowest); color: var(--primary); }
+.ghost {
+  position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.ghost .dot { outline: 2px solid var(--surface-lowest); }
+.ghost .name { background: var(--surface-lowest); color: var(--primary); border: 1px solid var(--on-surface); }
+html.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
+.grip {
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--outline);
+  display: grid; place-items: center; touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.grip:hover { color: var(--on-surface); }
+.grip:disabled { opacity: 0.5; cursor: progress; }
+.table tr.sel .grip { color: inherit; }
+/* A alça ocupa 44px: no celular o selo "Dono" desce uma linha em vez de empurrar a média para fora. */
+.table:has(.grip) .pick:has(.tag) { flex-wrap: wrap; row-gap: var(--gx); padding-block: var(--gx); }
+.table tr.lifting { opacity: 0.5; }
+.bench-drop {
+  min-height: 48px; display: grid; place-items: center; border: 2px dashed var(--on-surface);
+  border-radius: var(--r-md); color: var(--on-surface-variant);
+}
+.bench-drop.over { background: var(--primary); color: var(--on-primary); border: 2px solid var(--primary); }
+
+/* Fase 04.1: campinho de dois times. --cols = colunas dos dois times juntos; --depth = maior linha, como no .dense. */
+.pitch-scroll { overflow-x: auto; }
+.pitch.duo { min-width: calc(var(--cols) * 40px); min-height: max(260px, calc(var(--depth, 0) * 64px)); }
+.pitch.duo .spot .dot { width: 32px; height: 32px; }
+.pitch.duo .spot .name { max-width: 36px; }
+.spot.home .dot { border-width: 2px; border-color: var(--team-home); }
+.spot.away .dot { border-width: 2px; border-color: var(--team-away); }
+.spot.away:not(.empty) .dot { background: var(--team-away); } /* sem foto, as iniciais ficam na cor do time */
+.spot.home .name { background: var(--team-home); color: #fff; }
+.spot.away .name { background: var(--team-away); color: #fff; }
+.legend.away { background: var(--team-away); }
+.teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
+@media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }

@@ -1,12 +1,14 @@
+import type { DragSource } from '@/lib/drag';
 import { fmt, SOURCE_LABEL } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
 type Pick = { selectedId?: string | null; onSelect?: (userId: string) => void; disabled?: boolean };
+type Grip = { sourceProps: DragSource; liftingId: string | null; disabled?: boolean };
 
-function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean } & Pick) {
+function Row({ p, me, selectedId, onSelect, disabled, grip }: { p: Player; me: boolean; grip?: Grip } & Pick) {
   const selected = p.user_id === selectedId;
-  const cls = [me ? 'me' : '', selected ? 'sel' : ''].filter(Boolean).join(' ') || undefined;
+  const cls = [me ? 'me' : '', selected ? 'sel' : '', grip?.liftingId === p.user_id ? 'lifting' : ''].filter(Boolean).join(' ') || undefined;
   const content = (
     <>
       <Avatar src={p.avatar_url} name={p.name} />
@@ -17,6 +19,28 @@ function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean
   );
   return (
     <tr className={cls}>
+      {grip && (
+        <td style={{ padding: 0 }}>
+          {/* Só ponteiro: teclado e leitor de tela usam o botão com o nome do atleta, ao lado. */}
+          <button
+            type="button"
+            className="grip"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={grip.disabled}
+            onClick={(e) => {
+              // Toque sem arrastar = tocar no nome; o foco vai para lá, e não para um botão oculto do leitor de tela.
+              e.currentTarget.closest('tr')?.querySelector<HTMLElement>('.pick')?.focus();
+              onSelect?.(p.user_id);
+            }}
+            {...grip.sourceProps(p.user_id, p.slot)}
+          >
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
+              <path d="M0 0h4v4H0zM8 0h4v4H8zM0 6h4v4H0zM8 6h4v4H8zM0 12h4v4H0zM8 12h4v4H8z" />
+            </svg>
+          </button>
+        </td>
+      )}
       <td className="num muted">{p.number != null ? String(p.number).padStart(2, '0') : '--'}</td>
       <td className="label">{p.position ?? '---'}</td>
       <td>
@@ -49,24 +73,35 @@ function Row({ p, me, selectedId, onSelect, disabled }: { p: Player; me: boolean
 }
 
 /** Tabela de elenco: titulares (slot 1..titulares do esporte) e reservas, estilo lista de jogo de futebol 16-bit.
- *  Sem onSelect é só leitura (Server Component, sem hooks); com onSelect cada atleta vira um botão. */
+ *  Sem onSelect é só leitura (Server Component, sem hooks); com onSelect cada atleta vira um botão.
+ *  Com grip (só o dono) cada linha ganha uma alça de arrastar; o resto da linha continua rolando a página. */
 export function RosterPanel({
   players,
   meId,
   selectedId,
   onSelect,
   disabled,
-}: { players: Player[]; meId?: string } & Pick) {
+  grip,
+}: { players: Player[]; meId?: string; grip?: Grip } & Pick) {
   const starters = players.filter((p) => p.slot).sort((a, b) => a.slot! - b.slot!);
   const bench = players.filter((p) => !p.slot);
   const row = (p: Player) => (
-    <Row key={p.user_id} p={p} me={p.user_id === meId} selectedId={selectedId} onSelect={onSelect} disabled={disabled} />
+    <Row
+      key={p.user_id}
+      p={p}
+      me={p.user_id === meId}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      disabled={disabled}
+      grip={grip}
+    />
   );
   return (
     <div className="table-wrap">
       <table className="table">
         <thead>
           <tr>
+            {grip && <th scope="col" style={{ width: 44 }}><span className="sr-only">Arrastar</span></th>}
             <th scope="col">#</th>
             <th scope="col">Pos</th>
             <th scope="col">Atleta</th>
@@ -76,7 +111,7 @@ export function RosterPanel({
         <tbody>
           {starters.map(row)}
           {bench.length > 0 && (
-            <tr className="sep"><td colSpan={4} className="label">Reservas</td></tr>
+            <tr className="sep"><td colSpan={grip ? 5 : 4} className="label">Reservas</td></tr>
           )}
           {bench.map(row)}
         </tbody>

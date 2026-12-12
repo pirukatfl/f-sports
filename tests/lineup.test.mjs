@@ -118,7 +118,7 @@ test('ownerHint', () => {
   assert.equal(ownerHint(players, C), 'Escolha o destino de Caio: um slot do campinho ou o banco.');
   assert.equal(ownerHint([A], undefined), 'Só você no elenco por enquanto. Chame a pelada com o link de convite.');
   assert.equal(ownerHint([{ ...A, slot: null }, C], undefined), 'Nenhum titular ainda. Escolha um jogador e mande para um slot.');
-  assert.equal(ownerHint(players, undefined), 'Escolha um jogador no campinho ou no elenco para escalar.');
+  assert.equal(ownerHint(players, undefined), 'Arraste um jogador para uma vaga, ou toque nele para escalar.');
 });
 
 test('parsePosition só confere o formato da sigla (o banco decide se existe no esporte)', () => {

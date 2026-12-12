@@ -121,5 +121,5 @@ export function ownerHint(players: Player[], selected: Player | undefined): stri
   if (selected) return `Escolha o destino de ${firstName(selected.name)}: um slot do campinho ou o banco.`;
   if (players.length <= 1) return 'Só você no elenco por enquanto. Chame a pelada com o link de convite.';
   if (!players.some((p) => p.slot)) return 'Nenhum titular ainda. Escolha um jogador e mande para um slot.';
-  return 'Escolha um jogador no campinho ou no elenco para escalar.';
+  return 'Arraste um jogador para uma vaga, ou toque nele para escalar.';
 }
