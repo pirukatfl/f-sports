@@ -1,6 +1,7 @@
-// Escritas da formação e do tamanho do time, iguais para o dono e para o admin (fase 04.1, D-07).
+// Escritas da formação, do tamanho e do sorteio do time, iguais para o dono e para o admin (fase 04.1, D-07).
 // Módulo comum de servidor, sem a diretiva de Server Actions: só actions que já autenticaram chamam estas funções.
 // Quem pode gravar é decidido no banco (42501), e quem vai para o banco de reservas também.
+import { DRAW_SAVED, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
 import { FORMATION_COPY, checkFormation, formationIssue } from './formation';
 import type { createClient } from './supabase/server';
 import {
@@ -73,4 +74,22 @@ export async function writeReserves(db: Db, team: TeamRow, form: FormData, who: 
   const { error } = await db.rpc('set_team_reserves', { p_team: team.id, p_reserves: reserves });
   if (error) return fail(teamError(error.code, who, 'time'));
   return { ok: true, msg: sizeSaved(max) };
+}
+
+/** Troca o último sorteio do time. Modo e lista vêm do navegador: aqui só o formato; vagas, elenco e permissão são do banco. */
+export async function writeDraw(db: Db, teamId: string, mode: unknown, picks: unknown, who: Who): Promise<DrawSaveResult> {
+  const m = parseMode(mode);
+  const list = parsePicks(picks);
+  if (!m || !list) return fail(teamError(undefined, who, 'sorteio'));
+
+  const { error } = await db.rpc('save_team_draw', { p_team: teamId, p_mode: m, p_picks: list });
+  if (error?.code === '23503') {
+    // Alguém saiu entre a prévia e o salvamento. O servidor não vê mais o nome: devolve os ids e o painel põe o nome.
+    const { data: members } = await db.from('team_members').select('user_id').eq('team_id', teamId);
+    const now = new Set((members ?? []).map((x) => x.user_id as string));
+    const left = members ? list.map((p) => p.user_id).filter((id) => !now.has(id)) : [];
+    if (left.length > 0) return { ok: false, msg: leftText('Alguém'), left };
+  }
+  if (error) return fail(teamError(error.code, who, 'sorteio'));
+  return { ok: true, msg: DRAW_SAVED };
 }

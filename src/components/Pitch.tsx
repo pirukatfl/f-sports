@@ -1,4 +1,4 @@
-import { depthOf, formationSpots, isDense, pitchLabel, previewLabel } from '@/lib/formation';
+import { columnsOf, depthOf, duoSpots, formationSpots, isDense, pitchLabel, previewLabel } from '@/lib/formation';
 import type { DragSource, DropTarget } from '@/lib/drag';
 import { firstName, spotLabel } from '@/lib/lineup';
 import type { PitchShape, Player } from '@/lib/types';
@@ -7,7 +7,8 @@ import { Avatar } from './Avatar';
 /** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
  *  ou é o destino do jogador selecionado. Com dnd (só o dono) as vagas ocupadas também podem ser arrastadas.
- *  Com preview desenha só as vagas (prévia do admin). */
+ *  Com preview desenha só as vagas (prévia do admin). Com teams desenha um sorteio, sempre só leitura: players é o
+ *  Time A (vermelho); away é o Time B (azul, espelhado à direita) ou null para um time só no campinho inteiro. */
 export function Pitch({
   lines,
   goalkeeper,
@@ -19,6 +20,7 @@ export function Pitch({
   disabled,
   dnd,
   preview,
+  teams,
   label,
 }: {
   lines: number[];
@@ -31,6 +33,7 @@ export function Pitch({
   disabled?: boolean;
   dnd?: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null; savingIds: string[] };
   preview?: boolean;
+  teams?: { away: Player[] | null };
   label?: string;
 }) {
   const spots = formationSpots(lines, goalkeeper);
@@ -68,7 +71,54 @@ export function Pitch({
     );
   }
 
-  const bySlot = new Map(players.filter((p) => p.slot).map((p) => [p.slot!, p]));
+  const inSlots = (ps: Player[]) => new Map(ps.filter((p) => p.slot).map((p) => [p.slot!, p]));
+  const face = (p: Player | undefined, vacant: React.ReactNode) => (
+    <>
+      {p ? (
+        <span className="dot face">
+          <Avatar src={p.avatar_url} name={p.name} className="" />
+          {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
+        </span>
+      ) : (
+        <span className="dot">{vacant}</span>
+      )}
+      <span className="name">{p ? firstName(p.name) : 'vago'}</span>
+    </>
+  );
+
+  if (teams) {
+    const side = (ps: Player[], color: 'home' | 'away', at: [number, number][]) => {
+      const taken = inSlots(ps);
+      return at.map(([x, y], i) => {
+        const p = taken.get(i + 1);
+        return (
+          <div key={`${color}${i + 1}`} className={`spot ${p ? color : 'empty'}`} style={{ left: `${x}%`, top: `${y}%` }}>
+            {face(p, '--')}
+          </div>
+        );
+      });
+    };
+    if (teams.away === null) {
+      return (
+        <div className={cls} style={style} role="img" aria-label={label}>
+          {marks}
+          {side(players, 'home', spots)}
+        </div>
+      );
+    }
+    const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
+    return (
+      <div className="pitch-scroll">
+        <div className={`pitch duo dense${shape === 'campo' ? ' campo' : ''}`} style={size} role="img" aria-label={label}>
+          {marks}
+          {side(players, 'home', duoSpots(lines, goalkeeper, 'a'))}
+          {side(teams.away, 'away', duoSpots(lines, goalkeeper, 'b'))}
+        </div>
+      </div>
+    );
+  }
+
+  const bySlot = inSlots(players);
   const selected = selectedId ? players.find((p) => p.user_id === selectedId) : undefined;
   const editable = onPick !== undefined;
   const draggingId = dnd?.draggingId ?? null;
@@ -80,19 +130,7 @@ export function Pitch({
         const slot = i + 1;
         const p = bySlot.get(slot);
         const pos = { left: `${x}%`, top: `${y}%` };
-        const inner = (
-          <>
-            {p ? (
-              <span className="dot face">
-                <Avatar src={p.avatar_url} name={p.name} className="" />
-                {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
-              </span>
-            ) : (
-              <span className="dot">{choosing ? hint(slot) : '--'}</span>
-            )}
-            <span className="name">{p ? firstName(p.name) : 'vago'}</span>
-          </>
-        );
+        const inner = face(p, choosing ? hint(slot) : '--');
         if (!editable) {
           return (
             <div key={slot} className={`spot${p ? '' : ' empty'}`} style={pos}>

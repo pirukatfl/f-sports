@@ -2,28 +2,31 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
+import { DrawBoard } from '@/components/DrawBoard';
+import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { Pitch } from '@/components/Pitch';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TeamSizeForm } from '@/components/TeamSizeForm';
 import { TopBar } from '@/components/TopBar';
+import { DRAW_MODES, drawDate, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, isFull, maxPlayers, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
-import { saveTeamSize } from './actions';
+import { saveDraw, saveTeamSize } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string; ver?: string }> };
 
 export default async function TeamPage({ params, searchParams }: Props) {
-  const [{ id }, { convite }] = await Promise.all([params, searchParams]);
+  const [{ id }, { convite, ver }] = await Promise.all([params, searchParams]);
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [{ data: team }, { data: teams }, { data: members }, { data: avgs }] = await Promise.all([
+  const [{ data: team }, { data: teams }, { data: members }, { data: avgs }, drawRes, drawPlayersRes] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, max_reserves').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -34,8 +37,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
       .order('user_id'),
     // Só agregados (D-01): a view devolve média e votos por habilidade, nunca notas individuais.
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
+    // Último sorteio salvo: o time todo lê pela RLS.
+    supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
+    supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
   ]);
   if (!team) notFound();
+  if (drawRes.error || drawPlayersRes.error) throw new Error('time: leitura do sorteio falhou');
+  const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
 
   const memberIds = (members ?? []).map((m) => m.user_id);
   const [sportRes, positionRes, slotRes, { data: skillRows }, { data: selfRows }] = await Promise.all([
@@ -78,6 +86,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   });
   // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
   const isOwner = user != null && team.owner_id === user.id;
+  // Membro só tem abas quando há sorteio salvo; qualquer outro valor de ?ver= cai na Escalação.
+  const hasTabs = isOwner || saved !== null;
+  const showDraw = hasTabs && ver === 'sorteio';
   const starters = players.filter((p) => p.slot).length;
   const max = maxPlayers(config.starters, team.max_reserves);
   const full = isFull(players.length, max);
@@ -112,7 +123,43 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          {isOwner ? (
+          {hasTabs && (
+            <div className="section">
+              <nav className="tabs label-lg" aria-label="Ver">
+                <Link href={`/times/${team.id}`} aria-current={showDraw ? undefined : 'page'}>Escalação</Link>
+                <Link href={`/times/${team.id}?ver=sorteio`} aria-current={showDraw ? 'page' : undefined}>
+                  {isOwner ? 'Sorteio' : 'Último sorteio'}
+                </Link>
+              </nav>
+            </div>
+          )}
+
+          {showDraw ? (
+            isOwner ? (
+              <DrawBoard players={players} sport={sport} config={config} saved={saved} save={saveDraw.bind(null, team.id)} />
+            ) : (
+              saved && (
+                <>
+                  <DrawPitch
+                    picks={saved.picks}
+                    mode={saved.mode}
+                    formation={saved.formation}
+                    goalkeeper={saved.goalkeeper}
+                    shape={sport.shape}
+                    players={players}
+                    status={
+                      <span className="tag tag-soft num">
+                        Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
+                      </span>
+                    }
+                  >
+                    <p className="muted">O dono sorteou estes times. A escalação oficial está na aba Escalação.</p>
+                  </DrawPitch>
+                  <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
+                </>
+              )
+            )
+          ) : isOwner ? (
             <LineupBoard
               teamId={team.id}
               teamName={team.name}
