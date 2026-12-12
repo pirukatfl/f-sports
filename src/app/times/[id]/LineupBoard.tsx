@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
@@ -20,10 +21,20 @@ import type { SheetData } from '@/lib/ratings';
 import type { Player, SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { moveToSlot, removeMember, setNumber, setPosition } from './actions';
+import { useLineupDrag } from './useLineupDrag';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
 
-/** Editor da escalação, só para o dono: escolhe um jogador (elenco ou campinho) e depois o destino. */
+/** A action rejeita, em vez de devolver { ok: false }, quando há falha de rede ou 5xx. */
+async function attempt(call: () => Promise<LineupResult>): Promise<LineupResult> {
+  try {
+    return await call();
+  } catch {
+    return { ok: false, error: lineupError(undefined) };
+  }
+}
+
+/** Editor da escalação, só para o dono: escolhe um jogador (elenco ou campinho) e depois o destino, ou arrasta. */
 export function LineupBoard({
   teamId,
   players,
@@ -46,6 +57,8 @@ export function LineupBoard({
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [notice, setNotice] = useState<Message | null>(null);
+  // Resultado do último arraste, sob o campinho (o painel fica fechado e tem a mensagem dele).
+  const [dropped, setDropped] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
@@ -96,6 +109,7 @@ export function LineupBoard({
     setSelected(userId);
     setMessage(null);
     setNotice(null);
+    setDropped(null);
   }
 
   function toggle(userId: string) {
@@ -107,13 +121,7 @@ export function LineupBoard({
   // Os controles do painel não usam `disabled`: um botão desabilitado perde o foco do teclado.
   function save(call: () => Promise<LineupResult>, okText: string) {
     startTransition(async () => {
-      let res: LineupResult;
-      try {
-        res = await call();
-      } catch {
-        // Falha de rede ou 5xx: a action rejeita em vez de devolver { ok: false }.
-        res = { ok: false, error: lineupError(undefined) };
-      }
+      const res = await attempt(call);
       if (res.ok) {
         setMessage({ kind: 'ok', text: okText });
       } else if (res.gone) {
@@ -131,6 +139,26 @@ export function LineupBoard({
     const userId = sel.user_id;
     save(() => moveToSlot(teamId, userId, target), describeMove(players, userId, target));
   }
+
+  const { drag, over, ghostRef, sourceProps, boardProps } = useLineupDrag({
+    disabled: isPending,
+    onStart() {
+      // Fecha o painel sem close(): devolver o foco rolaria a página no meio do arraste.
+      openerRef.current = null;
+      setSelected(null);
+      setMessage(null);
+      setNotice(null);
+      setDropped(null);
+    },
+    onDrop(userId, slot) {
+      const okText = describeMove(players, userId, slot);
+      startTransition(async () => {
+        const res = await attempt(() => moveToSlot(teamId, userId, slot));
+        setDropped(res.ok ? { kind: 'ok', text: okText } : { kind: 'erro', text: res.error });
+      });
+    },
+  });
+  const dragged = drag && players.find((p) => p.user_id === drag.id);
 
   function changePosition(pos: string) {
     if (!sel || isPending || pos === sel.position) return;
@@ -181,7 +209,7 @@ export function LineupBoard({
 
   return (
     <>
-      <section className="section strong tinted">
+      <section className="section strong tinted" {...boardProps}>
         {pitchHead}
         <div ref={pitchRef}>
           <Pitch
@@ -193,9 +221,13 @@ export function LineupBoard({
             selectedId={selected}
             onPick={pick}
             disabled={isPending}
+            dnd={{ sourceProps, draggingId: drag?.id ?? null, over }}
           />
         </div>
-        <p className="muted" aria-live="polite">{ownerHint(players, sel)}</p>
+        {dropped?.kind === 'erro' && <p className="alert" role="alert">{dropped.text}</p>}
+        <p className="muted" aria-live="polite">
+          {dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel)}
+        </p>
       </section>
 
       <section className="section">
@@ -345,6 +377,18 @@ export function LineupBoard({
           )}
         </section>
       )}
+
+      {/* No body: dentro do campinho o transform e o overflow deslocariam e cortariam o fantasma. */}
+      {dragged &&
+        createPortal(
+          <div ref={ghostRef} className="ghost" aria-hidden="true">
+            <span className="dot face">
+              <Avatar src={dragged.avatar_url} name={dragged.name} className="" />
+            </span>
+            <span className="name">{firstName(dragged.name)}</span>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

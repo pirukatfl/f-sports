@@ -216,14 +216,14 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
 .pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.spot .dot {
+.spot .dot, .ghost .dot {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
   font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.spot .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 .spot .dot.face { position: relative; }
-.spot .dot.face > :not(.no) { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.spot .dot.face > :not(.no), .ghost .dot.face > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .spot .no {
   position: absolute; right: -8px; bottom: -4px; height: 16px; min-width: 20px; padding: 0 4px;
   display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--on-primary);
@@ -293,7 +293,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 .spot.sel .dot { outline: 2px solid var(--surface-lowest); outline-offset: 2px; }
 .spot.sel .name { background: var(--surface-lowest); color: var(--primary); }
 /* Cursor 16-bit (arte própria): triângulo em degraus acima do jogador selecionado */
-.spot.sel::before {
+.spot.sel::before, .ghost::before {
   content: ''; position: absolute; left: 50%; top: -10px; transform: translateX(-50%);
   width: 10px; height: 6px; background: var(--surface-lowest);
   clip-path: polygon(0 0, 10px 0, 10px 2px, 8px 2px, 8px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
@@ -385,3 +385,23 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 @media (min-width: 1024px) { .btn.mobile-only { display: none; } }
 .btn[aria-current='page'], .btn[aria-current='page']:hover { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .list a[aria-current='page'] .accent, .list a[aria-current='page'] .muted { color: var(--on-primary); }
+
+/* Fase 04.1: arrastar. touch-action só nas origens: o resto do campinho e do elenco continua rolando a página. */
+button.spot.dnd {
+  touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* O navegador arrastaria a própria foto e cancelaria o gesto. */
+button.spot.dnd img { pointer-events: none; }
+.spot.lifting .dot { opacity: 0.4; border: 2px dashed var(--surface-lowest); }
+.spot.over.empty .dot { background: var(--pitch-line); color: var(--pitch); }
+.spot.over:not(.empty) .dot { outline: 2px solid var(--surface-lowest); outline-offset: 2px; }
+.spot.over:not(.empty) .name { background: var(--surface-lowest); color: var(--primary); }
+.ghost {
+  position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.ghost .dot { outline: 2px solid var(--surface-lowest); }
+.ghost .name { background: var(--surface-lowest); color: var(--primary); border: 1px solid var(--on-surface); }
+html.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+html.dragging .spot.dnd { cursor: grabbing; }

@@ -1,11 +1,13 @@
 import { depthOf, formationSpots, isDense, pitchLabel, previewLabel } from '@/lib/formation';
+import type { DragSource, DropTarget } from '@/lib/drag';
 import { firstName, spotLabel } from '@/lib/lineup';
 import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 
 /** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
- *  ou é o destino do jogador selecionado. Com preview desenha só as vagas (prévia do admin). */
+ *  ou é o destino do jogador selecionado. Com dnd (só o dono) as vagas ocupadas também podem ser arrastadas.
+ *  Com preview desenha só as vagas (prévia do admin). */
 export function Pitch({
   lines,
   goalkeeper,
@@ -15,6 +17,7 @@ export function Pitch({
   selectedId,
   onPick,
   disabled,
+  dnd,
   preview,
   label,
 }: {
@@ -26,6 +29,7 @@ export function Pitch({
   selectedId?: string | null;
   onPick?: (slot: number) => void;
   disabled?: boolean;
+  dnd?: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null };
   preview?: boolean;
   label?: string;
 }) {
@@ -67,6 +71,8 @@ export function Pitch({
   const bySlot = new Map(players.filter((p) => p.slot).map((p) => [p.slot!, p]));
   const selected = selectedId ? players.find((p) => p.user_id === selectedId) : undefined;
   const editable = onPick !== undefined;
+  const draggingId = dnd?.draggingId ?? null;
+  const choosing = selected !== undefined || draggingId !== null;
   const body = (
     <>
       {marks}
@@ -82,21 +88,38 @@ export function Pitch({
                 {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
               </span>
             ) : (
-              <span className="dot">{selected ? hint(slot) : '--'}</span>
+              <span className="dot">{choosing ? hint(slot) : '--'}</span>
             )}
             <span className="name">{p ? firstName(p.name) : 'vago'}</span>
           </>
         );
-        if (!editable || (!p && !selected)) {
+        if (!editable) {
           return (
             <div key={slot} className={`spot${p ? '' : ' empty'}`} style={pos}>
               {inner}
             </div>
           );
         }
-        const spotCls = ['spot', p ? '' : 'empty', p && p.user_id === selectedId ? 'sel' : '', selected ? 'target' : '']
+        const lifting = p !== undefined && p.user_id === draggingId;
+        const spotCls = [
+          'spot',
+          p ? '' : 'empty',
+          p && p.user_id === selectedId ? 'sel' : '',
+          choosing && !lifting ? 'target' : '',
+          p && dnd ? 'dnd' : '',
+          lifting ? 'lifting' : '',
+          dnd?.over === slot ? 'over' : '',
+        ]
           .filter(Boolean)
           .join(' ');
+        // Sem ninguém selecionado, a vaga vazia não é botão, mas recebe quem for arrastado até ela (data-drop).
+        if (!p && !selected) {
+          return (
+            <div key={slot} className={spotCls} style={pos} data-drop={slot}>
+              {inner}
+            </div>
+          );
+        }
         return (
           <button
             key={slot}
@@ -104,10 +127,12 @@ export function Pitch({
             className={spotCls}
             style={pos}
             data-slot={slot}
+            data-drop={slot}
             aria-pressed={p && p.user_id === selectedId ? true : undefined}
             aria-label={spotLabel(slot, suggest[slot] ?? null, p, selected)}
             disabled={disabled}
             onClick={() => onPick(slot)}
+            {...(p && dnd?.sourceProps(p.user_id, slot))}
           >
             {inner}
           </button>
