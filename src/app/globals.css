@@ -443,3 +443,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
 @media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+
+/* Painel de sorteio no /admin: no celular ocupa a largura toda; na tela larga, 640px alinhados às outras seções. */
+@media (min-width: 1024px) {
+  .draw-panel { max-width: 640px; margin: 0 var(--gxl) var(--gxl); border: 1px solid var(--outline-variant); }
+}

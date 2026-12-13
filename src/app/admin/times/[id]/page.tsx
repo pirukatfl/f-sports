@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
+import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, type Skill } from '@/lib/ratings';
 import { plural } from '@/lib/sports';
 import type { Player } from '@/lib/types';
+import { DrawSection } from './DrawSection';
 import { TeamFormationEditor } from './TeamFormationEditor';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
@@ -20,7 +22,7 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const [teamRes, membersRes, statsRes] = await Promise.all([
+  const [teamRes, membersRes, statsRes, drawRes, drawPlayersRes] = await Promise.all([
     // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
@@ -31,11 +33,14 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
       .order('user_id'),
     // Só agregados: média e votos por habilidade, nunca notas individuais.
     supabase.rpc('admin_team_skill_stats', { p_team: id }),
+    supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
+    supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
   ]);
-  if (teamRes.error || membersRes.error || statsRes.error) throw new Error('admin: leitura falhou');
+  if (teamRes.error || membersRes.error || statsRes.error || drawRes.error || drawPlayersRes.error) throw new Error('admin: leitura falhou');
   const team = teamRes.data as TeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
+  const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
 
   const [sportRes, positionsRes, slotsRes, skillsRes, selfRes] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
@@ -100,6 +105,8 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
             <TeamFormationEditor teamId={team.id} config={config} sportFormation={sport.formation} players={players} />
           </div>
         </section>
+
+        <DrawSection teamId={team.id} teamName={team.name} players={players} sport={sport} config={config} saved={saved} />
       </main>
       <BottomNav />
     </div>

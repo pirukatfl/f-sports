@@ -65,6 +65,8 @@ export function DrawBoard({
   const present = players.filter((p) => !absent.has(p.user_id));
   const few = players.length < 2;
   const blocked = isPending || (few && mode !== 'melhores');
+  // No /admin o sorteio salvo pode ser apagado em seguida: o aviso de salvo não vale mais.
+  const said = status.text === DRAW_SAVED && !saved ? '' : status.text;
   const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
 
   function mark(ids: string[], coming: boolean) {
@@ -213,7 +215,7 @@ export function DrawBoard({
 
         {few && <p className="muted" id="sorteio-pouca-gente">{DRAW_FEW}</p>}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
-        <div role="status" aria-live="polite">{status.text && <p key={status.n}>{status.text}</p>}</div>
+        <div role="status" aria-live="polite">{said && <p key={status.n}>{said}</p>}</div>
         {error && <p className="alert" role="alert">{error}</p>}
 
         {/* Um só botão em acento por estado. Só aria-disabled: `disabled` tiraria o foco do botão. */}
