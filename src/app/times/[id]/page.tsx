@@ -10,6 +10,7 @@ import { TeamSizeForm } from '@/components/TeamSizeForm';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
+import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, isFull, maxPlayers, rosterTag } from '@/lib/team';
@@ -24,9 +25,10 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?
 
 export default async function TeamPage({ params, searchParams }: Props) {
   const [{ id }, { convite, ver }] = await Promise.all([params, searchParams]);
+  if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [{ data: team }, { data: teams }, { data: members }, { data: avgs }, drawRes, drawPlayersRes] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, max_reserves').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -41,12 +43,18 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
     supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
   ]);
+  // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
+  if (teamRes.error || teamsRes.error || membersRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
+    throw new Error('time: leitura falhou');
+  }
+  const team = teamRes.data;
   if (!team) notFound();
-  if (drawRes.error || drawPlayersRes.error) throw new Error('time: leitura do sorteio falhou');
+  const teams = teamsRes.data;
+  const members = membersRes.data;
   const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
 
-  const memberIds = (members ?? []).map((m) => m.user_id);
-  const [sportRes, positionRes, slotRes, { data: skillRows }, { data: selfRows }] = await Promise.all([
+  const memberIds = members.map((m) => m.user_id);
+  const [sportRes, positionRes, slotRes, skillsRes, selfRes] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -54,23 +62,23 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
     supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
   ]);
+  if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
+    throw new Error('time: leitura falhou');
+  }
   // Campinho e escalação vêm do esporte do time; sem ele não há desenho certo (nunca cai para futsal).
-  const sport =
-    sportRes.error || positionRes.error || slotRes.error || !sportRes.data
-      ? null
-      : sportConfig(sportRes.data, positionRes.data ?? [], slotRes.data ?? []);
-  if (!sport) throw new Error('time: leitura do esporte falhou');
+  const sport = sportConfig(sportRes.data, positionRes.data, slotRes.data);
+  if (!sport) throw new Error('time: formação do esporte inválida');
   // Formação do time, ou a do esporte: é ela que vale no campinho, no painel e nas contagens (D-01).
   const config = teamConfig(sport, team.formation);
-  const skills: Skill[] = (skillRows ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
+  const skills: Skill[] = skillsRes.data.map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
   // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
   // Nota exibida = média dos colegas (habilidades com 2+ votos) ou, sem ela, a autoavaliação.
   const sheets: Record<string, SheetData> = Object.fromEntries(
-    (members ?? []).map((m) => [m.user_id, buildSheet(skills, selfRows ?? [], avgs ?? [], m.user_id)]),
+    members.map((m) => [m.user_id, buildSheet(skills, selfRes.data, avgsRes.data, m.user_id)]),
   );
 
-  const players: Player[] = (members ?? []).map((m) => {
+  const players: Player[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
@@ -190,9 +198,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
         <aside className="rail">
           <div className="stack" style={{ gap: 'var(--gs)', paddingBottom: 'var(--gm)', borderBottom: '1px solid var(--outline-variant)' }}>
-            <span className="label muted">Seus times ({teams?.length ?? 0})</span>
+            <span className="label muted">Seus times ({teams.length})</span>
             <ul className="list">
-              {teams?.map((t) => (
+              {teams.map((t) => (
                 <li key={t.id}>
                   <Link href={`/times/${t.id}`} {...(t.id === team.id ? { 'aria-current': 'page' as const } : {})}>
                     <span className={t.id === team.id ? 'label-lg' : 'small'} style={{ textTransform: 'none' }}>{t.name}</span>
