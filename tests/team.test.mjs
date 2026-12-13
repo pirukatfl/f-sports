@@ -21,6 +21,7 @@ import {
   teamShrinkQuestion,
   totalText,
 } from '../src/lib/team.ts';
+import { DRAW_STALE } from '../src/lib/draw.ts';
 
 test('parseReserves aceita só de 0 a 30', () => {
   assert.equal(MAX_RESERVES, 30);
@@ -110,7 +111,9 @@ test('teamError: texto fixo por SQLSTATE, nunca o código cru', () => {
   assert.equal(teamError('42501', 'dono', 'sorteio'), 'Só o dono do time pode salvar o sorteio.');
   assert.equal(teamError('42501', 'admin', 'time'), 'Só o admin pode mudar este time.');
   assert.equal(teamError('42501', 'admin', 'sorteio'), 'Só o admin pode mudar este time.');
-  for (const code of ['23514', '22023', undefined, '', '__proto__', 'constructor']) {
+  for (const who of ['dono', 'admin']) assert.equal(teamError('22023', who, 'sorteio'), DRAW_STALE);
+  assert.equal(teamError('22023', 'dono', 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
+  for (const code of ['23514', undefined, '', '__proto__', 'constructor']) {
     for (const who of ['dono', 'admin']) {
       for (const what of ['time', 'sorteio']) {
         assert.equal(teamError(code, who, what), 'Não foi possível salvar. Verifique a conexão e tente de novo.');

@@ -6,9 +6,11 @@ import {
   DRAW_FEW,
   DRAW_MODES,
   DRAW_SAVED,
+  DRAW_STALE,
   balanceText,
   draw,
   drawDate,
+  drawStale,
   leftText,
   parseMode,
   parsePicks,
@@ -341,6 +343,13 @@ test('sideAverage e balanceText usam os números que aparecem na tela', () => {
   assert.equal(balanceText(83, null), null);
 });
 
+test('drawStale: só a mesma formação e o mesmo goleiro da prévia podem ser salvos', () => {
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '1-2-1', true), false);
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '2-2', true), true); // mesmos titulares
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '1-2-1', false), true);
+  for (const bad of [undefined, null, '1-2-1', 1, [], {}, { formation: '1-2-1' }]) assert.equal(drawStale(bad, '1-2-1', true), true);
+});
+
 test('presenceIssue', () => {
   const two = 'Marque pelo menos 2 jogadores para sortear 2 times.';
   assert.equal(presenceIssue(1, 'equilibrado'), two);
@@ -359,6 +368,7 @@ test('drawDate sai no horário de São Paulo', () => {
 test('textos fixos', () => {
   assert.equal(DRAW_DONE, 'Sorteio feito. Confira e salve para o time ver.');
   assert.equal(DRAW_SAVED, 'Sorteio salvo. O time já pode ver.');
+  assert.equal(DRAW_STALE, 'A formação do time mudou. Sorteie de novo.');
   assert.equal(DRAW_CLEARED, 'Sorteio apagado.');
   assert.equal(DRAW_FEW, 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.');
   assert.equal(leftText('Caio'), 'Caio saiu do time. Sorteie de novo.');

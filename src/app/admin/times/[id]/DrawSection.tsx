@@ -41,9 +41,9 @@ export function DrawSection({
           sport={sport}
           config={config}
           saved={saved}
-          save={(mode, picks) => {
+          save={(mode, picks, drawn) => {
             setCleared(false);
-            return saveDraw(teamId, mode, picks);
+            return saveDraw(teamId, mode, picks, drawn);
           }}
           emptyNote="Nenhum sorteio salvo."
         />

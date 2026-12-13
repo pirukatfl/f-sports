@@ -105,6 +105,9 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['42501:dono:sorteio', 'Só o dono do time pode salvar o sorteio.'],
   ['42501:admin:time', 'Só o admin pode mudar este time.'],
   ['42501:admin:sorteio', 'Só o admin pode mudar este time.'],
+  // A vaga não existe mais: a formação diminuiu entre a conferência do app e a gravação. Mesmo texto de DRAW_STALE.
+  ['22023:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
+  ['22023:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
 ]);
 
 /** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */

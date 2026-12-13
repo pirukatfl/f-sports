@@ -13,6 +13,7 @@ import {
   type DrawMode,
   type DrawPick,
   type DrawSaveResult,
+  type DrawnWith,
   type SavedDraw,
 } from '@/lib/draw';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
@@ -44,7 +45,8 @@ export function DrawBoard({
   /** O esporte com a formação do time (teamConfig): titulares e sugestões das vagas. */
   config: SportConfig;
   saved: SavedDraw | null;
-  save: (mode: DrawMode, picks: DrawPick[]) => Promise<DrawSaveResult>;
+  /** `drawn` = formação da prévia: o servidor recusa se a do time mudou depois do sorteio. */
+  save: (mode: DrawMode, picks: DrawPick[], drawn: DrawnWith) => Promise<DrawSaveResult>;
   /** Aviso acima do painel enquanto não há sorteio. */
   emptyNote?: string;
 }) {
@@ -117,7 +119,7 @@ export function DrawBoard({
     startTransition(async () => {
       let r: DrawSaveResult;
       try {
-        r = await save(preview.mode, preview.picks);
+        r = await save(preview.mode, preview.picks, { formation: preview.formation, goalkeeper: preview.goalkeeper });
       } catch {
         r = { ok: false, msg: teamError(undefined, 'dono', 'sorteio') }; // rede ou 5xx: texto genérico
       }

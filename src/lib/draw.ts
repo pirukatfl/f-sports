@@ -10,6 +10,8 @@ export type DrawSetup = {
   suggest: Record<number, string | null>; // sugestões do time (vazio com formação própria)
   neutral: number; // nota de quem não tem nota (START = 70)
 };
+/** Formação e goleiro com que a prévia foi sorteada. */
+export type DrawnWith = { formation: string; goalkeeper: boolean };
 export type SavedDraw = { mode: DrawMode; formation: string; goalkeeper: boolean; createdAt: string; picks: DrawPick[] };
 /** Resultado de salvar; `left` = ids de quem saiu do time entre a prévia e o salvamento. */
 export type DrawSaveResult = { ok: boolean; msg: string; left?: string[] };
@@ -197,6 +199,13 @@ export function parsePicks(v: unknown): DrawPick[] | null {
   return out.some((p) => p.side === 1) ? out : null;
 }
 
+/** A formação do time não é mais a da prévia? `drawn` vem do navegador: formato errado também conta como velha. */
+export function drawStale(drawn: unknown, formation: string, goalkeeper: boolean): boolean {
+  if (typeof drawn !== 'object' || drawn === null) return true;
+  const d = drawn as Record<string, unknown>;
+  return d.formation !== formation || d.goalkeeper !== goalkeeper;
+}
+
 /** Último sorteio a partir das linhas de team_draws e team_draw_players; null = nenhum salvo. */
 export function toSavedDraw(
   row: { mode: string; formation: string; has_goalkeeper: boolean; created_at: string } | null,
@@ -274,6 +283,7 @@ export function drawDate(iso: string): string {
 
 export const DRAW_DONE = 'Sorteio feito. Confira e salve para o time ver.';
 export const DRAW_SAVED = 'Sorteio salvo. O time já pode ver.';
+export const DRAW_STALE = 'A formação do time mudou. Sorteie de novo.';
 export const DRAW_CLEARED = 'Sorteio apagado.';
 export const DRAW_FEW = 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.';
 

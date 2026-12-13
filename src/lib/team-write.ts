@@ -1,7 +1,7 @@
 // Escritas da formação, do tamanho e do sorteio do time, iguais para o dono e para o admin (fase 04.1, D-07).
 // Módulo comum de servidor, sem a diretiva de Server Actions: só actions que já autenticaram chamam estas funções.
 // Quem pode gravar é decidido no banco (42501), e quem vai para o banco de reservas também.
-import { DRAW_SAVED, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
+import { DRAW_SAVED, DRAW_STALE, drawStale, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
 import { FORMATION_COPY, checkFormation, formationIssue } from './formation';
 import type { createClient } from './supabase/server';
 import {
@@ -76,12 +76,26 @@ export async function writeReserves(db: Db, team: TeamRow, form: FormData, who: 
   return { ok: true, msg: sizeSaved(max) };
 }
 
-/** Troca o último sorteio do time. Modo e lista vêm do navegador: aqui só o formato; vagas, elenco e permissão são do banco. */
-export async function writeDraw(db: Db, teamId: string, mode: unknown, picks: unknown, who: Who): Promise<DrawSaveResult> {
+/**
+ * Troca o último sorteio do time. Modo, lista e formação da prévia vêm do navegador: aqui só o formato; vagas, elenco e
+ * permissão são do banco. O banco grava a formação do time naquele instante, então uma prévia de outra formação é recusada.
+ */
+export async function writeDraw(
+  db: Db,
+  team: TeamRow,
+  mode: unknown,
+  picks: unknown,
+  drawn: unknown,
+  who: Who,
+): Promise<DrawSaveResult> {
   const m = parseMode(mode);
   const list = parsePicks(picks);
   if (!m || !list) return fail(teamError(undefined, who, 'sorteio'));
+  const sport = await readSport(db, team.sport);
+  if (!sport) return fail(teamError(undefined, who, 'sorteio'));
+  if (drawStale(drawn, team.formation ?? sport.formation, sport.has_goalkeeper)) return fail(DRAW_STALE);
 
+  const teamId = team.id;
   const { error } = await db.rpc('save_team_draw', { p_team: teamId, p_mode: m, p_picks: list });
   if (error?.code === '23503') {
     // Alguém saiu entre a prévia e o salvamento. O servidor não vê mais o nome: devolve os ids e o painel põe o nome.
