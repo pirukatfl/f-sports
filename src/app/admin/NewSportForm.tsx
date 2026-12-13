@@ -22,6 +22,13 @@ export function NewSportForm() {
   const [result, setResult] = useState<AdminResult | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  /** Com goleiro é um titular a mais: a formação já escolhida pode passar do limite na hora. */
+  function toggleGoalkeeper(next: boolean) {
+    setGk(next);
+    const issue = formation === '' ? null : formationIssue(formation, next);
+    setResult(issue ? { ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC } : null);
+  }
+
   return (
     <form
       className="card strong"
@@ -87,7 +94,7 @@ export function NewSportForm() {
         </p>
       </div>
       <label className="check">
-        <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => setGk(e.target.checked)} />
+        <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => toggleGoalkeeper(e.target.checked)} />
         <span>Tem goleiro</span>
       </label>
       {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}
