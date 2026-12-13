@@ -18,7 +18,8 @@ type SportRow = {
   has_goalkeeper: boolean;
   starters: number;
 };
-type TeamRow = { sport: string; team_id: string; name: string; members: number; created_at: string };
+/** formation null = o time segue a do esporte. */
+type TeamRow = { sport: string; team_id: string; name: string; members: number; created_at: string; formation: string | null };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -51,7 +52,7 @@ export default async function AdminPage() {
   const countOf = (rows: { sport: string }[], key: string) => rows.filter((r) => r.sport === key).length;
   const teamCount = (key: string) => Number(counts.find((c) => c.sport === key)?.teams ?? 0);
   const groups = sports
-    .map((s) => ({ key: s.key, label: s.label, teams: teams.filter((t) => t.sport === s.key) }))
+    .map((s) => ({ key: s.key, label: s.label, formation: s.formation, teams: teams.filter((t) => t.sport === s.key) }))
     .filter((g) => g.teams.length > 0);
   // Totais vêm das contagens (todas as linhas); a lista pode ter sido cortada em TEAM_LIST_LIMIT.
   const totalTeams = counts.reduce((sum, c) => sum + Number(c.teams), 0);
@@ -117,7 +118,7 @@ export default async function AdminPage() {
             )}
           </section>
 
-          {/* Só leitura: o admin não é membro dos outros times, então /times/{id} daria 404 pela RLS. */}
+          {/* Links para a página do painel: em /times/{id} a RLS daria 404 nos times em que o admin não está. */}
           <section className="section roomy">
             <div className="stack">
               <h2 className="label accent">Times por esporte ({pad(totalTeams)})</h2>
@@ -127,14 +128,25 @@ export default async function AdminPage() {
                   <div className="stack-xs" key={g.key}>
                     <span className="label muted">{`${g.label} · ${plural(teamCount(g.key), 'time', 'times')}`}</span>
                     <ul className="list">
-                      {g.teams.map((t) => (
-                        <li key={t.team_id}>
-                          <div className="item">
-                            <span style={{ fontWeight: 500, overflowWrap: 'anywhere', minWidth: 0 }}>{t.name}</span>
-                            <span className="muted num">{plural(Number(t.members), 'jogador', 'jogadores')}</span>
-                          </div>
-                        </li>
-                      ))}
+                      {g.teams.map((t) => {
+                        const players = plural(Number(t.members), 'jogador', 'jogadores');
+                        const formation = t.formation ?? g.formation;
+                        return (
+                          <li key={t.team_id}>
+                            <Link
+                              href={`/admin/times/${t.team_id}`}
+                              style={{ minHeight: 44 }}
+                              aria-label={`${t.name}, ${players}, formação ${formation}`}
+                            >
+                              <span style={{ fontWeight: 500, overflowWrap: 'anywhere', minWidth: 0 }}>{t.name}</span>
+                              <span className="row" style={{ flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                                <span className="muted num">{players}</span>
+                                <span className="label muted num">{formation}</span>
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ))

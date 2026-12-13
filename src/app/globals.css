@@ -123,6 +123,8 @@ button, input, select { font: inherit; color: inherit; }
 .btn-white { background: var(--surface-lowest); padding-block: 12px; }
 .btn-sm { padding: 4px var(--gs); font-size: 11px; line-height: 14px; letter-spacing: 0.8px; border-radius: var(--r-sm); }
 .btn-block { width: 100%; }
+/* Na confirmação de "Salvar formação" o botão de bloco fica um nível abaixo da linha. */
+.row > .stack-xs:has(> .btn-block) { width: 100%; }
 
 /* Controles de foto: input de arquivo acessível, perigo e estados do .btn */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -441,3 +443,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
 @media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+
+/* Painel de sorteio no /admin: no celular ocupa a largura toda; na tela larga, 640px alinhados às outras seções. */
+@media (min-width: 1024px) {
+  .draw-panel { max-width: 640px; margin: 0 var(--gxl) var(--gxl); border: 1px solid var(--outline-variant); }
+}
