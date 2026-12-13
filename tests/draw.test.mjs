@@ -20,6 +20,7 @@ import {
   splitSides,
   toSavedDraw,
 } from '../src/lib/draw.ts';
+import { goalkeeperKey } from '../src/lib/formation.ts';
 
 /** Aleatório com semente fixa: o teste dá sempre o mesmo resultado. */
 function mulberry32(seed) {
@@ -341,6 +342,20 @@ test('sideAverage e balanceText usam os números que aparecem na tela', () => {
   assert.equal(balanceText(80, 83), 'Diferença de média: 3 pontos');
   assert.equal(balanceText(null, 83), null);
   assert.equal(balanceText(83, null), null);
+});
+
+test('esporte sem sugestão na vaga 1: os dois goleiros ainda ficam em times diferentes, cada um na vaga 1', () => {
+  const gkKey = goalkeeperKey({ goalkeeper: true, suggest: { 1: null }, positions: [{ key: 'GOL', label: 'Goleiro' }] });
+  const setup = { starters: 5, gkKey, suggest: {}, neutral: 70 };
+  for (let seed = 1; seed <= 200; seed++) {
+    const rng = mulberry32(seed);
+    const players = group(10, 2, rng);
+    for (const mode of ['equilibrado', 'aleatorio']) {
+      const gks = draw(players, mode, setup, rng).filter((p) => p.user_id === id(1) || p.user_id === id(2));
+      assert.deepEqual(gks.map((p) => p.side).sort(), [1, 2]);
+      assert.deepEqual(gks.map((p) => p.slot), [1, 1]);
+    }
+  }
 });
 
 test('drawStale: só a mesma formação e o mesmo goleiro da prévia podem ser salvos', () => {

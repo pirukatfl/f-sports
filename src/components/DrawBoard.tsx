@@ -16,6 +16,7 @@ import {
   type DrawnWith,
   type SavedDraw,
 } from '@/lib/draw';
+import { goalkeeperKey } from '@/lib/formation';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
@@ -40,7 +41,7 @@ export function DrawBoard({
   emptyNote,
 }: {
   players: Player[];
-  /** O esporte como ele é: a sugestão da vaga 1 diz qual posição é a do goleiro, mesmo com formação própria do time. */
+  /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
   sport: SportConfig;
   /** O esporte com a formação do time (teamConfig): titulares e sugestões das vagas. */
   config: SportConfig;
@@ -88,7 +89,7 @@ export function DrawBoard({
     if (issue) return say('');
     const setup = {
       starters: config.starters,
-      gkKey: sport.goalkeeper ? (sport.suggest[1] ?? null) : null,
+      gkKey: goalkeeperKey(sport),
       suggest: config.suggest,
       neutral: START,
     };

@@ -6,7 +6,7 @@ export type DrawPick = { user_id: string; side: 1 | 2 | null; slot: number | nul
 export type Rng = () => number;
 export type DrawSetup = {
   starters: number; // T: titulares do time
-  gkKey: string | null; // sigla do goleiro (sugestão da vaga 1 do esporte) ou null sem goleiro
+  gkKey: string | null; // sigla do goleiro (goalkeeperKey do esporte) ou null
   suggest: Record<number, string | null>; // sugestões do time (vazio com formação própria)
   neutral: number; // nota de quem não tem nota (START = 70)
 };

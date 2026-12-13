@@ -18,6 +18,7 @@ import {
   previewLabel,
   sportConfig,
   teamConfig,
+  goalkeeperKey,
   duoSpots,
   teamPreviewLabel,
 } from '../src/lib/formation.ts';
@@ -225,4 +226,28 @@ test('formationGroups: a formação atual fora das comuns entra; repetida, vazia
   assert.ok(five(['1-1-1-1']).includes('1-1-1-1'));
   assert.deepEqual(five(['1-2-1', ' 1-2-1 ', '', 'x', undefined]), five([]));
   assert.equal(formationGroups(true, ['5-5-5']).at(-1).starters, 15); // com goleiro seriam 16
+});
+
+test('goalkeeperKey: sugestão da vaga 1 ou, sem ela, a posição ativa chamada goleiro', () => {
+  const positions = [
+    { key: 'LIN', label: 'Linha' },
+    { key: 'GOL', label: 'Goleiro' },
+  ];
+  const sport = (over) => ({ goalkeeper: true, suggest: { 1: null }, positions, ...over });
+  assert.equal(goalkeeperKey(sport({ suggest: { 1: 'LIN' } })), 'LIN'); // a sugestão do admin vence
+  assert.equal(goalkeeperKey(sport({})), 'GOL');
+  assert.equal(goalkeeperKey(sport({ suggest: {} })), 'GOL');
+  for (const label of ['goleira', 'GOLEIRO', 'Góleiro', ' Goleiro']) {
+    assert.equal(goalkeeperKey(sport({ positions: [{ key: 'G', label }] })), 'G', label);
+  }
+  assert.equal(goalkeeperKey(sport({ positions: [{ key: 'ART', label: 'Artilheiro (ex-goleiro)' }] })), null);
+  assert.equal(goalkeeperKey(sport({ positions: [] })), null); // como antes: ninguém é tratado como goleiro
+  assert.equal(goalkeeperKey(sport({ goalkeeper: false })), null);
+});
+
+test('goalkeeperKey: posição de goleiro desativada não conta', () => {
+  const row = { key: 'x', label: 'X', formation: '1-1', has_goalkeeper: true, shape: 'quadra', starters: 3 };
+  const pos = (active) => [{ key: 'GOL', label: 'Goleiro', sort: 1, active }];
+  assert.equal(goalkeeperKey(sportConfig(row, pos(true), [{ slot: 1, position: null }])), 'GOL');
+  assert.equal(goalkeeperKey(sportConfig(row, pos(false), [{ slot: 1, position: 'GOL' }])), null);
 });
