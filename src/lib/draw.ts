@@ -259,8 +259,9 @@ export function balanceText(a: number | null, b: number | null): string | null {
   return `Diferença de média: ${d} ${d === 1 ? 'ponto' : 'pontos'}`;
 }
 
-/** Falta gente para sortear? Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
+/** Falta ou sobra gente para sortear? Quem fica de fora também conta para MAX_PICKS. Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
 export function presenceIssue(present: number, mode: DrawMode): string | null {
+  if (present > MAX_PICKS) return `Marque no máximo ${MAX_PICKS} jogadores para sortear.`;
   if (mode === 'melhores') return present < 1 ? 'Marque pelo menos 1 jogador para sortear.' : null;
   return present < 2 ? 'Marque pelo menos 2 jogadores para sortear 2 times.' : null;
 }

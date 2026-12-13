@@ -372,6 +372,10 @@ test('presenceIssue', () => {
   assert.equal(presenceIssue(2, 'equilibrado'), null);
   assert.equal(presenceIssue(0, 'melhores'), 'Marque pelo menos 1 jogador para sortear.');
   assert.equal(presenceIssue(1, 'melhores'), null);
+  for (const mode of MODES) {
+    assert.equal(presenceIssue(100, mode), null); // o teto de parsePicks e do banco
+    assert.equal(presenceIssue(101, mode), 'Marque no máximo 100 jogadores para sortear.');
+  }
 });
 
 test('drawDate sai no horário de São Paulo', () => {
