@@ -139,18 +139,18 @@ Plans:
 
 Plans:
 **Wave 1** *(nada aqui depende do banco novo; pode ir para a main antes da migration)*
-- [ ] 04.1-01-PLAN.md — Banco: formação, reservas, vagas e último sorteio por time, convite com limite, leituras do admin; 04.1-verify.sql e CLAUDE.md (migration aplicada por humano) — wave 1
-- [ ] 04.1-02-PLAN.md — Arrastar e soltar no campinho e no elenco, com mouse e toque, e todo o CSS da fase (conferir à mão num celular de verdade) — wave 1
-- [ ] 04.1-03-PLAN.md — Regras puras testadas: sorteio (draw.ts), formação e tamanho do time (team.ts), geometria dos dois times (formation.ts) — wave 1
+- [x] 04.1-01-PLAN.md — Banco: formação, reservas, vagas e último sorteio por time, convite com limite, leituras do admin; 04.1-verify.sql e CLAUDE.md (migration aplicada por humano) — wave 1
+- [x] 04.1-02-PLAN.md — Arrastar e soltar no campinho e no elenco, com mouse e toque, e todo o CSS da fase (conferir à mão num celular de verdade) — wave 1
+- [x] 04.1-03-PLAN.md — Regras puras testadas: sorteio (draw.ts), formação e tamanho do time (team.ts), geometria dos dois times (formation.ts) — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion; só começa com a migration aplicada)*
-- [ ] 04.1-04-PLAN.md — O dono troca a formação no campinho e define o tamanho do time; convite mostra "Time cheio" e explica quando recusa — wave 2
+- [x] 04.1-04-PLAN.md — O dono troca a formação no campinho e define o tamanho do time; convite mostra "Time cheio" e explica quando recusa — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04.1-05-PLAN.md — Aba Sorteio: três modos, presença, prévia em duas cores, salvar; membro vê o Último sorteio — wave 3
+- [x] 04.1-05-PLAN.md — Aba Sorteio: três modos, presença, prévia em duas cores, salvar; membro vê o Último sorteio — wave 3
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 04.1-06-PLAN.md — /admin/times/[id]: formação, tamanho e último sorteio de qualquer time, com os mesmos componentes do dono — wave 4
+- [x] 04.1-06-PLAN.md — /admin/times/[id]: formação, tamanho e último sorteio de qualquer time, com os mesmos componentes do dono — wave 4
 
 ### Phase 04.2: Jogo e presença (INSERTED)
 
