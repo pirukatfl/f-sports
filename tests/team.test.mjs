@@ -14,7 +14,6 @@ import {
   isFull,
   maxPlayers,
   parseReserves,
-  playersTag,
   rosterTag,
   rosterText,
   sizeSaved,
@@ -58,12 +57,9 @@ test('rosterText', () => {
   assert.equal(rosterText(9, 8), 'Elenco: 9 de 8. Ninguém sai, mas ninguém entra até abrir vaga.');
 });
 
-test('rosterTag e playersTag', () => {
+test('rosterTag', () => {
   assert.equal(rosterTag(6, null), '6 no elenco');
   assert.equal(rosterTag(6, 8), '6/8 no elenco');
-  assert.equal(playersTag(1, null), '1 jogador');
-  assert.equal(playersTag(6, null), '6 jogadores');
-  assert.equal(playersTag(6, 8), '6/8 jogadores');
 });
 
 test('benchedBy e benchText: só quem está nas vagas que somem, da maior para a menor', () => {

@@ -55,10 +55,6 @@ export function rosterTag(members: number, max: number | null): string {
   return max === null ? `${members} no elenco` : `${members}/${max} no elenco`;
 }
 
-export function playersTag(members: number, max: number | null): string {
-  return max === null ? playerCount(members) : `${members}/${max} jogadores`;
-}
-
 /** Quem está nas vagas que somem com `starters` titulares, da maior vaga para a menor. */
 export function benchedBy<T extends { name: string; slot: number | null }>(players: readonly T[], starters: number): T[] {
   return players.filter((p) => (p.slot ?? 0) > starters).sort((a, b) => (b.slot ?? 0) - (a.slot ?? 0));
