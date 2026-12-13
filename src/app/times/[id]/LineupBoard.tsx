@@ -6,7 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
-import { TeamFormationForm, type FormationDraft } from '@/components/TeamFormationForm';
+import { NO_DRAFT, TeamFormationForm, type FormationDraft } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
 import { teamPreviewLabel } from '@/lib/formation';
 import {
@@ -137,7 +137,7 @@ export function LineupBoard({
   function editFormation() {
     if (isPending || editing) return;
     clear();
-    setDraft({ lines: sport.lines, valid: true });
+    setDraft(NO_DRAFT);
   }
 
   function closeFormation(saved?: string) {
@@ -299,12 +299,12 @@ export function LineupBoard({
             {/* Formação inválida: fica o último desenho válido, apagado. */}
             <div style={draft.valid ? undefined : { opacity: 0.5 }}>
               <Pitch
-                lines={draft.lines}
+                lines={draft.lines ?? sport.lines}
                 goalkeeper={sport.goalkeeper}
                 shape={sport.shape}
                 suggest={{}}
                 players={players}
-                label={teamPreviewLabel(draft.lines, sport.goalkeeper, 'dono')}
+                label={teamPreviewLabel(draft.lines ?? sport.lines, sport.goalkeeper, 'dono')}
               />
             </div>
           </>

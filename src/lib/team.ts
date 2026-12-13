@@ -1,7 +1,8 @@
 // Regras puras da formação e do tamanho do time (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
 // Usadas pela página do dono, pelo /admin e pelo convite.
 
-export type TeamResult = { ok: boolean; msg: string };
+/** `moved` = recusado porque a formação do time não é mais a que a tela mostrava. */
+export type TeamResult = { ok: boolean; msg: string; moved?: boolean };
 export type Who = 'dono' | 'admin';
 
 export const MAX_RESERVES = 30;
@@ -87,6 +88,11 @@ export function formationSaved(formation: string, starters: number): string {
 
 export function formationReset(formation: string): string {
   return `Formação de volta ao padrão do esporte: ${formation}.`;
+}
+
+/** A formação mudou (pelo dono, pelo admin ou no esporte) enquanto o formulário estava aberto. */
+export function formationMoved(formation: string): string {
+  return `A formação do time mudou para ${formation}. Confira e salve de novo se quiser trocar.`;
 }
 
 export function sizeSaved(max: number | null): string {

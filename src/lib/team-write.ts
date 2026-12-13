@@ -7,6 +7,7 @@ import type { createClient } from './supabase/server';
 import {
   CONFIRM_SHRINK,
   RESERVES_ERROR,
+  formationMoved,
   formationReset,
   formationSaved,
   maxPlayers,
@@ -28,7 +29,7 @@ async function readSport(db: Db, key: string) {
   return data as { formation: string; has_goalkeeper: boolean } | null;
 }
 
-/** Campos: formation e, para mandar alguém para o banco, confirm = "1". */
+/** Campos: formation, base (a formação que a tela mostrava) e, para mandar alguém para o banco, confirm = "1". */
 export async function writeFormation(db: Db, team: TeamRow, form: FormData, who: Who): Promise<TeamResult> {
   const generic = teamError(undefined, who, 'time');
   const sport = await readSport(db, team.sport);
@@ -37,6 +38,12 @@ export async function writeFormation(db: Db, team: TeamRow, form: FormData, who:
   const typed = form.get('formation');
   const next = checkFormation(typed, sport.has_goalkeeper);
   if (!next) return fail(FORMATION_COPY.get(formationIssue(typed, sport.has_goalkeeper) ?? '') ?? generic);
+  const formation = next.lines.join('-');
+
+  // Dono e admin mexem no mesmo time: uma tela aberta antes da mudança do outro não a desfaz sem avisar.
+  const base = form.get('base');
+  const now = team.formation ?? sport.formation;
+  if (base !== null && base !== now && formation !== now) return { ok: false, msg: formationMoved(now), moved: true };
 
   if (form.get('confirm') !== '1') {
     // Só decide se precisa perguntar; quem tira os jogadores das vagas que somem é o banco (team_slots).
@@ -50,7 +57,6 @@ export async function writeFormation(db: Db, team: TeamRow, form: FormData, who:
     if (benched.length > 0) return fail(CONFIRM_SHRINK);
   }
 
-  const formation = next.lines.join('-');
   const { error } = await db.rpc('set_team_formation', { p_team: team.id, p_formation: formation });
   if (error) return fail(teamError(error.code, who, 'time'));
   const reset = team.formation !== null && formation === sport.formation;

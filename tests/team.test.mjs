@@ -6,6 +6,7 @@ import {
   RESERVES_ERROR,
   benchText,
   benchedBy,
+  formationMoved,
   formationNote,
   formationReset,
   formationSaved,
@@ -93,6 +94,7 @@ test('textos da formação e do tamanho', () => {
   assert.equal(formationNote('2-2', '1-2-1'), 'Formação 2-2 · padrão 1-2-1');
   assert.equal(formationSaved('2-2', 5), 'Formação salva: 2-2, 5 titulares.');
   assert.equal(formationSaved('1', 1), 'Formação salva: 1, 1 titular.');
+  assert.equal(formationMoved('3-1'), 'A formação do time mudou para 3-1. Confira e salve de novo se quiser trocar.');
   assert.equal(formationReset('1-2-1'), 'Formação de volta ao padrão do esporte: 1-2-1.');
   assert.equal(sizeSaved(8), 'Tamanho salvo: até 8 jogadores.');
   assert.equal(sizeSaved(1), 'Tamanho salvo: até 1 jogador.');
