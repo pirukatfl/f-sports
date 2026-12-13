@@ -17,6 +17,7 @@ export function FormationSelect({
   initial,
   standard,
   selectRef,
+  inputRef,
   pending = false,
   describedBy,
   invalid = false,
@@ -31,6 +32,8 @@ export function FormationSelect({
   /** Formação do esporte, marcada como padrão na lista. */
   standard?: string;
   selectRef?: Ref<HTMLSelectElement>;
+  /** Campo de "Outra (digitar)"; null enquanto ele está fechado. */
+  inputRef?: Ref<HTMLInputElement>;
   pending?: boolean;
   describedBy?: string;
   invalid?: boolean;
@@ -79,6 +82,7 @@ export function FormationSelect({
         <label className="field">
           <span>Digite a formação</span>
           <input
+            ref={inputRef}
             className="input"
             inputMode="text"
             autoComplete="off"
