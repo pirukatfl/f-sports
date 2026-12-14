@@ -2,15 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
+import { localValue } from '@/lib/game';
+import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, type Skill } from '@/lib/ratings';
 import { plural } from '@/lib/sports';
 import type { Player } from '@/lib/types';
 import { DrawSection } from './DrawSection';
+import { GameSection } from './GameSection';
 import { TeamFormationEditor } from './TeamFormationEditor';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
@@ -22,7 +26,7 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const [teamRes, membersRes, statsRes, drawRes, drawPlayersRes] = await Promise.all([
+  const [teamRes, membersRes, statsRes, drawRes, drawPlayersRes, { game, list }, past] = await Promise.all([
     // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
@@ -35,12 +39,16 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
     supabase.rpc('admin_team_skill_stats', { p_team: id }),
     supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
     supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
+    // Jogo, presenças e locais já usados: se a leitura falha, a página também falha (nunca vira "sem jogo").
+    readGame(supabase, id),
+    readPlaces(supabase, id),
   ]);
   if (teamRes.error || membersRes.error || statsRes.error || drawRes.error || drawPlayersRes.error) throw new Error('admin: leitura falhou');
   const team = teamRes.data as TeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
   const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
+  const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
 
   const [sportRes, positionsRes, slotsRes, skillsRes, selfRes] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
@@ -106,9 +114,21 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
           </div>
         </section>
 
+        <GameSection
+          teamId={team.id}
+          game={game}
+          list={list}
+          past={past}
+          players={players}
+          config={config}
+          now={localValue(new Date())}
+        />
+
         <DrawSection teamId={team.id} teamName={team.name} players={players} sport={sport} config={config} saved={saved} />
       </main>
       <BottomNav />
+      {/* O time responde enquanto o painel está aberto em outra aba ou no celular. */}
+      {live && <RefreshOnReturn />}
     </div>
   );
 }
