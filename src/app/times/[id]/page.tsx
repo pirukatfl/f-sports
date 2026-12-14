@@ -294,8 +294,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
       </main>
       <BottomNav current="campinho" teamId={team.id} />
       <RememberTeam id={team.id} />
-      {/* Em todas as abas: o jogo aberto muda enquanto o app está fechado. */}
-      {live && <RefreshOnReturn />}
+      {/* Em todas as abas e também sem jogo aberto: o dono abre o próximo enquanto o app está fechado, e quem volta
+          precisa ver o jogo novo. router.refresh() mantém o que as ilhas guardam (formulário, prévia, painel). */}
+      <RefreshOnReturn />
     </div>
   );
 }
