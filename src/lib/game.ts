@@ -287,6 +287,35 @@ export function drawPositions(
   );
 }
 
+/**
+ * O que alimenta o sorteio de um jogo: quem está confirmado (com vaga) e quem está confirmado no gol. Quem está na espera,
+ * quem não vai e quem não respondeu não entram: só mudar uma destas coisas muda o sorteio. Mesma chave no navegador e no
+ * servidor, as duas a partir de team_game_list.
+ */
+export function presenceKey(list: readonly Presence[]): string {
+  return list
+    .filter((p) => p.wait === 0 && p.answer !== 'out')
+    .map((p) => `${p.user_id}:${p.answer === 'goal' ? 'g' : 'l'}`)
+    .sort()
+    .join(',');
+}
+
+/** De qual jogo e de qual lista de confirmados saiu uma prévia. Prévia sem jogo não tem `from`. */
+export type DrawFrom = { id: string; key: string };
+
+/**
+ * A prévia saiu da lista de presença de um jogo e esta lista já não é a de agora? `from` vem do navegador: formato
+ * errado também conta como velho. Sem `from` (prévia feita sem jogo) nada é comparado. `now` = o jogo aberto ou
+ * começado de agora; com outro jogo, ou sem jogo, a lista da prévia deixou de existir.
+ */
+export function presenceStale(from: unknown, now: { id: string; list: readonly Presence[] } | null): boolean {
+  if (from === undefined || from === null) return false;
+  if (typeof from !== 'object') return true;
+  const f = from as Record<string, unknown>;
+  if (typeof f.id !== 'string' || typeof f.key !== 'string') return true;
+  return now === null || now.id !== f.id || presenceKey(now.list) !== f.key;
+}
+
 // ───────── Textos ─────────
 // As frases do Copywriting Contract que dependem de dados. Os nomes chegam completos; a tela mostra o primeiro nome.
 

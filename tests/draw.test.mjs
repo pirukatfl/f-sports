@@ -6,6 +6,7 @@ import {
   DRAW_FEW,
   DRAW_MODES,
   DRAW_SAVED,
+  DRAW_PRESENCE,
   DRAW_STALE,
   balanceText,
   draw,
@@ -388,6 +389,7 @@ test('textos fixos', () => {
   assert.equal(DRAW_DONE, 'Sorteio feito. Confira e salve para o time ver.');
   assert.equal(DRAW_SAVED, 'Sorteio salvo. O time já pode ver.');
   assert.equal(DRAW_STALE, 'A formação do time mudou. Sorteie de novo.');
+  assert.equal(DRAW_PRESENCE, 'A lista de presença mudou. Sorteie de novo.');
   assert.equal(DRAW_CLEARED, 'Sorteio apagado.');
   assert.equal(DRAW_FEW, 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.');
   assert.equal(leftText('Caio'), 'Caio saiu do time. Sorteie de novo.');

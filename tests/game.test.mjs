@@ -37,6 +37,8 @@ import {
   parseReserves,
   parseWhen,
   placesChange,
+  presenceKey,
+  presenceStale,
   placesTotal,
   recentPlaces,
   reserveOptions,
@@ -394,6 +396,50 @@ test('sorteio: 14 confirmados dão sempre 10 titulares e 4 sem lado', () => {
     const sides = [1, 2, null].map((s) => picks.filter((p) => p.side === s).length);
     assert.deepEqual(sides, [5, 5, 4], `semente ${seed}`);
   });
+});
+
+// Prévia de sorteio e lista de presença (WR-02): só quem está confirmado, e no gol, conta.
+
+test('presenceKey: só confirmados entram, com a lista (gol ou linha) de cada um, em qualquer ordem', () => {
+  const list = [...queue('goal', ['g1', 'g2', 'g3'], 2), ...queue('line', ['a', 'b', 'c'], 2), ...out('x')];
+  assert.equal(presenceKey(list), 'a:l,b:l,g1:g,g2:g');
+  assert.equal(presenceKey([...list].reverse()), presenceKey(list));
+  assert.equal(presenceKey([]), '');
+});
+
+test('presenceStale: sem `from` (prévia sem jogo) nada é comparado, mesmo que um jogo exista agora', () => {
+  const now = { id: 'g', list: queue('line', ['a'], 12) };
+  for (const from of [undefined, null]) {
+    assert.equal(presenceStale(from, now), false);
+    assert.equal(presenceStale(from, null), false);
+  }
+});
+
+test('presenceStale: a mesma lista de confirmados no mesmo jogo não é velha', () => {
+  const list = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 2), ...out('x')];
+  const from = { id: 'g', key: presenceKey(list) };
+  assert.equal(presenceStale(from, { id: 'g', list }), false);
+  // quem está na espera ou não vai muda sem tocar no sorteio
+  const idle = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c', 'd'], 2), ...out('x', 'y')];
+  assert.equal(presenceStale(from, { id: 'g', list: idle }), false);
+});
+
+test('presenceStale: sai um confirmado, entra um da espera, troca de lista ou de jogo, ou o jogo acaba', () => {
+  const list = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 2)];
+  const from = { id: 'g', key: presenceKey(list) };
+  const left = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'c'], 2)]; // b saiu, c subiu
+  assert.equal(presenceStale(from, { id: 'g', list: left }), true);
+  const more = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 3)]; // c subiu sem ninguém sair
+  assert.equal(presenceStale(from, { id: 'g', list: more }), true);
+  const moved = [...queue('goal', ['g1', 'a'], 2), ...queue('line', ['b', 'c'], 2)]; // a passou da linha para o gol
+  assert.equal(presenceStale(from, { id: 'g', list: moved }), true);
+  assert.equal(presenceStale(from, { id: 'outro', list }), true);
+  assert.equal(presenceStale(from, null), true);
+});
+
+test('presenceStale: `from` malformado vindo do navegador conta como velho', () => {
+  const now = { id: 'g', list: [] };
+  for (const bad of ['g', 1, [], {}, { id: 'g' }, { key: '' }, { id: 1, key: '' }]) assert.equal(presenceStale(bad, now), true);
 });
 
 // ───────── textos ─────────
