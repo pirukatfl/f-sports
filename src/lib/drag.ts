@@ -20,7 +20,8 @@ export function passed(dx: number, dy: number): boolean {
 /** Valor de data-drop sob o ponteiro. null = fora de um alvo, ou o lugar onde o jogador já está: soltar aí cancela. */
 export function parseDrop(value: string | undefined, from: number | null): DropTarget | null {
   if (value === 'banco') return from === null ? null : 'banco';
-  if (value === undefined || !/^([1-9]|1[0-5])$/.test(value)) return null;
+  // 101..115 = vagas do Time B no campinho de dois times (lib/sides).
+  if (value === undefined || !/^([1-9]|1[0-5]|10[1-9]|11[0-5])$/.test(value)) return null;
   const slot = Number(value);
   return slot === from ? null : slot;
 }

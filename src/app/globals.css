@@ -57,7 +57,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Moldura da página */
 .frame {
-  min-height: 100dvh; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column;
+  min-height: 100dvh; max-width: 1680px; margin: 0 auto; display: flex; flex-direction: column;
   border-inline: 1px solid var(--outline-variant); background: var(--surface);
 }
 .frame.narrow { max-width: 480px; }
@@ -90,8 +90,8 @@ button, input, select { font: inherit; color: inherit; }
 .workspace > .main { min-width: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
 .workspace > .rail { display: flex; flex-direction: column; gap: var(--gl); padding: var(--gm); }
 @media (min-width: 1024px) {
-  .workspace { grid-template-columns: 9fr 3fr; }
-  .workspace.w-8-4 { grid-template-columns: 8fr 4fr; }
+  .workspace { grid-template-columns: minmax(0, 1fr) 360px; }
+  .workspace.w-8-4 { grid-template-columns: minmax(0, 1fr) 400px; }
   .workspace.w-5-7 { grid-template-columns: 5fr 7fr; }
   .workspace > .main { border-bottom: 0; border-right: 1px solid var(--on-surface); }
 }
@@ -268,14 +268,14 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .pitch .six.r, .pitch .nine.r { right: 0; border-right-width: 0; border-radius: 999px 0 0 999px; }
 .pitch.handebol .goal { width: 2%; height: 15%; }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
-.pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); container-type: inline-size; }
+.pitch.dense { min-height: max(260px, calc(var(--depth) * 76px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spot .dot, .ghost .dot {
-  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
   font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 14px; border-radius: 4px; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 16px; border-radius: 4px; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .spot .dot.face { position: relative; }
 .spot .dot.face > :not(.no), .ghost .dot.face > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .spot .no {
@@ -285,10 +285,10 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 }
 .spot.empty .dot { background: transparent; border-style: dashed; color: var(--pitch-line); }
 .spot.empty .name { background: transparent; color: var(--pitch-line); }
-.pitch.dense .spot .dot { width: 32px; height: 32px; }
+.pitch.dense .spot .dot { width: 44px; height: 44px; }
 /* Celular (IN-09): com 6 colunas o passo é 12,4% da largura do campinho (~42px em 343px) e a pílula de 48px
    cobriria a vizinha. Ela encolhe com a largura (11cqw < 12,4%); a partir de ~440px continua 48px. */
-.pitch.dense .spot .name { max-width: min(48px, 11cqw); }
+.pitch.dense .spot .name { max-width: min(56px, 11cqw); }
 
 /* Painel admin (fase 4): linhas editáveis de posições e habilidades e grade das sugestões por vaga. */
 .entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px; }
@@ -481,9 +481,9 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .pitch-scroll { overflow-x: auto; }
 /* Cada time ocupa 34% da largura, então 40px por coluna deixariam os nomes (36px) se cobrirem com 5+ colunas por time.
    54px por coluna menos 108px dá ~36px entre colunas vizinhas; 4 por time (1-2-1 + goleiro) cabem em 360px sem rolar. */
-.pitch.duo { min-width: calc(var(--cols) * 54px - 108px); min-height: max(260px, calc(var(--depth, 0) * 64px)); }
-.pitch.duo .spot .dot { width: 32px; height: 32px; }
-.pitch.duo .spot .name { max-width: 36px; }
+.pitch.duo { min-width: calc(var(--cols) * 64px - 128px); min-height: max(260px, calc(var(--depth, 0) * 76px)); }
+.pitch.duo .spot .dot { width: 44px; height: 44px; }
+.pitch.duo .spot .name { max-width: 44px; }
 .spot.home .dot { border-width: 2px; border-color: var(--team-home); }
 .spot.away .dot { border-width: 2px; border-color: var(--team-away); }
 .spot.away:not(.empty) .dot { background: var(--team-away); } /* sem foto, as iniciais ficam na cor do time */
@@ -510,3 +510,45 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 @media (min-width: 1024px) {
   .draw-panel { max-width: 640px; margin: 0 var(--gxl) var(--gxl); border: 1px solid var(--outline-variant); }
 }
+
+/* Densidade (aproveitar o espaço): telas largas usam a largura toda. */
+@media (min-width: 1024px) {
+  .rail.sticky { position: sticky; top: 49px; align-self: start; max-height: calc(100dvh - 49px); overflow-y: auto; }
+}
+/* Campinho e elenco lado a lado quando há espaço; o campinho fica fixo ao rolar a lista. */
+.board { display: flex; flex-direction: column; }
+@media (min-width: 1200px) {
+  .board { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .board > .section:first-child { position: sticky; top: 49px; border-bottom: 0; border-right: 1px solid var(--on-surface); }
+  .board > .section + .section { border-bottom: 0; }
+}
+/* Meus times: cartões em grade em vez de uma lista estreita. */
+.list.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gs); border: 0; border-radius: 0; overflow: visible; }
+.list.cards > li { border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
+.list.cards > li + li { border-top: 1px solid var(--on-surface); }
+.list.cards a { height: 100%; }
+/* Perfil: dados à esquerda, autoavaliação à direita. */
+@media (min-width: 1024px) {
+  .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+  .profile-grid > .section { border-bottom: 1px solid var(--outline-variant); }
+  .profile-grid > :first-child { grid-column: 1 / -1; }
+  .profile-grid > #autoavaliacao { grid-column: 2; grid-row: 2 / span 10; border-left: 1px solid var(--outline-variant); }
+  .profile-grid > .section:not(:first-child):not(#autoavaliacao) { grid-column: 1; }
+}
+
+/* Telas largas: bolinhas ainda maiores, sobretudo no sorteio, onde o campinho ocupa a coluna toda. */
+@media (min-width: 1024px) {
+  .spot .dot, .ghost .dot { width: 64px; height: 64px; font-size: 13px; }
+  .spot .name, .ghost .name { font-size: 13px; line-height: 18px; max-width: 140px; }
+  .pitch.dense .spot .dot, .pitch.duo .spot .dot { width: 56px; height: 56px; }
+  .pitch.duo .spot .name, .pitch.dense .spot .name { max-width: 72px; }
+}
+
+/* Banco de reservas: círculos fora do campinho, alvo do arraste "Banco". */
+.bench {
+  display: flex; flex-wrap: wrap; gap: var(--gs) var(--gm); padding: var(--gm); min-height: 96px;
+  background: var(--pitch); border: 2px dashed var(--pitch-line); border-radius: var(--r-xl);
+}
+.bench.over { background: var(--primary); }
+.bench .spot { position: relative; transform: none; }
+.bench .spot.sel::before { top: -12px; }

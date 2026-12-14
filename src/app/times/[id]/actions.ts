@@ -23,7 +23,7 @@ import { writeDraw, writeFormation } from '@/lib/team-write';
  * Manda o jogador para um slot (1..titulares do esporte do time) ou para o banco (null). Troca com o ocupante numa única
  * chamada ao banco. O formato é checado aqui; a vaga real é do banco (set_lineup_slot responde 22023 se ela não existe).
  */
-export async function moveToSlot(teamId: string, userId: string, slot: number | null): Promise<LineupResult> {
+export async function moveToSlot(teamId: string, userId: string, slot: number | null, side: 1 | 2 = 1): Promise<LineupResult> {
   const supabase = await createClient();
   // Server Actions são endpoints POST públicos: autentica aqui, sem confiar no isOwner da página.
   const {
@@ -35,7 +35,7 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
   if (!isUuid(teamId) || !isUuid(userId) || s === undefined) return { ok: false, error: lineupError(undefined) };
 
   // Argumentos nomeados iguais aos parâmetros do SQL. O dono é checado dentro da função (RLS/42501).
-  const { error } = await supabase.rpc('set_lineup_slot', { p_team: teamId, p_user: userId, p_slot: s });
+  const { error } = await supabase.rpc('set_lineup_slot', { p_team: teamId, p_user: userId, p_slot: s, p_side: side === 2 ? 2 : 1 });
   if (error) {
     if (error.code === 'P0002') {
       revalidatePath(`/times/${teamId}`);

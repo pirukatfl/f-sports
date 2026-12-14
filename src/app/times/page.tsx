@@ -52,7 +52,7 @@ export default async function TeamsPage({ searchParams }: Props) {
             {errMsg && <p className="alert" role="alert">{errMsg}</p>}
             {gamesFailed && Boolean(teams?.length) && <p className="muted" role="status">Não foi possível carregar os jogos agora.</p>}
             {teams?.length ? (
-              <ul className="list">
+              <ul className="list cards">
                 {teams.map((t) => {
                   const game = games.get(t.id);
                   return (

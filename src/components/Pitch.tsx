@@ -23,6 +23,7 @@ export function Pitch({
   dnd,
   preview,
   teams,
+  duo,
   label,
 }: {
   lines: number[];
@@ -36,6 +37,8 @@ export function Pitch({
   dnd?: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null; savingIds: string[] };
   preview?: boolean;
   teams?: { away: Player[] | null };
+  /** Editável com os dois times no mesmo campinho: o Time B usa as vagas 101 em diante (lib/sides). */
+  duo?: boolean;
   label?: string;
 }) {
   const spots = formationSpots(lines, goalkeeper);
@@ -111,6 +114,14 @@ export function Pitch({
   }
 
   const bySlot = inSlots(players);
+  // Vagas na tela: 1..N; no campinho de dois times o Time B (azul, espelhado) segue com 101..N+100.
+  const layout: { key: number; at: [number, number]; color?: 'home' | 'away' }[] = duo
+    ? [
+        ...duoSpots(lines, goalkeeper, 'a').map((at, i) => ({ key: i + 1, at, color: 'home' as const })),
+        ...duoSpots(lines, goalkeeper, 'b').map((at, i) => ({ key: i + 101, at, color: 'away' as const })),
+      ]
+    : spots.map((at, i) => ({ key: i + 1, at }));
+  const base = (slot: number) => (slot > 100 ? slot - 100 : slot);
   const selected = selectedId ? players.find((p) => p.user_id === selectedId) : undefined;
   const editable = onPick !== undefined;
   const draggingId = dnd?.draggingId ?? null;
@@ -118,11 +129,10 @@ export function Pitch({
   const body = (
     <>
       {marks}
-      {spots.map(([x, y], i) => {
-        const slot = i + 1;
+      {layout.map(({ key: slot, at: [x, y], color }) => {
         const p = bySlot.get(slot);
         const pos = { left: `${x}%`, top: `${y}%` };
-        const inner = face(p, choosing ? hint(slot) : '--');
+        const inner = face(p, choosing ? hint(base(slot)) : '--');
         if (!editable) {
           return (
             <div key={slot} className={`spot${p ? '' : ' empty'}`} style={pos}>
@@ -134,6 +144,7 @@ export function Pitch({
         const spotCls = [
           'spot',
           p ? '' : 'empty',
+          p && color ? color : '',
           p && p.user_id === selectedId ? 'sel' : '',
           choosing && !lifting ? 'target' : '',
           p && dnd ? 'dnd' : '',
@@ -160,7 +171,7 @@ export function Pitch({
             data-slot={slot}
             data-drop={slot}
             aria-pressed={p && p.user_id === selectedId ? true : undefined}
-            aria-label={spotLabel(slot, suggest[slot] ?? null, p, selected)}
+            aria-label={spotLabel(base(slot), suggest[base(slot)] ?? null, p, selected)}
             disabled={disabled}
             onClick={() => onPick(slot)}
             {...(p && dnd?.sourceProps(p.user_id, slot))}
@@ -172,6 +183,16 @@ export function Pitch({
     </>
   );
   // Com botões dentro, role="img" os esconderia de leitores de tela: no modo editável vira grupo.
+  if (editable && duo) {
+    const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
+    return (
+      <div className="pitch-scroll">
+        <div className={`pitch duo dense${shape === 'campo' ? ' campo' : ''}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
+          {body}
+        </div>
+      </div>
+    );
+  }
   return editable ? (
     <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>
   ) : (
