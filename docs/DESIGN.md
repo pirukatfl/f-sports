@@ -15,7 +15,7 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 | Tinta | `--primary #0F172A` (títulos, contornos fortes, item ativo) |
 | Superfícies | `--surface #F6F8FB`, `--surface-lowest #FFF`, `--surface-low #EDF2F7`, `--surface-container #E2E8F0` |
 | Texto | `--on-surface #0F172A`, `--on-surface-variant #475569`, `--outline #64748B`, `--outline-variant #CBD5E1` |
-| Campinho/times | `--pitch #0F6B3E`, `--pitch-line #A7F3D0`, `--team-home #DC2626`, `--team-away #1D4ED8` |
+| Campinho/times | `--pitch #0F6B3E`, `--pitch-line #A7F3D0` (verde do campo; cada quadra troca os dois, ver Quadras), `--pitch-ring` (anel dos jogadores), `--team-home #DC2626`, `--team-away #1D4ED8` |
 | Estado | `--success #047857`, `--error #DC2626` |
 | Espaço | `--gx 4` `--gs 8` `--gm 16` `--gl 24` `--gxl 32` `--section 48` (px) |
 | Cantos | `--r-sm 6` `--r 10` `--r-md 12` `--r-lg 16` `--r-xl 24` (px) |
@@ -37,7 +37,22 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 - `.tabs` (segmentado, `aria-selected`), `.alert` / `.alert.ok`, `.tag` (`-outline`, `-dark`, `-soft`, `-home`).
 - `.card` (+ `.strong`), `.list` (lista com divisórias), `.spec` (ficha chave/valor), `.avatar` (+ `.sm`).
 - `.table-wrap > .table` (elenco: `.r`, `.score`, `tr.me`, `tr.sep`).
-- `.pitch` com `.line.mid/.circle/.box.l/.box.r` e `.spot > .dot + .name` (componente `Pitch`).
+- `.pitch` com os traços do desenho (`.line.mid/.circle/.box.l/.box.r`, `.goal`, `.net`, `.atk`, `.key`, `.arc`, `.hoop`, `.six`, `.nine`) e `.spot > .dot + .name` (componente `Pitch`). Traços por desenho em `src/lib/courts.ts`; cor e traço em `.pitch.<desenho>` no CSS.
+
+## Quadras (`sports.shape`)
+Oito desenhos, só CSS: a classe do `.pitch` é a chave. `--pitch-line` (traços e texto das vagas vazias) e `--pitch-ring` (anel dos jogadores) passam de 4,5:1 sobre `--pitch`; nas quadras claras tinta e branco trocam de lugar (nome, foco, seleção).
+| Chave | Nome no /admin | `--pitch` | `--pitch-line` | Traços |
+|---|---|---|---|---|
+| `quadra` | Quadra de futsal | `#17306B` | `#DBEAFE` | meio, círculo, áreas em D |
+| `campo` | Campo de futebol | `#0F6B3E` | `#A7F3D0` | meio, círculo, áreas, gols |
+| `society` | Campo society | `#5FCF7B` | `#0B3D22` | meio, círculo, áreas |
+| `volei` | Quadra de vôlei | `#C4531A` | `#FFFFFF` | rede, linhas de ataque |
+| `areia` | Quadra de areia (vôlei) | `#ECD49B` | `#4A3210` | rede |
+| `basquete` | Quadra de basquete | `#C68642` | `#2E1A08` | meio, círculo, garrafões, arcos de três, cestas |
+| `handebol` | Quadra de handebol | `#0E7490` | `#FFFFFF` | meio, áreas de 6 m, linhas de 9 m, gols |
+| `futebol_areia` | Campo de areia (futebol) | `#ECD49B` | `#4A3210` | meio, gols |
+- Esportes de rede: com um time o campinho é a metade dele (rede na borda direita); com dois a rede fica no meio.
+- Valor desconhecido vira `quadra`; o tamanho de vagas e nomes não muda com o desenho.
 
 ## Voz
 - Direto, esportivo, brasileiro. Sentence case em títulos; CAIXA ALTA só em rótulos mono.

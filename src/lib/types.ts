@@ -2,8 +2,8 @@
 /** Sigla da posição no esporte do time (positions.key, ex.: 'GOL'). */
 export type Position = string;
 
-/** Desenho do campinho (sports.shape). */
-export type PitchShape = 'quadra' | 'campo';
+export type { PitchShape } from './courts.ts';
+import type { PitchShape } from './courts.ts';
 
 /** Esporte do time, montado uma vez por página e passado às ilhas de cliente (dados simples e serializáveis). */
 export type SportConfig = {

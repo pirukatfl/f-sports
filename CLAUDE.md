@@ -25,7 +25,7 @@ Produto completo em `docs/BRIEFING.md`.
 
 ## Domínio (resumo)
 - `profiles` (nome, foto) · `admins` (quem é admin; só o SQL Editor grava) · `is_admin()` (usada nas policies e no `/admin`)
-- `sports` (`formation` = só as linhas de linha, ex. `1-2-1`; `has_goalkeeper`; `starters` gerado = soma das linhas + goleiro; `shape` quadra/campo; `active`) · `positions` (sigla por esporte, chave imutável) · `sport_slots` (só a posição sugerida de cada vaga; vale enquanto o time segue a formação do esporte; um gatilho acompanha a formação)
+- `sports` (`formation` = só as linhas de linha, ex. `1-2-1`; `has_goalkeeper`; `starters` gerado = soma das linhas + goleiro; `shape` = um dos 8 desenhos de quadra de `src/lib/courts.ts`: quadra (futsal), campo, society, volei, areia, basquete, handebol, futebol_areia; `active`) · `positions` (sigla por esporte, chave imutável) · `sport_slots` (só a posição sugerida de cada vaga; vale enquanto o time segue a formação do esporte; um gatilho acompanha a formação)
 - `teams` (dono, `sport` escolhido na criação, nunca muda; `formation` própria, null = segue o esporte, só muda por `set_team_formation`, dono ou admin; o elenco não tem limite) · `team_members` (`sport` copiado do time; `position` = sigla do esporte, número, `slot` 1..titulares do time = titular, aponta para `team_slots`, null = banco)
 - `team_slots` (uma linha por titular do time; só gatilhos gravam; vaga que some manda o jogador para o banco)
 - `team_invites` (token com validade; `accept_invite(token)` faz o usuário entrar; `invite_team_name(token)` dá o nome do time)

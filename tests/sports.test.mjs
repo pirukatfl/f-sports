@@ -11,7 +11,8 @@ import {
   parseLabel,
   parsePositionKey,
   parseShort,
-  parseShape,
+  sportWriteError,
+  SHAPE_PENDING,
   shiftSuggestions,
   slotSuggestion,
   slotGroups,
@@ -96,10 +97,12 @@ test('parseShort: vazio tira, válido em caixa alta, inválido undefined', () =>
   for (const bad of ['P', 'PASSE', 'P1', 'ÇA']) assert.equal(parseShort(bad), undefined, bad);
 });
 
-test('parseShape', () => {
-  assert.equal(parseShape('quadra'), 'quadra');
-  assert.equal(parseShape('campo'), 'campo');
-  for (const bad of ['oval', '', null, undefined, 'Quadra']) assert.equal(parseShape(bad), null);
+test('sportWriteError: o check do desenho tem texto próprio, o resto segue adminError', () => {
+  const shape = { code: '23514', message: 'new row for relation "sports" violates check constraint "sports_shape_check"' };
+  assert.equal(sportWriteError(shape), SHAPE_PENDING);
+  assert.equal(sportWriteError({ code: '23514', message: 'violates check constraint "sports_formation_check"' }), GENERIC);
+  assert.equal(sportWriteError({ code: '42501', message: 'x' }), 'Só o admin pode mudar os esportes.');
+  for (const bad of [null, undefined, {}, { code: '23514' }]) assert.equal(sportWriteError(bad), GENERIC);
 });
 
 test('visibleSuggestions: só as vagas 1..titulares, sem perder as de cima (WR-02)', () => {

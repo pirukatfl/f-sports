@@ -22,15 +22,17 @@ import {
   movedMsg,
   parseLabel,
   parsePositionKey,
-  parseShape,
   parseShort,
   skillKey,
   skillKeyVariant,
   slotGroups,
   slotSuggestion,
   sportKey,
+  sportWriteError,
+  SHAPE_INVALID,
   type EntryKind,
 } from '@/lib/sports';
+import { parseShape } from '@/lib/courts';
 
 /**
  * Resposta das actions chamadas por componentes cliente do editor: texto fixo em pt-BR. `saved` = falhou só uma
@@ -68,6 +70,8 @@ export async function createSport(form: FormData): Promise<AdminResult & { key?:
   if (!key) return fail(adminErro('letras') ?? GENERIC);
   const formation = checkFormation(form.get('formation'), goalkeeper);
   if (!formation) return fail(GENERIC);
+  const shape = parseShape(form.get('shape'));
+  if (!shape) return fail(SHAPE_INVALID);
 
   // Novo esporte vai para o fim da lista.
   const { data: last, error: lastError } = await supabase
@@ -79,14 +83,14 @@ export async function createSport(form: FormData): Promise<AdminResult & { key?:
   if (lastError) return fail(adminError(lastError.code));
   const sort = (typeof last?.sort === 'number' ? last.sort : 0) + 1;
 
-  // Nasce desativado (default do banco) e com desenho quadra; a formação vai aparada (só linhas de linha).
+  // Nasce desativado (default do banco) e com o desenho escolhido; a formação vai aparada (só linhas de linha).
   const { error } = await supabase
     .from('sports')
-    .insert({ key, label, formation: formation.lines.join('-'), has_goalkeeper: goalkeeper, shape: 'quadra', sort })
+    .insert({ key, label, formation: formation.lines.join('-'), has_goalkeeper: goalkeeper, shape, sort })
     .select('key')
     .single();
-  // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin (adminError).
-  if (error) return fail(error.code === '23505' ? (adminErro('repetido') ?? GENERIC) : adminError(error.code));
+  // 23505 = chave repetida (sports_pkey); 42501 = RLS/grant de admin; 23514 = desenho que o banco ainda não aceita.
+  if (error) return fail(error.code === '23505' ? (adminErro('repetido') ?? GENERIC) : sportWriteError(error));
 
   revalidatePath('/admin');
   return { ok: true, msg: adminOk('criado', label) ?? '', key };
@@ -142,7 +146,7 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   const f = checkFormation(form.get('formation'), goalkeeper);
   if (!f) return fail(GENERIC);
   const shape = parseShape(form.get('shape'));
-  if (!shape) return fail(GENERIC);
+  if (!shape) return fail(SHAPE_INVALID);
 
   // 1. Toda leitura e validação antes de escrever: um erro aqui não muda nada no banco (WR-03).
   const [sportRes, positionsRes, storedRes] = await Promise.all([
@@ -190,7 +194,7 @@ export async function saveFormation(sport: string, form: FormData): Promise<Admi
   if (error || !data?.length) {
     revalidatePath('/', 'layout');
     // A RLS transforma o UPDATE de quem não é admin em 0 linhas (RESEARCH Pitfall 8).
-    return fail(adminError(error ? error.code : '42501'));
+    return fail(error ? sportWriteError(error) : adminError('42501'));
   }
 
   // 3. As sugestões, só depois: as vagas novas nascem no gatilho do passo 2. Cada grupo confere as linhas gravadas;

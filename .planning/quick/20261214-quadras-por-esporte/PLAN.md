@@ -32,7 +32,7 @@ Existing values keep their meaning: `quadra` is the futsal court, `campo` the fo
 
 ## Database: two files, applied by the user
 
-1. `supabase/migrations/20261216000000_quadras.sql`: in one transaction, replace the check of `sports.shape` with the eight values. Find the constraint's real name on a local database. Nothing else changes; futsal stays `quadra` and turns blue through CSS.
+1. `supabase/migrations/20261216100000_quadras.sql`: in one transaction, replace the check of `sports.shape` with the eight values. Find the constraint's real name on a local database. Nothing else changes; futsal stays `quadra` and turns blue through CSS.
 2. `supabase/scripts/adicionar-esportes.sql`: reusable script, in one transaction, for the SQL Editor. Data first in an easy-to-edit block with a short pt-BR explanation and a commented example of one more sport; the generic part below never needs editing.
    - A sport whose key already exists is left exactly as it is (nothing overwritten, no positions or skills added), and the script says so.
    - Safe to run again. It fails as a whole on wrong data (number of slot suggestions different from starters, unknown court, repeated skill key) with a readable pt-BR message.
