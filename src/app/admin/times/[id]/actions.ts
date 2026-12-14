@@ -39,11 +39,11 @@ export async function saveTeamFormation(teamId: string, form: FormData): Promise
 }
 
 /** Salva o sorteio de qualquer time (D-07). Não muda a escalação. */
-export async function saveDraw(teamId: string, mode: unknown, picks: unknown): Promise<DrawSaveResult> {
+export async function saveDraw(teamId: string, mode: unknown, picks: unknown, drawn: unknown): Promise<DrawSaveResult> {
   const supabase = await requireAdmin();
   const team = await anyTeam(supabase, teamId);
   const result = team
-    ? await writeDraw(supabase, team.id, mode, picks, 'admin')
+    ? await writeDraw(supabase, team, mode, picks, drawn, 'admin')
     : { ok: false, msg: teamError('P0002', 'admin', 'sorteio') };
   refresh(teamId);
   return result;

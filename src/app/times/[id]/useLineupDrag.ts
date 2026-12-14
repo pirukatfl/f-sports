@@ -124,7 +124,7 @@ export function useLineupDrag({
     const g: Gesture = { id, from, pid, x0: x, y0: y, x, y, phase: 'toque', listeners, frame: 0 };
     gesture.current = g;
 
-    function on(type: 'pointermove' | 'pointerup' | 'pointercancel' | 'lostpointercapture', run: () => void) {
+    function on(type: 'pointermove' | 'pointerup' | 'pointercancel' | 'lostpointercapture', run: (ev: PointerEvent) => void) {
       document.addEventListener(
         type,
         (ev) => {
@@ -135,12 +135,14 @@ export function useLineupDrag({
             g.x = ev.clientX;
             g.y = ev.clientY;
           }
-          run();
+          run(ev);
         },
         { signal: listeners.signal },
       );
     }
-    on('pointermove', () => {
+    on('pointermove', (ev) => {
+      // Nada apertado: o pointerup se perdeu (ex.: menu aberto por Ctrl+clique no Mac). O gesto acaba sem soltar ninguém.
+      if (ev.buttons === 0) return release(g, false);
       if (g.phase === 'toque' && passed(g.x - g.x0, g.y - g.y0)) start(g);
       if (g.phase === 'arraste') track(g);
     });

@@ -175,20 +175,20 @@ export async function setNumber(teamId: string, userId: string, raw: string): Pr
 }
 
 /** Autentica e lê o time do dono. Um teamId de outro time (ou de um time em que só é membro) não acha linha. */
-async function ownTeam(teamId: string) {
+async function ownTeam(teamId: string, what: 'time' | 'sorteio' = 'time') {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: SESSION_EXPIRED };
-  if (!isUuid(teamId)) return { error: teamError(undefined, 'dono', 'time') };
+  if (!isUuid(teamId)) return { error: teamError(undefined, 'dono', what) };
   const { data: team, error } = await supabase
     .from('teams')
     .select('id, sport, formation')
     .eq('id', teamId)
     .eq('owner_id', user.id)
     .maybeSingle();
-  if (!team) return { error: teamError(error ? undefined : '42501', 'dono', 'time') };
+  if (!team) return { error: teamError(error ? undefined : '42501', 'dono', what) };
   return { supabase, team };
 }
 
@@ -212,14 +212,10 @@ export async function saveTeamSize(teamId: string, form: FormData): Promise<Team
 }
 
 /** Salva o sorteio (D-05). Não muda a escalação. Quem pode salvar é decidido em save_team_draw. */
-export async function saveDraw(teamId: string, mode: unknown, picks: unknown): Promise<DrawSaveResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, msg: SESSION_EXPIRED };
-  if (!isUuid(teamId)) return { ok: false, msg: teamError(undefined, 'dono', 'sorteio') };
-  const result = await writeDraw(supabase, teamId, mode, picks, 'dono');
+export async function saveDraw(teamId: string, mode: unknown, picks: unknown, drawn: unknown): Promise<DrawSaveResult> {
+  const own = await ownTeam(teamId, 'sorteio');
+  if (own.error !== undefined) return { ok: false, msg: own.error };
+  const result = await writeDraw(own.supabase, own.team, mode, picks, drawn, 'dono');
   // Em qualquer desfecho: se alguém saiu ou a formação mudou, o próximo sorteio precisa dos dados de agora.
   revalidatePath(`/times/${teamId}`);
   return result;

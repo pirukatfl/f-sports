@@ -6,10 +6,12 @@ export type DrawPick = { user_id: string; side: 1 | 2 | null; slot: number | nul
 export type Rng = () => number;
 export type DrawSetup = {
   starters: number; // T: titulares do time
-  gkKey: string | null; // sigla do goleiro (sugestão da vaga 1 do esporte) ou null sem goleiro
+  gkKey: string | null; // sigla do goleiro (goalkeeperKey do esporte) ou null
   suggest: Record<number, string | null>; // sugestões do time (vazio com formação própria)
   neutral: number; // nota de quem não tem nota (START = 70)
 };
+/** Formação e goleiro com que a prévia foi sorteada. */
+export type DrawnWith = { formation: string; goalkeeper: boolean };
 export type SavedDraw = { mode: DrawMode; formation: string; goalkeeper: boolean; createdAt: string; picks: DrawPick[] };
 /** Resultado de salvar; `left` = ids de quem saiu do time entre a prévia e o salvamento. */
 export type DrawSaveResult = { ok: boolean; msg: string; left?: string[] };
@@ -197,6 +199,13 @@ export function parsePicks(v: unknown): DrawPick[] | null {
   return out.some((p) => p.side === 1) ? out : null;
 }
 
+/** A formação do time não é mais a da prévia? `drawn` vem do navegador: formato errado também conta como velha. */
+export function drawStale(drawn: unknown, formation: string, goalkeeper: boolean): boolean {
+  if (typeof drawn !== 'object' || drawn === null) return true;
+  const d = drawn as Record<string, unknown>;
+  return d.formation !== formation || d.goalkeeper !== goalkeeper;
+}
+
 /** Último sorteio a partir das linhas de team_draws e team_draw_players; null = nenhum salvo. */
 export function toSavedDraw(
   row: { mode: string; formation: string; has_goalkeeper: boolean; created_at: string } | null,
@@ -250,8 +259,9 @@ export function balanceText(a: number | null, b: number | null): string | null {
   return `Diferença de média: ${d} ${d === 1 ? 'ponto' : 'pontos'}`;
 }
 
-/** Falta gente para sortear? Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
+/** Falta ou sobra gente para sortear? Quem fica de fora também conta para MAX_PICKS. Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
 export function presenceIssue(present: number, mode: DrawMode): string | null {
+  if (present > MAX_PICKS) return `Marque no máximo ${MAX_PICKS} jogadores para sortear.`;
   if (mode === 'melhores') return present < 1 ? 'Marque pelo menos 1 jogador para sortear.' : null;
   return present < 2 ? 'Marque pelo menos 2 jogadores para sortear 2 times.' : null;
 }
@@ -274,6 +284,7 @@ export function drawDate(iso: string): string {
 
 export const DRAW_DONE = 'Sorteio feito. Confira e salve para o time ver.';
 export const DRAW_SAVED = 'Sorteio salvo. O time já pode ver.';
+export const DRAW_STALE = 'A formação do time mudou. Sorteie de novo.';
 export const DRAW_CLEARED = 'Sorteio apagado.';
 export const DRAW_FEW = 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.';
 

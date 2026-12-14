@@ -13,8 +13,10 @@ import {
   type DrawMode,
   type DrawPick,
   type DrawSaveResult,
+  type DrawnWith,
   type SavedDraw,
 } from '@/lib/draw';
+import { goalkeeperKey } from '@/lib/formation';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
@@ -39,12 +41,13 @@ export function DrawBoard({
   emptyNote,
 }: {
   players: Player[];
-  /** O esporte como ele é: a sugestão da vaga 1 diz qual posição é a do goleiro, mesmo com formação própria do time. */
+  /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
   sport: SportConfig;
   /** O esporte com a formação do time (teamConfig): titulares e sugestões das vagas. */
   config: SportConfig;
   saved: SavedDraw | null;
-  save: (mode: DrawMode, picks: DrawPick[]) => Promise<DrawSaveResult>;
+  /** `drawn` = formação da prévia: o servidor recusa se a do time mudou depois do sorteio. */
+  save: (mode: DrawMode, picks: DrawPick[], drawn: DrawnWith) => Promise<DrawSaveResult>;
   /** Aviso acima do painel enquanto não há sorteio. */
   emptyNote?: string;
 }) {
@@ -86,7 +89,7 @@ export function DrawBoard({
     if (issue) return say('');
     const setup = {
       starters: config.starters,
-      gkKey: sport.goalkeeper ? (sport.suggest[1] ?? null) : null,
+      gkKey: goalkeeperKey(sport),
       suggest: config.suggest,
       neutral: START,
     };
@@ -117,7 +120,7 @@ export function DrawBoard({
     startTransition(async () => {
       let r: DrawSaveResult;
       try {
-        r = await save(preview.mode, preview.picks);
+        r = await save(preview.mode, preview.picks, { formation: preview.formation, goalkeeper: preview.goalkeeper });
       } catch {
         r = { ok: false, msg: teamError(undefined, 'dono', 'sorteio') }; // rede ou 5xx: texto genérico
       }

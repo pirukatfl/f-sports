@@ -5,10 +5,11 @@ import { ConfirmInline } from '@/components/ConfirmInline';
 import { FormationSelect } from '@/components/FormationSelect';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue } from '@/lib/formation';
 import { firstName } from '@/lib/lineup';
-import { CONFIRM_SHRINK, benchText, benchedBy, teamError, teamShrinkQuestion, type TeamResult } from '@/lib/team';
+import { CONFIRM_SHRINK, benchText, benchedBy, formationMoved, teamError, teamShrinkQuestion, type TeamResult } from '@/lib/team';
 
-/** Formação escolhida, para a prévia do campinho: as últimas linhas válidas. */
-export type FormationDraft = { lines: number[]; valid: boolean };
+/** Formação escolhida, para a prévia do campinho: as últimas linhas válidas, ou null = a formação de hoje do time. */
+export type FormationDraft = { lines: number[] | null; valid: boolean };
+export const NO_DRAFT: FormationDraft = { lines: null, valid: true };
 
 /**
  * Formação do time (D-01), igual para o dono e para o admin: cada página passa a sua action em `save`.
@@ -49,6 +50,16 @@ export function TeamFormationForm({
   const confirmRef = useRef<HTMLDivElement>(null);
 
   const parsed = checkFormation(text, goalkeeper);
+  // A página atualizada trouxe outra formação: sem edição, o campo a acompanha; com edição, ela fica e o aviso aparece.
+  const [base, setBase] = useState(current);
+  if (current !== base) {
+    const mine = parsed ? parsed.lines.join('-') : text;
+    setBase(current);
+    if (mine === base) {
+      setText(current);
+      setLastValid(checkFormation(current, goalkeeper)?.lines ?? lastValid);
+    } else setFailure(mine === current ? null : formationMoved(current));
+  }
   const issue = formationIssue(text, goalkeeper);
   const error = (showIssue && issue && FORMATION_COPY.get(issue)) || failure;
   const benched = parsed
@@ -73,13 +84,14 @@ export function TeamFormationForm({
       setShowIssue(false);
       setLastValid(next.lines);
     }
-    onDraft({ lines: next?.lines ?? lastValid, valid: next !== null });
+    onDraft(next?.lines.join('-') === current ? NO_DRAFT : { lines: next?.lines ?? lastValid, valid: next !== null });
   }
 
   /** onSaved vai na mesma transição da página revalidada: a formação nova e o fim da edição aparecem juntos. */
   function send(confirmed: boolean): Promise<TeamResult> {
     const fd = new FormData();
     fd.set('formation', text);
+    fd.set('base', current);
     if (confirmed) fd.set('confirm', '1');
     return new Promise((resolve) => {
       startTransition(async () => {
@@ -114,8 +126,9 @@ export function TeamFormationForm({
     const r = await send(false);
     if (r.ok) return;
     setFailure(r.msg);
-    // Alguém entrou numa vaga que some: a página atualizada troca este botão pela confirmação e o foco se perderia.
-    if (r.msg === CONFIRM_SHRINK) inputRef.current?.focus();
+    // Alguém entrou numa vaga que some, ou a formação mudou: a página atualizada pode trocar este botão pela
+    // confirmação e o foco se perderia.
+    if (r.moved || r.msg === CONFIRM_SHRINK) inputRef.current?.focus();
   }
 
   function cancel() {
@@ -192,11 +205,16 @@ export function TeamFormationForm({
               pendingLabel="Salvando…"
               groupLabel="Confirmar diminuir titulares"
               onConfirm={async () => {
+                setFailure(null);
                 refocus.current = true; // antes do await: a página revalidada pode desmontar a confirmação
                 const r = await send(true);
                 if (r.ok) return null;
                 refocus.current = false;
-                return r.msg;
+                if (!r.moved) return r.msg;
+                // O aviso fica no formulário, que continua na tela se a confirmação sumir: aqui só fecha a pergunta.
+                setFailure(r.msg);
+                inputRef.current?.focus();
+                return '';
               }}
             />
           </div>

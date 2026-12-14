@@ -17,10 +17,21 @@ const GENERIC = adminError(undefined);
 export function NewSportForm() {
   const router = useRouter();
   const formationRef = useRef<HTMLSelectElement>(null);
+  const typedRef = useRef<HTMLInputElement>(null);
   const [formation, setFormation] = useState('');
   const [gk, setGk] = useState(true);
   const [result, setResult] = useState<AdminResult | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  // O erro na tela é o da formação enquanto ela tiver problema: nada é enviado antes de ela passar.
+  const badFormation = result !== null && !result.ok && formationIssue(formation, gk) !== null;
+
+  /** Com goleiro é um titular a mais: a formação já escolhida pode passar do limite na hora. */
+  function toggleGoalkeeper(next: boolean) {
+    setGk(next);
+    const issue = formation === '' ? null : formationIssue(formation, next);
+    setResult(issue ? { ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC } : null);
+  }
 
   return (
     <form
@@ -33,7 +44,7 @@ export function NewSportForm() {
         const issue = formationIssue(fd.get('formation'), fd.get('goalkeeper') === 'on');
         if (issue) {
           setResult({ ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC });
-          formationRef.current?.focus();
+          (typedRef.current ?? formationRef.current)?.focus();
           return;
         }
         setResult(null);
@@ -79,19 +90,21 @@ export function NewSportForm() {
           }}
           goalkeeper={gk}
           selectRef={formationRef}
+          inputRef={typedRef}
           pending={isPending}
-          describedBy="novo-formacao-ajuda"
+          describedBy={badFormation ? 'novo-formacao-ajuda novo-erro' : 'novo-formacao-ajuda'}
+          invalid={badFormation}
         />
         <p className="muted" id="novo-formacao-ajuda">
           Só os jogadores de linha, de trás para a frente, separados por hífen. Ex.: 1-2-1, 4-4-2.
         </p>
       </div>
       <label className="check">
-        <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => setGk(e.target.checked)} />
+        <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => toggleGoalkeeper(e.target.checked)} />
         <span>Tem goleiro</span>
       </label>
       {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}
-      <p className="sr-only" role="status" aria-live="polite">
+      <p className="sr-only" id="novo-erro" role="status" aria-live="polite">
         {isPending ? '' : (result?.msg ?? '')}
       </p>
       {!isPending && result && !result.ok && (

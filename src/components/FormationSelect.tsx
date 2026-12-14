@@ -17,6 +17,7 @@ export function FormationSelect({
   initial,
   standard,
   selectRef,
+  inputRef,
   pending = false,
   describedBy,
   invalid = false,
@@ -31,6 +32,8 @@ export function FormationSelect({
   /** Formação do esporte, marcada como padrão na lista. */
   standard?: string;
   selectRef?: Ref<HTMLSelectElement>;
+  /** Campo de "Outra (digitar)"; null enquanto ele está fechado. */
+  inputRef?: Ref<HTMLInputElement>;
   pending?: boolean;
   describedBy?: string;
   invalid?: boolean;
@@ -40,6 +43,9 @@ export function FormationSelect({
   const [typed, setTyped] = useState<string | null>(null);
   const other = typed !== null && typed === value;
   const groups = formationGroups(goalkeeper, [initial, standard, other ? undefined : value]);
+  // Ligar o goleiro pode deixar a formação escolhida acima de 15 titulares, e ela sai dos grupos. Sem uma opção com o
+  // valor atual, o navegador mostraria a primeira da lista, e não o que vai ser enviado.
+  const unlisted = value !== '' && !other && !groups.some((g) => g.formations.includes(value));
 
   return (
     <>
@@ -61,6 +67,7 @@ export function FormationSelect({
           }}
         >
           {value === '' && !other && <option value="">Escolha a formação</option>}
+          {unlisted && <option value={value}>{`${value} · não cabe`}</option>}
           {groups.map((g) => (
             <optgroup key={g.starters} label={`${g.starters} ${g.starters === 1 ? 'titular' : 'titulares'}`}>
               {g.formations.map((f) => (
@@ -75,6 +82,7 @@ export function FormationSelect({
         <label className="field">
           <span>Digite a formação</span>
           <input
+            ref={inputRef}
             className="input"
             inputMode="text"
             autoComplete="off"

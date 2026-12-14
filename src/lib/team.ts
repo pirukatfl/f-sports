@@ -1,7 +1,8 @@
 // Regras puras da formação e do tamanho do time (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
 // Usadas pela página do dono, pelo /admin e pelo convite.
 
-export type TeamResult = { ok: boolean; msg: string };
+/** `moved` = recusado porque a formação do time não é mais a que a tela mostrava. */
+export type TeamResult = { ok: boolean; msg: string; moved?: boolean };
 export type Who = 'dono' | 'admin';
 
 export const MAX_RESERVES = 30;
@@ -54,10 +55,6 @@ export function rosterTag(members: number, max: number | null): string {
   return max === null ? `${members} no elenco` : `${members}/${max} no elenco`;
 }
 
-export function playersTag(members: number, max: number | null): string {
-  return max === null ? playerCount(members) : `${members}/${max} jogadores`;
-}
-
 /** Quem está nas vagas que somem com `starters` titulares, da maior vaga para a menor. */
 export function benchedBy<T extends { name: string; slot: number | null }>(players: readonly T[], starters: number): T[] {
   return players.filter((p) => (p.slot ?? 0) > starters).sort((a, b) => (b.slot ?? 0) - (a.slot ?? 0));
@@ -89,6 +86,11 @@ export function formationReset(formation: string): string {
   return `Formação de volta ao padrão do esporte: ${formation}.`;
 }
 
+/** A formação mudou (pelo dono, pelo admin ou no esporte) enquanto o formulário estava aberto. */
+export function formationMoved(formation: string): string {
+  return `A formação do time mudou para ${formation}. Confira e salve de novo se quiser trocar.`;
+}
+
 export function sizeSaved(max: number | null): string {
   return max === null ? 'Tamanho salvo: sem limite.' : `Tamanho salvo: até ${playerCount(max)}.`;
 }
@@ -105,6 +107,9 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['42501:dono:sorteio', 'Só o dono do time pode salvar o sorteio.'],
   ['42501:admin:time', 'Só o admin pode mudar este time.'],
   ['42501:admin:sorteio', 'Só o admin pode mudar este time.'],
+  // A vaga não existe mais: a formação diminuiu entre a conferência do app e a gravação. Mesmo texto de DRAW_STALE.
+  ['22023:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
+  ['22023:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
 ]);
 
 /** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */

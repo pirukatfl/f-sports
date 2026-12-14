@@ -196,6 +196,17 @@ export function sportConfig(row: SportRow, positions: readonly PositionRow[], sl
 }
 
 /**
+ * Sigla da posição do goleiro, para o sorteio separar os goleiros; null = sem goleiro ou sem como saber. Vale a sugestão
+ * da vaga 1; sem ela (esporte novo, "Sem sugestão", posição desativada), a primeira posição ativa chamada "Goleiro/a…".
+ * Passe o esporte como ele é: com formação própria do time, teamConfig tira as sugestões.
+ */
+export function goalkeeperKey(sport: Pick<SportConfig, 'goalkeeper' | 'suggest' | 'positions'>): string | null {
+  if (!sport.goalkeeper) return null;
+  const plain = (label: string) => label.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+  return sport.suggest[1] ?? sport.positions.find((p) => plain(p.label).startsWith('goleir'))?.key ?? null;
+}
+
+/**
  * SportConfig com a formação do time; null (ou inválida) = a do esporte. Com formação própria não há posição
  * sugerida por vaga: em 2-2, a vaga 3 não é mais um ALA (UI-SPEC). O goleiro sempre vem do esporte.
  */

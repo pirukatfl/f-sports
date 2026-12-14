@@ -6,9 +6,11 @@ import {
   DRAW_FEW,
   DRAW_MODES,
   DRAW_SAVED,
+  DRAW_STALE,
   balanceText,
   draw,
   drawDate,
+  drawStale,
   leftText,
   parseMode,
   parsePicks,
@@ -18,6 +20,7 @@ import {
   splitSides,
   toSavedDraw,
 } from '../src/lib/draw.ts';
+import { goalkeeperKey } from '../src/lib/formation.ts';
 
 /** Aleatório com semente fixa: o teste dá sempre o mesmo resultado. */
 function mulberry32(seed) {
@@ -341,6 +344,27 @@ test('sideAverage e balanceText usam os números que aparecem na tela', () => {
   assert.equal(balanceText(83, null), null);
 });
 
+test('esporte sem sugestão na vaga 1: os dois goleiros ainda ficam em times diferentes, cada um na vaga 1', () => {
+  const gkKey = goalkeeperKey({ goalkeeper: true, suggest: { 1: null }, positions: [{ key: 'GOL', label: 'Goleiro' }] });
+  const setup = { starters: 5, gkKey, suggest: {}, neutral: 70 };
+  for (let seed = 1; seed <= 200; seed++) {
+    const rng = mulberry32(seed);
+    const players = group(10, 2, rng);
+    for (const mode of ['equilibrado', 'aleatorio']) {
+      const gks = draw(players, mode, setup, rng).filter((p) => p.user_id === id(1) || p.user_id === id(2));
+      assert.deepEqual(gks.map((p) => p.side).sort(), [1, 2]);
+      assert.deepEqual(gks.map((p) => p.slot), [1, 1]);
+    }
+  }
+});
+
+test('drawStale: só a mesma formação e o mesmo goleiro da prévia podem ser salvos', () => {
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '1-2-1', true), false);
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '2-2', true), true); // mesmos titulares
+  assert.equal(drawStale({ formation: '1-2-1', goalkeeper: true }, '1-2-1', false), true);
+  for (const bad of [undefined, null, '1-2-1', 1, [], {}, { formation: '1-2-1' }]) assert.equal(drawStale(bad, '1-2-1', true), true);
+});
+
 test('presenceIssue', () => {
   const two = 'Marque pelo menos 2 jogadores para sortear 2 times.';
   assert.equal(presenceIssue(1, 'equilibrado'), two);
@@ -348,6 +372,10 @@ test('presenceIssue', () => {
   assert.equal(presenceIssue(2, 'equilibrado'), null);
   assert.equal(presenceIssue(0, 'melhores'), 'Marque pelo menos 1 jogador para sortear.');
   assert.equal(presenceIssue(1, 'melhores'), null);
+  for (const mode of MODES) {
+    assert.equal(presenceIssue(100, mode), null); // o teto de parsePicks e do banco
+    assert.equal(presenceIssue(101, mode), 'Marque no máximo 100 jogadores para sortear.');
+  }
 });
 
 test('drawDate sai no horário de São Paulo', () => {
@@ -359,6 +387,7 @@ test('drawDate sai no horário de São Paulo', () => {
 test('textos fixos', () => {
   assert.equal(DRAW_DONE, 'Sorteio feito. Confira e salve para o time ver.');
   assert.equal(DRAW_SAVED, 'Sorteio salvo. O time já pode ver.');
+  assert.equal(DRAW_STALE, 'A formação do time mudou. Sorteie de novo.');
   assert.equal(DRAW_CLEARED, 'Sorteio apagado.');
   assert.equal(DRAW_FEW, 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.');
   assert.equal(leftText('Caio'), 'Caio saiu do time. Sorteie de novo.');
