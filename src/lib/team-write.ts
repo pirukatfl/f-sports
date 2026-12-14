@@ -61,7 +61,7 @@ export async function writeFormation(db: Db, team: TeamRow, form: FormData, who:
 
 /**
  * Troca o último sorteio do time. Modo, lista e formação da prévia vêm do navegador: aqui só o formato; vagas, elenco e
- * permissão são do banco. O banco grava a formação do time naquele instante, então uma prévia de outra formação é recusada.
+ * permissão são do banco. Uma prévia de outra formação é recusada aqui, sem ir ao banco, e de novo lá, com o time travado.
  */
 export async function writeDraw(
   db: Db,
@@ -76,10 +76,18 @@ export async function writeDraw(
   if (!m || !list) return fail(teamError(undefined, who, 'sorteio'));
   const sport = await readSport(db, team.sport);
   if (!sport) return fail(teamError(undefined, who, 'sorteio'));
-  if (drawStale(drawn, team.formation ?? sport.formation, sport.has_goalkeeper)) return fail(DRAW_STALE);
+  const formation = team.formation ?? sport.formation;
+  const goalkeeper = sport.has_goalkeeper;
+  if (drawStale(drawn, formation, goalkeeper)) return fail(DRAW_STALE);
 
   const teamId = team.id;
-  const { error } = await db.rpc('save_team_draw', { p_team: teamId, p_mode: m, p_picks: list });
+  const { error } = await db.rpc('save_team_draw', {
+    p_team: teamId,
+    p_mode: m,
+    p_picks: list,
+    p_formation: formation,
+    p_goalkeeper: goalkeeper,
+  });
   if (error?.code === '23503') {
     // Alguém saiu entre a prévia e o salvamento. O servidor não vê mais o nome: devolve os ids e o painel põe o nome.
     const { data: members } = await db.from('team_members').select('user_id').eq('team_id', teamId);

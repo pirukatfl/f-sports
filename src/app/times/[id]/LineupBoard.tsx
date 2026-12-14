@@ -6,7 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
-import { NO_DRAFT, TeamFormationForm, type FormationDraft } from '@/components/TeamFormationForm';
+import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
 import { teamPreviewLabel } from '@/lib/formation';
 import {
@@ -50,6 +50,7 @@ export function LineupBoard({
   sport,
   teamFormation,
   sportFormation,
+  game,
 }: {
   teamId: string;
   players: Player[];
@@ -63,6 +64,8 @@ export function LineupBoard({
   /** Formação própria; null = segue a do esporte. */
   teamFormation: string | null;
   sportFormation: string;
+  /** Jogo aberto ou começado: trocar a formação muda as vagas dele. */
+  game?: FormationGame;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -294,6 +297,7 @@ export function LineupBoard({
                 onSaved={closeFormation}
                 onCancel={closeFormation}
                 submitClassName="btn btn-dark"
+                game={game}
               />
             </div>
             {/* Formação inválida: fica o último desenho válido, apagado. */}

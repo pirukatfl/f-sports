@@ -57,7 +57,10 @@ test('teamError: texto fixo por SQLSTATE, nunca o código cru', () => {
   assert.equal(teamError('42501', 'dono', 'sorteio'), 'Só o dono do time pode salvar o sorteio.');
   assert.equal(teamError('42501', 'admin', 'time'), 'Só o admin pode mudar este time.');
   assert.equal(teamError('42501', 'admin', 'sorteio'), 'Só o admin pode mudar este time.');
-  for (const who of ['dono', 'admin']) assert.equal(teamError('22023', who, 'sorteio'), DRAW_STALE);
+  for (const who of ['dono', 'admin']) {
+    for (const code of ['22023', 'PT409']) assert.equal(teamError(code, who, 'sorteio'), DRAW_STALE);
+  }
+  assert.equal(teamError('PT409', 'dono', 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
   assert.equal(teamError('22023', 'dono', 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
   for (const code of ['23514', undefined, '', '__proto__', 'constructor']) {
     for (const who of ['dono', 'admin']) {

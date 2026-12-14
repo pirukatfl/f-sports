@@ -4,11 +4,14 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { FormationSelect } from '@/components/FormationSelect';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue } from '@/lib/formation';
+import { gameSpots, lineShift, placesChange, shiftText, type Presence } from '@/lib/game';
 import { firstName } from '@/lib/lineup';
 import { CONFIRM_SHRINK, benchText, benchedBy, formationMoved, teamError, teamShrinkQuestion, type TeamResult } from '@/lib/team';
 
 /** Formação escolhida, para a prévia do campinho: as últimas linhas válidas, ou null = a formação de hoje do time. */
 export type FormationDraft = { lines: number[] | null; valid: boolean };
+/** Jogo aberto ou começado do time: as vagas dele seguem a formação. */
+export type FormationGame = { list: Presence[]; reserves: number };
 export const NO_DRAFT: FormationDraft = { lines: null, valid: true };
 
 /**
@@ -26,18 +29,21 @@ export function TeamFormationForm({
   onSaved,
   onCancel,
   submitClassName,
+  game,
 }: {
   current: string;
   sportFormation: string;
   goalkeeper: boolean;
   /** Titulares do time hoje. */
   starters: number;
-  players: { name: string; slot: number | null }[];
+  players: { user_id: string; name: string; slot: number | null }[];
   save: (form: FormData) => Promise<TeamResult>;
   onDraft: (draft: FormationDraft) => void;
   onSaved: (msg: string) => void;
   onCancel?: () => void;
   submitClassName: string;
+  /** Ausente sem jogo. */
+  game?: FormationGame;
 }) {
   const id = useId();
   const [text, setText] = useState(current);
@@ -66,6 +72,14 @@ export function TeamFormationForm({
     ? benchedBy(players.map((p) => ({ name: firstName(p.name), slot: p.slot })), parsed.starters)
     : [];
   const shrinking = benched.length > 0;
+
+  // Jogo com lista (D-04): o total novo de vagas e quem muda de situação, antes de salvar. Ninguém sai da lista.
+  const spots = (n: number) => gameSpots(n, goalkeeper, game?.reserves ?? 0);
+  const total = (n: number) => spots(n).line + spots(n).goal;
+  const places = game && parsed && placesChange(total(starters), total(parsed.starters));
+  const shift =
+    game && parsed && places &&
+    shiftText(lineShift(game.list, spots(parsed.starters).line), new Map(players.map((p) => [p.user_id, p.name])));
 
   // Salvou e o formulário continua na tela (admin): a confirmação some e o foco vai para "Salvar formação".
   const refocus = useRef(false);
@@ -166,9 +180,13 @@ export function TeamFormationForm({
           ? 'Só os jogadores de linha, de trás para a frente. O goleiro segue o esporte.'
           : 'Só os jogadores de linha, de trás para a frente, separados por hífen.'}
       </p>
-      <p className={parsed ? 'num' : 'num muted'} style={parsed ? { fontWeight: 500 } : undefined} aria-live="polite">
-        {countLabel(parsed?.lines ?? null, goalkeeper)}
-      </p>
+      <div className="stack-xs num" aria-live="polite">
+        <p className={parsed ? undefined : 'muted'} style={parsed ? { fontWeight: 500 } : undefined}>
+          {countLabel(parsed?.lines ?? null, goalkeeper)}
+        </p>
+        {places && <p>{places}</p>}
+        {shift && <p>{shift}</p>}
+      </div>
 
       {/* onMouseDown: sem tirar o foco do campo, o erro do onBlur não empurra o botão para baixo no meio do clique. */}
       {(parsed ? parsed.lines.join('-') : text) !== sportFormation && (

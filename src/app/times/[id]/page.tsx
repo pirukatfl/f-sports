@@ -226,6 +226,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   sport={config}
                   teamFormation={team.formation}
                   sportFormation={sport.formation}
+                  game={live ? { list, reserves: live.reserves } : undefined}
                 />
               ) : (
                 <>

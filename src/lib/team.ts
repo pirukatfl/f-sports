@@ -58,7 +58,9 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['42501:dono:sorteio', 'Só o dono do time pode salvar o sorteio.'],
   ['42501:admin:time', 'Só o admin pode mudar este time.'],
   ['42501:admin:sorteio', 'Só o admin pode mudar este time.'],
-  // A vaga não existe mais: a formação diminuiu entre a conferência do app e a gravação. Mesmo texto de DRAW_STALE.
+  // A formação mudou entre a conferência do app e a gravação (PT409) ou a vaga não existe mais. Mesmo texto de DRAW_STALE.
+  ['PT409:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
+  ['PT409:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
   ['22023:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
   ['22023:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
 ]);
