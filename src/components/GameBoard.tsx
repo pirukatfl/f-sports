@@ -84,8 +84,9 @@ export function GameBoard({
   // Estado, e não ref: definido na transição da página revalidada, o efeito só roda com a tela nova no lugar.
   const [focus, setFocus] = useState<{ to: 'topo' | 'perdido' | 'editar' } | { row: string } | null>(null);
   // Jogo em edição e jogador com o painel aberto, por id: a atualização da página não fecha nenhum dos dois.
+  // O painel guarda também o jogo: quando ele acaba ou outro abre, a escolha deixa de valer, e não volta no jogo seguinte.
   const [editing, setEditing] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [pick, setPick] = useState<{ game: string; user: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const id = useId();
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -114,7 +115,9 @@ export function GameBoard({
   }, []);
 
   const live = game && (game.phase === 'open' || game.phase === 'started') ? game : null;
-  // Derivado a cada render: quem saiu do time, ou um jogo que acabou, fecha o painel.
+  const selected = pick && live && pick.game === live.game_id ? pick.user : null;
+  const setSelected = (user: string | null) => setPick(user !== null && live ? { game: live.game_id, user } : null);
+  // Derivado a cada render: quem saiu do time, ou um jogo que acabou ou mudou, fecha o painel.
   const sel = live && manage ? players.find((p) => p.user_id === selected) : undefined;
   const person = (sel && list.find((p) => p.user_id === sel.user_id)) ?? null;
   const open = sel !== undefined;
@@ -455,7 +458,7 @@ export function GameBoard({
               <Avatar src={sel.avatar_url} name={sel.name} />
               <div className="stack-xs" style={{ minWidth: 0 }}>
                 <span className="label accent">Presença</span>
-                <h2 ref={panelRef} tabIndex={-1}>{sel.name}</h2>
+                <Heading ref={panelRef} tabIndex={-1}>{sel.name}</Heading>
               </div>
             </div>
             <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={closePanel}>Fechar</button>

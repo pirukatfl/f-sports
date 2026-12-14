@@ -265,8 +265,9 @@ export function gameBlocks<T extends { user_id: string; name: string }>(
 export const GOAL_ANSWER = 'resposta:gol';
 
 /**
- * Quem entra no sorteio como goleiro quando há jogo: quem confirmou no gol. Quem confirmou na linha nunca é goleiro.
- * Quem foi marcado à mão só conta pela posição enquanto faltar goleiro confirmado entre os presentes (no máximo 2).
+ * Quem entra no sorteio como goleiro quando há jogo: quem confirmou no gol. Quem respondeu "linha", com vaga ou na
+ * espera, nunca é goleiro. Quem foi marcado à mão sem ter vaga no gol (sem resposta, "não vai" ou na espera do gol) só
+ * conta pela posição cadastrada, enquanto faltar goleiro confirmado entre os presentes (no máximo 2).
  * Devolve a posição a usar em draw(); a posição cadastrada não muda.
  */
 export function drawPositions(
@@ -274,7 +275,9 @@ export function drawPositions(
   list: readonly Presence[],
   gkKey: string | null,
 ): Map<string, string | null> {
+  // `spot` = quem tem vaga; `said` = o que cada um respondeu, na vaga ou na espera.
   const spot = new Map(list.filter((p) => p.wait === 0).map((p) => [p.user_id, p.answer]));
+  const said = new Map(list.map((p) => [p.user_id, p.answer]));
   let free = 2 - present.filter((p) => spot.get(p.user_id) === 'goal').length;
   return new Map(
     present.map((p) => {
@@ -282,9 +285,38 @@ export function drawPositions(
       if (gkKey === null) return [p.user_id, p.position];
       if (answer === 'goal') return [p.user_id, gkKey];
       if (p.position !== gkKey) return [p.user_id, p.position];
-      return [p.user_id, answer === undefined && free-- > 0 ? gkKey : null];
+      return [p.user_id, said.get(p.user_id) !== 'line' && free-- > 0 ? gkKey : null];
     }),
   );
+}
+
+/**
+ * O que alimenta o sorteio de um jogo: quem está confirmado (com vaga) e quem está confirmado no gol. Quem está na espera,
+ * quem não vai e quem não respondeu não entram: só mudar uma destas coisas muda o sorteio. Mesma chave no navegador e no
+ * servidor, as duas a partir de team_game_list.
+ */
+export function presenceKey(list: readonly Presence[]): string {
+  return list
+    .filter((p) => p.wait === 0 && p.answer !== 'out')
+    .map((p) => `${p.user_id}:${p.answer === 'goal' ? 'g' : 'l'}`)
+    .sort()
+    .join(',');
+}
+
+/** De qual jogo e de qual lista de confirmados saiu uma prévia. Prévia sem jogo não tem `from`. */
+export type DrawFrom = { id: string; key: string };
+
+/**
+ * A prévia saiu da lista de presença de um jogo e esta lista já não é a de agora? `from` vem do navegador: formato
+ * errado também conta como velho. Sem `from` (prévia feita sem jogo) nada é comparado. `now` = o jogo aberto ou
+ * começado de agora; com outro jogo, ou sem jogo, a lista da prévia deixou de existir.
+ */
+export function presenceStale(from: unknown, now: { id: string; list: readonly Presence[] } | null): boolean {
+  if (from === undefined || from === null) return false;
+  if (typeof from !== 'object') return true;
+  const f = from as Record<string, unknown>;
+  if (typeof f.id !== 'string' || typeof f.key !== 'string') return true;
+  return now === null || now.id !== f.id || presenceKey(now.list) !== f.key;
 }
 
 // ───────── Textos ─────────

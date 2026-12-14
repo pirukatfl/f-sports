@@ -37,6 +37,8 @@ import {
   parseReserves,
   parseWhen,
   placesChange,
+  presenceKey,
+  presenceStale,
   placesTotal,
   recentPlaces,
   reserveOptions,
@@ -375,6 +377,30 @@ test('drawPositions: quem está na espera do gol só entra marcado à mão, pela
   assert.deepEqual([...positions], [['g3', 'ALA'], ['g1', 'GOL']]);
 });
 
+test('drawPositions: quem respondeu linha, com vaga ou na espera, nunca é goleiro, mesmo marcado à mão', () => {
+  const present = [{ user_id: 'l1', position: 'GOL' }, { user_id: 'l13', position: 'GOL' }];
+  const list = queue('line', ['x', 'l1', ...seq('y', 10), 'l13'], 12); // 13 na linha: o último espera
+  assert.equal(list.find((p) => p.user_id === 'l13').wait, 1); // na espera da linha
+  const positions = drawPositions(present, list, 'GOL');
+  assert.equal(positions.get('l1'), null); // linha com vaga
+  assert.equal(positions.get('l13'), null); // linha na espera, com os dois gols ainda livres
+});
+
+test('drawPositions: quem está na espera do gol e foi marcado à mão conta como marcado à mão, só enquanto falta goleiro', () => {
+  const present = [{ user_id: 'g3', position: 'GOL' }, { user_id: 'g4', position: 'ALA' }];
+  const list = queue('goal', ['g1', 'g2', 'g3', 'g4'], 2);
+  // g1 e g2 não estão entre os presentes: faltam dois goleiros confirmados, então g3 (posição GOL) joga no gol
+  assert.deepEqual([...drawPositions(present, list, 'GOL')], [['g3', 'GOL'], ['g4', 'ALA']]);
+  // com g1 e g2 presentes, os dois gols estão confirmados: g3 joga na linha
+  const full = [{ user_id: 'g1', position: 'PIV' }, { user_id: 'g2', position: 'PIV' }, ...present];
+  assert.equal(drawPositions(full, list, 'GOL').get('g3'), null);
+  // com um só presente confirmado, sobra um gol para quem foi marcado à mão
+  const one = [{ user_id: 'g1', position: 'PIV' }, ...present];
+  const positions = drawPositions(one, list, 'GOL');
+  assert.equal(positions.get('g1'), 'GOL');
+  assert.equal(positions.get('g3'), 'GOL');
+});
+
 test('drawPositions sem goleiro no esporte: vale a posição cadastrada', () => {
   const present = [{ user_id: 'a', position: 'LEV' }, { user_id: 'b', position: null }];
   assert.deepEqual([...drawPositions(present, queue('line', ['a', 'b'], 12), null)], [['a', 'LEV'], ['b', null]]);
@@ -394,6 +420,50 @@ test('sorteio: 14 confirmados dão sempre 10 titulares e 4 sem lado', () => {
     const sides = [1, 2, null].map((s) => picks.filter((p) => p.side === s).length);
     assert.deepEqual(sides, [5, 5, 4], `semente ${seed}`);
   });
+});
+
+// Prévia de sorteio e lista de presença (WR-02): só quem está confirmado, e no gol, conta.
+
+test('presenceKey: só confirmados entram, com a lista (gol ou linha) de cada um, em qualquer ordem', () => {
+  const list = [...queue('goal', ['g1', 'g2', 'g3'], 2), ...queue('line', ['a', 'b', 'c'], 2), ...out('x')];
+  assert.equal(presenceKey(list), 'a:l,b:l,g1:g,g2:g');
+  assert.equal(presenceKey([...list].reverse()), presenceKey(list));
+  assert.equal(presenceKey([]), '');
+});
+
+test('presenceStale: sem `from` (prévia sem jogo) nada é comparado, mesmo que um jogo exista agora', () => {
+  const now = { id: 'g', list: queue('line', ['a'], 12) };
+  for (const from of [undefined, null]) {
+    assert.equal(presenceStale(from, now), false);
+    assert.equal(presenceStale(from, null), false);
+  }
+});
+
+test('presenceStale: a mesma lista de confirmados no mesmo jogo não é velha', () => {
+  const list = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 2), ...out('x')];
+  const from = { id: 'g', key: presenceKey(list) };
+  assert.equal(presenceStale(from, { id: 'g', list }), false);
+  // quem está na espera ou não vai muda sem tocar no sorteio
+  const idle = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c', 'd'], 2), ...out('x', 'y')];
+  assert.equal(presenceStale(from, { id: 'g', list: idle }), false);
+});
+
+test('presenceStale: sai um confirmado, entra um da espera, troca de lista ou de jogo, ou o jogo acaba', () => {
+  const list = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 2)];
+  const from = { id: 'g', key: presenceKey(list) };
+  const left = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'c'], 2)]; // b saiu, c subiu
+  assert.equal(presenceStale(from, { id: 'g', list: left }), true);
+  const more = [...queue('goal', ['g1'], 2), ...queue('line', ['a', 'b', 'c'], 3)]; // c subiu sem ninguém sair
+  assert.equal(presenceStale(from, { id: 'g', list: more }), true);
+  const moved = [...queue('goal', ['g1', 'a'], 2), ...queue('line', ['b', 'c'], 2)]; // a passou da linha para o gol
+  assert.equal(presenceStale(from, { id: 'g', list: moved }), true);
+  assert.equal(presenceStale(from, { id: 'outro', list }), true);
+  assert.equal(presenceStale(from, null), true);
+});
+
+test('presenceStale: `from` malformado vindo do navegador conta como velho', () => {
+  const now = { id: 'g', list: [] };
+  for (const bad of ['g', 1, [], {}, { id: 'g' }, { key: '' }, { id: 1, key: '' }]) assert.equal(presenceStale(bad, now), true);
 });
 
 // ───────── textos ─────────

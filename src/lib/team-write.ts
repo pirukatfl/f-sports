@@ -1,8 +1,10 @@
 // Escritas da formação e do sorteio do time, iguais para o dono e para o admin (fase 04.1, D-07).
 // Módulo comum de servidor, sem a diretiva de Server Actions: só actions que já autenticaram chamam estas funções.
 // Quem pode gravar é decidido no banco (42501), e quem vai para o banco de reservas também.
-import { DRAW_SAVED, DRAW_STALE, drawStale, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
+import { DRAW_PRESENCE, DRAW_SAVED, DRAW_STALE, drawStale, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
 import { FORMATION_COPY, checkFormation, formationIssue } from './formation';
+import { presenceStale } from './game';
+import { readGame } from './game-write';
 import type { createClient } from './supabase/server';
 import {
   CONFIRM_SHRINK,
@@ -79,6 +81,20 @@ export async function writeDraw(
   const formation = team.formation ?? sport.formation;
   const goalkeeper = sport.has_goalkeeper;
   if (drawStale(drawn, formation, goalkeeper)) return fail(DRAW_STALE);
+
+  // Prévia feita com a lista de presença de um jogo: confere se quem está confirmado, e no gol, continua o mesmo.
+  // drawStale já garantiu que `drawn` é um objeto. Sem `game` (sorteio sem jogo) nada é lido.
+  // Corrida que sobra, sem migration: isto e save_team_draw são duas chamadas, sem transação entre elas. Quem confirma
+  // ou desiste nesta janela (milissegundos) passa. O custo é um sorteio salvo com a lista de um instante antes; o dono
+  // vê a lista nova ao voltar à tela e pode sortear de novo. Fechar a janela pede passar a lista à função do banco.
+  if ((drawn as { game?: unknown }).game != null) {
+    const read = await readGame(db, team.id).catch(() => null);
+    if (!read) return fail(teamError(undefined, who, 'sorteio'));
+    const live = read.game?.phase === 'open' || read.game?.phase === 'started' ? read.game : null;
+    if (presenceStale((drawn as { game?: unknown }).game, live && { id: live.game_id, list: read.list })) {
+      return fail(DRAW_PRESENCE);
+    }
+  }
 
   const teamId = team.id;
   const { error } = await db.rpc('save_team_draw', {

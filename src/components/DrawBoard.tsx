@@ -6,6 +6,7 @@ import {
   DRAW_DONE,
   DRAW_FEW,
   DRAW_MODES,
+  DRAW_PRESENCE,
   DRAW_SAVED,
   draw,
   drawDate,
@@ -18,15 +19,18 @@ import {
   type SavedDraw,
 } from '@/lib/draw';
 import { goalkeeperKey } from '@/lib/formation';
-import { GOAL_ANSWER, drawHeader, drawPositions, type Presence } from '@/lib/game';
+import { GOAL_ANSWER, drawHeader, drawPositions, presenceKey, presenceStale, type DrawFrom, type Presence } from '@/lib/game';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { DrawPitch, DrawTeams } from './DrawResult';
 
-/** Sorteio na tela, ainda não salvo. `names` guarda quem estava no elenco: quem sai depois some dos dados da página. */
-type Preview = Omit<SavedDraw, 'createdAt'> & { names: Map<string, string> };
+/**
+ * Sorteio na tela, ainda não salvo. `names` guarda quem estava no elenco: quem sai depois some dos dados da página.
+ * `from` = o jogo e a lista de confirmados de onde saiu; null quando foi sorteado sem jogo.
+ */
+type Preview = Omit<SavedDraw, 'createdAt'> & { names: Map<string, string>; from: DrawFrom | null };
 
 /** Jogo aberto ou começado do time: o sorteio parte de quem confirmou (D-07). `href` = onde está a lista dele. */
 export type DrawGame = { id: string; startsAt: string; list: Presence[]; href: string };
@@ -83,6 +87,9 @@ export function DrawBoard({
   const byHand: Marks['by'] = marks.game === game?.id ? marks.by : new Map();
   const starts = (id: string) => !game || answers.get(id)?.wait === 0;
   const comes = (id: string) => byHand.get(id) ?? starts(id);
+  // A prévia segue na tela, mas não pode ser salva se a lista de confirmados de que saiu já não é a de agora. Marcas à mão
+  // não entram: `presenceKey` olha só a lista do jogo.
+  const stale = preview !== null && presenceStale(preview.from, game ? { id: game.id, list: game.list } : null);
   const present = players.filter((p) => comes(p.user_id));
   const confirmed = game ? players.filter((p) => starts(p.user_id)).length : 0;
   const few = players.length < 2;
@@ -126,6 +133,7 @@ export function DrawBoard({
       goalkeeper: config.goalkeeper,
       picks: draw(people, mode, setup, Math.random),
       names: new Map(players.map((p) => [p.user_id, p.name])),
+      from: game ? { id: game.id, key: presenceKey(game.list) } : null,
     });
     say(DRAW_DONE);
   }
@@ -140,13 +148,17 @@ export function DrawBoard({
   }
 
   function salvar() {
-    if (!preview || isPending) return;
+    if (!preview || isPending || stale) return;
     setError(null);
     say('');
     startTransition(async () => {
       let r: DrawSaveResult;
       try {
-        r = await save(preview.mode, preview.picks, { formation: preview.formation, goalkeeper: preview.goalkeeper });
+        r = await save(preview.mode, preview.picks, {
+          formation: preview.formation,
+          goalkeeper: preview.goalkeeper,
+          game: preview.from,
+        });
       } catch {
         r = { ok: false, msg: teamError(undefined, 'dono', 'sorteio') }; // rede ou 5xx: texto genérico
       }
@@ -263,8 +275,10 @@ export function DrawBoard({
           </p>
         )}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
-        <div role="status" aria-live="polite">{said && <p key={status.n}>{said}</p>}</div>
-        {error && <p className="alert" role="alert">{error}</p>}
+        <div role="status" aria-live="polite">
+          {stale ? <p className="alert">{DRAW_PRESENCE}</p> : said && <p key={status.n}>{said}</p>}
+        </div>
+        {error && !(stale && error === DRAW_PRESENCE) && <p className="alert" role="alert">{error}</p>}
 
         {/* Um só botão em acento por estado. Só aria-disabled: `disabled` tiraria o foco do botão. */}
         <div className="row">
@@ -273,7 +287,7 @@ export function DrawBoard({
               key="salvar"
               type="button"
               className="btn btn-accent"
-              aria-disabled={isPending || undefined}
+              aria-disabled={isPending || stale || undefined}
               // Este botão nasce onde estava "Sortear": o segundo toque de um toque duplo não pode salvar.
               onClick={(e) => e.detail < 2 && salvar()}
             >

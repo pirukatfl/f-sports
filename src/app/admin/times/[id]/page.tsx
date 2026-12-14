@@ -141,8 +141,9 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
         />
       </main>
       <BottomNav />
-      {/* O time responde enquanto o painel está aberto em outra aba ou no celular. */}
-      {live && <RefreshOnReturn />}
+      {/* O time responde, e o dono abre ou cancela o jogo, enquanto o painel está aberto em outra aba ou no celular:
+          vale também sem jogo aberto, ou o admin tentaria abrir um segundo jogo. */}
+      <RefreshOnReturn />
     </div>
   );
 }
