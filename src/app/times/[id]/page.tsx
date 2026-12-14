@@ -65,6 +65,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const view = ver === 'jogo' ? 'jogo' : ver === 'sorteio' && hasDraw ? 'sorteio' : 'escalacao';
 
   const now = localValue(new Date());
+  const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
 
   const memberIds = members.map((m) => m.user_id);
   const [sportRes, positionRes, slotRes, skillsRes, selfRes, past] = await Promise.all([
@@ -170,7 +171,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
             />
           ) : view === 'sorteio' ? (
             isOwner ? (
-              <DrawBoard players={players} sport={sport} config={config} saved={saved} save={saveDraw.bind(null, team.id)} />
+              <DrawBoard
+                players={players}
+                sport={sport}
+                config={config}
+                saved={saved}
+                save={saveDraw.bind(null, team.id)}
+                game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '?ver=jogo' } : undefined}
+              />
             ) : (
               saved && (
                 <>
@@ -286,7 +294,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       <BottomNav current="campinho" teamId={team.id} />
       <RememberTeam id={team.id} />
       {/* Em todas as abas: o jogo aberto muda enquanto o app está fechado. */}
-      {(game?.phase === 'open' || game?.phase === 'started') && <RefreshOnReturn />}
+      {live && <RefreshOnReturn />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import {
   DRAW_DONE,
@@ -17,6 +18,7 @@ import {
   type SavedDraw,
 } from '@/lib/draw';
 import { goalkeeperKey } from '@/lib/formation';
+import { GOAL_ANSWER, drawHeader, drawPositions, type Presence } from '@/lib/game';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
@@ -25,6 +27,15 @@ import { DrawPitch, DrawTeams } from './DrawResult';
 
 /** Sorteio na tela, ainda não salvo. `names` guarda quem estava no elenco: quem sai depois some dos dados da página. */
 type Preview = Omit<SavedDraw, 'createdAt'> & { names: Map<string, string> };
+
+/** Jogo aberto ou começado do time: o sorteio parte de quem confirmou (D-07). `href` = onde está a lista dele. */
+export type DrawGame = { id: string; startsAt: string; list: Presence[]; href: string };
+
+/** Marcas feitas à mão, só onde diferem do começo: quem confirmar (ou entrar no time) depois já começa marcado. */
+type Marks = { game: string | undefined; by: ReadonlyMap<string, boolean> };
+
+/** Por que alguém do elenco não começa marcado. */
+const absence = (p: Presence | undefined) => (p === undefined ? 'Sem resposta' : p.answer === 'out' ? 'Não vai' : 'Espera');
 
 const plainFieldset = { border: 0, padding: 0, margin: 0, minWidth: 0 };
 
@@ -39,6 +50,7 @@ export function DrawBoard({
   saved,
   save,
   emptyNote,
+  game,
 }: {
   players: Player[];
   /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
@@ -50,10 +62,12 @@ export function DrawBoard({
   save: (mode: DrawMode, picks: DrawPick[], drawn: DrawnWith) => Promise<DrawSaveResult>;
   /** Aviso acima do painel enquanto não há sorteio. */
   emptyNote?: string;
+  /** Ausente sem jogo: todos começam marcados. */
+  game?: DrawGame;
 }) {
   const [mode, setMode] = useState<DrawMode>('equilibrado');
-  // Quem NÃO vem: quem entrar no time depois já começa marcado. Não vai para o servidor.
-  const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
+  // Não vai para o servidor nem muda a lista do jogo. Outro jogo (ou nenhum) recomeça as marcas e mantém a prévia.
+  const [marks, setMarks] = useState<Marks>({ game: game?.id, by: new Map() });
   // Guarda a formação do momento do sorteio: dados novos da página não redesenham a prévia.
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,20 +79,25 @@ export function DrawBoard({
 
   const shown = preview ?? saved;
   const roster = [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-  const present = players.filter((p) => !absent.has(p.user_id));
+  const answers = new Map(game?.list.map((p) => [p.user_id, p]));
+  const byHand: Marks['by'] = marks.game === game?.id ? marks.by : new Map();
+  const starts = (id: string) => !game || answers.get(id)?.wait === 0;
+  const comes = (id: string) => byHand.get(id) ?? starts(id);
+  const present = players.filter((p) => comes(p.user_id));
+  const confirmed = game ? players.filter((p) => starts(p.user_id)).length : 0;
   const few = players.length < 2;
   const blocked = isPending || (few && mode !== 'melhores');
   // No /admin o sorteio salvo pode ser apagado em seguida: o aviso de salvo não vale mais.
   const said = status.text === DRAW_SAVED && !saved ? '' : status.text;
   const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
 
-  function mark(ids: string[], coming: boolean) {
-    const next = new Set(absent);
+  function mark(ids: string[], coming: (id: string) => boolean) {
+    const by = new Map(byHand);
     for (const id of ids) {
-      if (coming) next.delete(id);
-      else next.add(id);
+      if (coming(id) === starts(id)) by.delete(id);
+      else by.set(id, coming(id));
     }
-    setAbsent(next);
+    setMarks({ game: game?.id, by });
     setError(null);
   }
 
@@ -87,13 +106,20 @@ export function DrawBoard({
     const issue = presenceIssue(present.length, mode);
     setError(issue);
     if (issue) return say('');
+    // Com jogo, é goleiro quem confirmou no gol, mesmo que o esporte não diga qual é a posição de goleiro.
+    const gkKey = goalkeeperKey(sport) ?? (game && sport.goalkeeper ? GOAL_ANSWER : null);
+    const positions = game && drawPositions(present, game.list, gkKey);
     const setup = {
       starters: config.starters,
-      gkKey: goalkeeperKey(sport),
+      gkKey,
       suggest: config.suggest,
       neutral: START,
     };
-    const people = present.map((p) => ({ id: p.user_id, score: p.overall, position: p.position }));
+    const people = present.map((p) => ({
+      id: p.user_id,
+      score: p.overall,
+      position: positions ? (positions.get(p.user_id) ?? null) : p.position,
+    }));
     setPreview({
       mode,
       formation: config.formation,
@@ -159,6 +185,12 @@ export function DrawBoard({
       <section className="section">
         {!shown && emptyNote && <p className="muted">{emptyNote}</p>}
         <h2 className="label accent" tabIndex={-1} ref={titleRef}>Como sortear</h2>
+        {game && (
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <p className="num">{drawHeader(game.startsAt, confirmed)}</p>
+            <Link href={game.href} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }}>Ver jogo</Link>
+          </div>
+        )}
 
         <fieldset style={plainFieldset}>
           <legend className="label muted">Modo</legend>
@@ -187,12 +219,17 @@ export function DrawBoard({
             Quem vai jogar ({present.length} de {players.length})
           </summary>
           <div className="stack" style={{ gap: 'var(--gs)' }}>
-            <p className="muted">Desmarque quem não vem hoje. Sem nota conta como {START}.</p>
+            <p className="muted">
+              {game
+                ? 'Começa com quem confirmou. Mudar aqui vale só para este sorteio, não muda a lista do jogo.'
+                : 'Desmarque quem não vem hoje.'}{' '}
+              Sem nota conta como {START}.
+            </p>
             <div className="row">
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), true)}>
-                Marcar todos
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), starts)}>
+                {game ? 'Só os confirmados' : 'Marcar todos'}
               </button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), false)}>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), () => false)}>
                 Desmarcar todos
               </button>
             </div>
@@ -203,11 +240,14 @@ export function DrawBoard({
                   <input
                     type="checkbox"
                     style={{ flex: 'none' }}
-                    checked={!absent.has(p.user_id)}
-                    onChange={(e) => mark([p.user_id], e.target.checked)}
+                    checked={comes(p.user_id)}
+                    onChange={(e) => mark([p.user_id], () => e.target.checked)}
                   />
                   <Avatar src={p.avatar_url} name={p.name} size="sm" />
                   <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
+                  {game && !starts(p.user_id) && (
+                    <span className="tag tag-outline">{absence(answers.get(p.user_id))}</span>
+                  )}
                   {p.source && <span className="tag tag-outline">{SOURCE_LABEL[p.source]}</span>}
                   <span className="num">{fmt(p.overall)}</span>
                 </label>
@@ -217,6 +257,11 @@ export function DrawBoard({
         </details>
 
         {few && <p className="muted" id="sorteio-pouca-gente">{DRAW_FEW}</p>}
+        {game && !few && confirmed < 2 && (
+          <p className="muted">
+            Ainda há menos de 2 confirmados. Espere mais gente responder ou marque os jogadores em Quem vai jogar.
+          </p>
+        )}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
         <div role="status" aria-live="polite">{said && <p key={status.n}>{said}</p>}</div>
         {error && <p className="alert" role="alert">{error}</p>}

@@ -286,10 +286,10 @@ test('parseMode e DRAW_MODES', () => {
   for (const bad of ['__proto__', 'constructor', 'Equilibrado', '', null, undefined, 1, ['melhores']]) assert.equal(parseMode(bad), null);
   assert.deepEqual(DRAW_MODES.map((m) => [m.key, m.name, m.help(5)]), [
     ['equilibrado', '2 times equilibrados', 'Divide pelas notas para os dois times ficarem parecidos.'],
-    ['melhores', '1 time com os melhores', 'Os 5 de nota mais alta formam o time; os outros ficam de fora.'],
+    ['melhores', '1 time com os melhores', 'Os 5 de nota mais alta formam o time; os outros ficam nas reservas.'],
     ['aleatorio', 'Aleatório', '2 times na sorte, sem olhar as notas.'],
   ]);
-  assert.equal(DRAW_MODES[1].help(1), 'O jogador de nota mais alta forma o time; os outros ficam de fora.');
+  assert.equal(DRAW_MODES[1].help(1), 'O jogador de nota mais alta forma o time; os outros ficam nas reservas.');
 });
 
 test('toSavedDraw', () => {
