@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import type { DrawSaveResult } from '@/lib/draw';
-import { gameError, type GameResult } from '@/lib/game';
-import { writeGame } from '@/lib/game-write';
+import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
+import { writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
 import {
   isUuid,
@@ -235,6 +235,17 @@ export async function saveGame(teamId: string, gameId: string | null, form: unkn
   if (!auth) return { ok: false, msg: SESSION_EXPIRED };
   if (!isUuid(teamId) || (gameId !== null && !isUuid(gameId))) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
   const result = await writeGame(auth.supabase, teamId, gameId, form, 'dono');
+  refreshGame(teamId);
+  return result;
+}
+
+/** Resposta de presença (D-03): a própria, até a hora do jogo, ou a de qualquer jogador, se for o dono. */
+export async function markPresence(teamId: string, gameId: string, userId: string, answer: unknown): Promise<PresenceResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  const who = userId === auth.userId ? 'jogador' : 'dono';
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: gameError(undefined, who, 'presenca') };
+  const result = await writePresence(auth.supabase, gameId, userId, answer, who);
   refreshGame(teamId);
   return result;
 }

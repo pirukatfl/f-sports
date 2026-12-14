@@ -6,6 +6,7 @@ import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
 import { Pitch } from '@/components/Pitch';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, toSavedDraw } from '@/lib/draw';
@@ -18,7 +19,7 @@ import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
-import { saveDraw, saveGame } from './actions';
+import { markPresence, saveDraw, saveGame } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
@@ -151,6 +152,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
               players={players}
               sport={config}
               now={localValue(new Date())}
+              meId={user?.id}
+              answer={markPresence.bind(null, team.id)}
               manage={past ? { ...past, save: saveGame.bind(null, team.id) } : undefined}
             />
           ) : view === 'sorteio' ? (
@@ -255,6 +258,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       </main>
       <BottomNav current="campinho" teamId={team.id} />
       <RememberTeam id={team.id} />
+      {/* Em todas as abas: o jogo aberto muda enquanto o app está fechado. */}
+      {(game?.phase === 'open' || game?.phase === 'started') && <RefreshOnReturn />}
     </div>
   );
 }

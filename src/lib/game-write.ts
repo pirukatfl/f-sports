@@ -1,7 +1,17 @@
 // Leituras e escritas do jogo e da presença, iguais para o jogador, o dono e o admin (fase 04.2).
 // Módulo comum de servidor, sem a diretiva de Server Actions: só páginas e actions que já autenticaram chamam estas
 // funções. Vagas, fila, fase e permissão são do banco; o texto do erro dele nunca sai daqui.
-import { checkGame, gameError, localValue, recentPlaces, type GameResult, type GameSummary, type GameWho, type Presence } from './game';
+import {
+  checkGame,
+  gameError,
+  localValue,
+  recentPlaces,
+  type GameResult,
+  type GameSummary,
+  type GameWho,
+  type Presence,
+  type PresenceResult,
+} from './game';
 import type { createClient } from './supabase/server';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -59,4 +69,28 @@ export async function writeGame(
       ? await db.rpc('open_team_game', { p_team: teamId, ...fields })
       : await db.rpc('update_team_game', { p_game: gameId, ...fields });
   return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
+}
+
+/**
+ * Grava a resposta de alguém; `answer` null tira a resposta. Se foi vaga ou espera, quem diz é o banco.
+ * `gone` = a pessoa saiu do time enquanto outra marcava por ela.
+ */
+export async function writePresence(
+  db: Db,
+  gameId: string,
+  userId: string,
+  answer: unknown,
+  who: GameWho,
+): Promise<PresenceResult> {
+  if (answer !== 'line' && answer !== 'goal' && answer !== 'out' && answer !== null) {
+    return { ok: false, msg: gameError(undefined, who, 'presenca') };
+  }
+  const { data, error } = await db.rpc('set_game_presence', { p_game: gameId, p_user: userId, p_answer: answer }).single();
+  if (error) {
+    const msg = gameError(error.code, who, 'presenca');
+    const gone = who !== 'jogador' && (error.code === 'P0002' || error.code === '23503');
+    return gone ? { ok: false, msg, gone } : { ok: false, msg };
+  }
+  const { wait, promoted } = data as { wait: number | null; promoted: string[] };
+  return { ok: true, wait, promoted };
 }
