@@ -18,7 +18,7 @@ import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, rosterTag } from '@/lib/team';
-import type { Player } from '@/lib/types';
+import type { SidedPlayer } from '@/lib/sides';
 import { createInvite } from '../actions';
 import { endGame, markPresence, saveDraw, saveGame } from './actions';
 import { LeaveTeam } from './LeaveTeam';
@@ -37,7 +37,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url)')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
@@ -94,7 +94,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     members.map((m) => [m.user_id, buildSheet(skills, selfRes.data, avgsRes.data, m.user_id)]),
   );
 
-  const players: Player[] = members.map((m) => {
+  const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
@@ -102,6 +102,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       position: m.position,
       number: m.number,
       slot: m.slot,
+      side: m.side === 2 ? 2 : 1,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
       overall: sheets[m.user_id].shown,
@@ -229,24 +230,30 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   game={live ? { list, reserves: live.reserves } : undefined}
                 />
               ) : (
-                <>
+                <div className="board">
                   <section className="section strong tinted">
                     <div className="row between">
                       {legend}
                       <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
                     </div>
-                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players} />
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => !p.slot || p.side !== 2)} label={players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
+                    {players.some((p) => p.slot && p.side === 2) && (
+                      <>
+                        <span className="label muted">Time B</span>
+                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => p.slot && p.side === 2)} label="Time B" />
+                      </>
+                    )}
                     {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
                   </section>
 
                   <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
-                </>
+                </div>
               )}
             </>
           )}
         </div>
 
-        <aside className="rail">
+        <aside className="rail sticky">
           <div className="stack" style={{ gap: 'var(--gs)', paddingBottom: 'var(--gm)', borderBottom: '1px solid var(--outline-variant)' }}>
             <span className="label muted">Seus times ({teams.length})</span>
             <ul className="list">
@@ -277,7 +284,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
 
-          <section className="stack" style={{ gap: 'var(--gs)', marginTop: 'auto' }}>
+          <section className="stack" style={{ gap: 'var(--gs)' }}>
             <span className="label accent">Link de convite</span>
             {convite ? (
               <>

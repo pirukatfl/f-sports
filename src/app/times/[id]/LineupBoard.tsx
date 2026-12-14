@@ -22,7 +22,8 @@ import {
 } from '@/lib/lineup';
 import type { SheetData } from '@/lib/ratings';
 import { formationNote } from '@/lib/team';
-import type { Player, SportConfig } from '@/lib/types';
+import { decSlot, encSlot, SIDE_STEP, type SidedPlayer } from '@/lib/sides';
+import type { SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { moveToSlot, removeMember, saveTeamFormation, setNumber, setPosition } from './actions';
 import { useLineupDrag } from './useLineupDrag';
@@ -41,7 +42,7 @@ async function attempt(call: () => Promise<LineupResult>): Promise<LineupResult>
 /** Editor da escalação, só para o dono: escolhe um jogador (elenco ou campinho) e depois o destino, ou arrasta. */
 export function LineupBoard({
   teamId,
-  players,
+  players: sided,
   meId,
   legend,
   rosterHead,
@@ -53,7 +54,7 @@ export function LineupBoard({
   game,
 }: {
   teamId: string;
-  players: Player[];
+  players: SidedPlayer[];
   meId: string;
   legend: React.ReactNode;
   rosterHead: React.ReactNode;
@@ -67,6 +68,10 @@ export function LineupBoard({
   /** Jogo aberto ou começado: trocar a formação muda as vagas dele. */
   game?: FormationGame;
 }) {
+  // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
+  const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
+  const [twoTeams, setTwoTeams] = useState(() => sided.some((p) => p.slot !== null && p.side === 2));
+  const secondHasPlayers = players.some((p) => p.slot !== null && p.slot > SIDE_STEP);
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [notice, setNotice] = useState<Message | null>(null);
@@ -182,7 +187,8 @@ export function LineupBoard({
   function move(target: number | null) {
     if (!sel || isPending || target === sel.slot) return;
     const userId = sel.user_id;
-    save(() => moveToSlot(teamId, userId, target), describeMove(players, userId, target));
+    const to = target === null ? null : decSlot(target);
+    save(() => moveToSlot(teamId, userId, to?.slot ?? null, to?.side ?? 1), describeMove(players, userId, target));
   }
 
   const { drag, over, ghostRef, sourceProps, boardProps } = useLineupDrag({
@@ -192,13 +198,17 @@ export function LineupBoard({
       const okText = describeMove(players, userId, slot);
       startTransition(async () => {
         setMoving({ id: userId, slot });
-        const res = await attempt(() => moveToSlot(teamId, userId, slot));
+        const to = slot === null ? null : decSlot(slot);
+        const res = await attempt(() => moveToSlot(teamId, userId, to?.slot ?? null, to?.side ?? 1));
         setDropped(res.ok ? { kind: 'ok', text: okText } : { kind: 'erro', text: res.error });
       });
     },
   });
   const dragged = drag && players.find((p) => p.user_id === drag.id);
   const shown = moving ? applyMove(players, moving.id, moving.slot) : players;
+  // Um time só: o campinho mostra o Time A; o Time B (vagas 101+) só aparece em 2 times.
+  const shownA = shown.filter((p) => p.slot === null || p.slot <= SIDE_STEP);
+  const bench = shown.filter((p) => p.slot === null);
   const savingIds = shown.filter((p, i) => p !== players[i]).map((p) => p.user_id);
 
   function hint() {
@@ -210,7 +220,7 @@ export function LineupBoard({
         name: firstName(dragged.name),
         from: drag.from,
         target: over,
-        role: typeof over === 'number' ? (sport.suggest[over] ?? null) : null,
+        role: typeof over === 'number' ? (sport.suggest[decSlot(over).slot] ?? null) : null,
         occupant: over !== null && occupant ? firstName(occupant.name) : null,
       });
     }
@@ -266,11 +276,34 @@ export function LineupBoard({
 
   return (
     <>
+      <div className="board">
       <section className="section strong tinted" {...boardProps}>
         <div className="row between">
           {legend}
           <div className="row">
             <span className="label muted num">{formationNote(teamFormation, sportFormation)}</span>
+            <div className="row" role="group" aria-label="Times no campinho" style={{ gap: 0 }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ minHeight: 44, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+                aria-pressed={!twoTeams}
+                aria-disabled={secondHasPlayers || undefined}
+                title={secondHasPlayers ? 'Mande o Time B para o banco antes de voltar para 1 time.' : undefined}
+                onClick={() => !secondHasPlayers && setTwoTeams(false)}
+              >
+                1 time
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ minHeight: 44, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
+                aria-pressed={twoTeams}
+                onClick={() => setTwoTeams(true)}
+              >
+                2 times
+              </button>
+            </div>
             <button
               ref={changeRef}
               type="button"
@@ -291,7 +324,7 @@ export function LineupBoard({
                 sportFormation={sportFormation}
                 goalkeeper={sport.goalkeeper}
                 starters={sport.starters}
-                players={players}
+                players={sided}
                 save={(form) => saveTeamFormation(teamId, form)}
                 onDraft={setDraft}
                 onSaved={closeFormation}
@@ -307,7 +340,7 @@ export function LineupBoard({
                 goalkeeper={sport.goalkeeper}
                 shape={sport.shape}
                 suggest={{}}
-                players={players}
+                players={sided.filter((p) => p.slot === null || p.side !== 2)}
                 label={teamPreviewLabel(draft.lines ?? sport.lines, sport.goalkeeper, 'dono')}
               />
             </div>
@@ -319,7 +352,8 @@ export function LineupBoard({
               goalkeeper={sport.goalkeeper}
               shape={sport.shape}
               suggest={sport.suggest}
-              players={shown}
+              players={twoTeams ? shown : shownA}
+              duo={twoTeams}
               selectedId={selected}
               onPick={pick}
               disabled={isPending}
@@ -327,8 +361,37 @@ export function LineupBoard({
             />
           </div>
         )}
-        {drag && drag.from !== null && (
-          <div className={over === 'banco' ? 'bench-drop over' : 'bench-drop'} data-drop="banco">Banco</div>
+        {!draft && (
+          <div className="stack-xs">
+            <span className="label muted">{`Banco de reservas · ${bench.length} de ${players.length}`}</span>
+            <div className={over === 'banco' ? 'bench over' : 'bench'} data-drop="banco">
+              {bench.length === 0 && <span className="muted">Todo o elenco está escalado. Arraste alguém para cá para mandar para o banco.</span>}
+              {bench.map((p) => {
+                const lifting = p.user_id === drag?.id;
+                const cls = ['spot', 'dnd', p.user_id === selected ? 'sel' : '', lifting ? 'lifting' : '', savingIds.includes(p.user_id) ? 'saving' : '']
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <button
+                    key={p.user_id}
+                    type="button"
+                    className={cls}
+                    aria-pressed={p.user_id === selected}
+                    aria-label={`${p.name}, no banco de reservas`}
+                    disabled={isPending}
+                    onClick={() => toggle(p.user_id)}
+                    {...sourceProps(p.user_id, null)}
+                  >
+                    <span className="dot face">
+                      <Avatar src={p.avatar_url} name={p.name} className="" />
+                      {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
+                    </span>
+                    <span className="name">{firstName(p.name)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
         {dropped?.kind === 'erro' && <p className="alert" role="alert">{dropped.text}</p>}
         <p className="muted" aria-live="polite">{hint()}</p>
@@ -348,6 +411,7 @@ export function LineupBoard({
           grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending || editing }}
         />
       </section>
+      </div>
 
       {sel && (
         <section className="picker" role="region" aria-label={`Escalar ${sel.name}`}>
@@ -373,9 +437,11 @@ export function LineupBoard({
             <div className="stack-xs">
               <span className="label muted">Destino</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--gs)' }}>
-                {sport.slots.map((n) => {
+                {(twoTeams ? [1, 2] : [1]).flatMap((side) => sport.slots.map((n) => n + (side === 2 ? SIDE_STEP : 0))).map((v) => {
+                  const n = v;
+                  const base = decSlot(v);
                   const occupant = players.find((p) => p.slot === n);
-                  const role = sport.suggest[n] ?? null;
+                  const role = sport.suggest[base.slot] ?? null;
                   return (
                     <button
                       key={n}
@@ -386,7 +452,7 @@ export function LineupBoard({
                       aria-disabled={isPending || undefined}
                       onClick={() => move(n)}
                     >
-                      <span>{role ? `${n} · ${role}` : n}</span>
+                      <span>{`${twoTeams ? (base.side === 2 ? 'B ' : 'A ') : ''}${role ? `${base.slot} · ${role}` : base.slot}`}</span>
                       <span className="label">{occupant ? firstName(occupant.name) : 'vago'}</span>
                     </button>
                   );

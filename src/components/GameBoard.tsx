@@ -394,6 +394,38 @@ export function GameBoard({
         <section className="section" style={status.text ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
           <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
           {manage && <p className="muted">Toque num jogador para marcar a presença dele.</p>}
+          {(() => {
+            // Titulares: o gol confirmado e os primeiros da linha. O banco tem um círculo para cada outra pessoa do time.
+            const blocks = gameBlocks(players, list, live);
+            const titulares = new Set([
+              ...(blocks.find((x) => x.key === 'goal')?.people ?? []).map((p) => p.user_id),
+              ...(blocks.find((x) => x.key === 'line')?.people ?? []).slice(0, Math.max(0, live.line_spots - live.reserves)).map((p) => p.user_id),
+            ]);
+            const reservas = players.filter((p) => !titulares.has(p.user_id));
+            const confirmados = new Set(
+              list.filter((p) => p.answer !== 'out' && (p.wait ?? 0) === 0).map((p) => p.user_id),
+            );
+            return (
+              <div className="stack-xs">
+                <span className="label muted num">{`Banco de reservas · ${reservas.length} de ${players.length}`}</span>
+                <div className="bench" role="list" aria-label="Banco de reservas">
+                  {reservas.map((p) => (
+                    <div
+                      key={p.user_id}
+                      role="listitem"
+                      className={confirmados.has(p.user_id) ? 'spot' : 'spot empty'}
+                      aria-label={`${p.name}${confirmados.has(p.user_id) ? ', reserva confirmado' : ', sem confirmação'}`}
+                    >
+                      <span className="dot face">
+                        <Avatar src={p.avatar_url} name={p.name} className="" />
+                      </span>
+                      <span className="name">{p.name.split(' ')[0]}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           <div className="teams">
             {gameBlocks(players, list, live).map((block) => (
               <ul key={block.key} className="list" aria-label={block.label} style={{ alignSelf: 'start' }}>

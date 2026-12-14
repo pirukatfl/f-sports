@@ -102,7 +102,7 @@ export default async function PerfilPage({ searchParams }: Props) {
   return (
     <div className="frame">
       <TopBar current="perfil" />
-      <main className="grow">
+      <main className="grow profile-grid">
         <section className="section strong tinted roomy">
           <PhotoControls userId={user.id} name={name} avatarUrl={profile?.avatar_url ?? null}>
             <div className="stack-xs" style={{ minWidth: 0 }}>
