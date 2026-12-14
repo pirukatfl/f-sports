@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import type { DrawSaveResult } from '@/lib/draw';
+import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
+import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
 import {
   isUuid,
@@ -209,5 +211,51 @@ export async function saveDraw(teamId: string, mode: unknown, picks: unknown, dr
   const result = await writeDraw(own.supabase, own.team, mode, picks, drawn, 'dono');
   // Em qualquer desfecho: se alguém saiu ou a formação mudou, o próximo sorteio precisa dos dados de agora.
   revalidatePath(`/times/${teamId}`);
+  return result;
+}
+
+/** Autentica antes de olhar qualquer argumento: as actions do jogo valem para qualquer membro, e o banco decide o resto. */
+async function signedIn() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user && { supabase, userId: user.id };
+}
+
+/** Em qualquer desfecho: uma recusa quer dizer que a tela estava velha. */
+function refreshGame(teamId: string) {
+  revalidatePath(`/times/${teamId}`);
+  revalidatePath('/times');
+}
+
+/** Abre o próximo jogo (`gameId` null) ou edita o atual (D-02, D-06). Só o dono passa, decidido no banco. */
+export async function saveGame(teamId: string, gameId: string | null, form: unknown): Promise<GameResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || (gameId !== null && !isUuid(gameId))) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+  const result = await writeGame(auth.supabase, teamId, gameId, form, 'dono');
+  refreshGame(teamId);
+  return result;
+}
+
+/** Cancela ou encerra o jogo atual (D-06). Só o dono passa, decidido no banco. */
+export async function endGame(teamId: string, gameId: string, how: unknown): Promise<GameResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId)) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+  const result = await writeEnd(auth.supabase, gameId, how, 'dono');
+  refreshGame(teamId);
+  return result;
+}
+
+/** Resposta de presença (D-03): a própria, até a hora do jogo, ou a de qualquer jogador, se for o dono. */
+export async function markPresence(teamId: string, gameId: string, userId: string, answer: unknown): Promise<PresenceResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  const who = userId === auth.userId ? 'jogador' : 'dono';
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: gameError(undefined, who, 'presenca') };
+  const result = await writePresence(auth.supabase, gameId, userId, answer, who);
+  refreshGame(teamId);
   return result;
 }

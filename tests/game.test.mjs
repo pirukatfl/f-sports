@@ -452,14 +452,16 @@ test('confirmedText soma gol e linha', () => {
   assert.equal(confirmedText(single({ line_in: 0 })), '0 de 16 confirmados');
 });
 
-test('buttonNote: vagas livres, lista de espera e a colocação só na lista em que a pessoa espera', () => {
+test('buttonNote: vagas livres, lista de espera e, na lista da pessoa, a situação dela', () => {
   assert.equal(buttonNote(game(), 'line', null), '5 vagas livres');
   assert.equal(buttonNote(game(), 'goal', null), '1 vaga livre');
   const full = game({ line_in: 12, goal_in: 2 });
   assert.equal(buttonNote(full, 'line', null), 'Lista de espera');
   assert.equal(buttonNote(full, 'line', { answer: 'line', wait: 2 }), 'Em 2º na espera');
   assert.equal(buttonNote(full, 'goal', { answer: 'line', wait: 2 }), 'Lista de espera');
-  assert.equal(buttonNote(full, 'line', { answer: 'line', wait: 0 }), 'Lista de espera');
+  assert.equal(buttonNote(full, 'line', { answer: 'line', wait: 0 }), 'Vaga confirmada');
+  assert.equal(buttonNote(full, 'goal', { answer: 'line', wait: 0 }), 'Lista de espera');
+  assert.equal(buttonNote(game(), 'line', { answer: 'line', wait: 0 }), '5 vagas livres');
   assert.equal(buttonNote(full, 'line', { answer: 'out', wait: null }), 'Lista de espera');
   assert.equal(buttonNote(single(), 'line', null), '7 vagas livres');
 });

@@ -4,18 +4,22 @@ import { BottomNav } from '@/components/BottomNav';
 import { CopyButton } from '@/components/CopyButton';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
+import { GameBoard } from '@/components/GameBoard';
 import { Pitch } from '@/components/Pitch';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RememberTeam } from '@/components/RememberTeam';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
+import { localValue } from '@/lib/game';
+import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
-import { saveDraw } from './actions';
+import { endGame, markPresence, saveDraw, saveGame } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
@@ -27,7 +31,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -41,6 +45,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Último sorteio salvo: o time todo lê pela RLS.
     supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
     supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
+    // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
+    readGame(supabase, id),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
   if (teamRes.error || teamsRes.error || membersRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
@@ -51,15 +57,22 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const teams = teamsRes.data;
   const members = membersRes.data;
   const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
+  // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
+  const isOwner = user != null && team.owner_id === user.id;
+  // Qualquer outro valor de ?ver= cai na Escalação, e o Sorteio também, para o membro sem sorteio salvo.
+  const hasDraw = isOwner || saved !== null;
+  const view = ver === 'jogo' ? 'jogo' : ver === 'sorteio' && hasDraw ? 'sorteio' : 'escalacao';
 
   const memberIds = members.map((m) => m.user_id);
-  const [sportRes, positionRes, slotRes, skillsRes, selfRes] = await Promise.all([
+  const [sportRes, positionRes, slotRes, skillsRes, selfRes, past] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
     // Só as habilidades ativas do esporte, na ordem do admin (ESP-05).
     supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
     supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
+    // Só para o formulário do dono.
+    view === 'jogo' && isOwner ? readPlaces(supabase, id) : null,
   ]);
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
     throw new Error('time: leitura falhou');
@@ -91,11 +104,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
       source: sheets[m.user_id].source,
     };
   });
-  // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
-  const isOwner = user != null && team.owner_id === user.id;
-  // Membro só tem abas quando há sorteio salvo; qualquer outro valor de ?ver= cai na Escalação.
-  const hasTabs = isOwner || saved !== null;
-  const showDraw = hasTabs && ver === 'sorteio';
   const starters = players.filter((p) => p.slot).length;
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
@@ -127,18 +135,37 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          {hasTabs && (
-            <div className="section">
-              <nav className="tabs label-lg" aria-label="Ver">
-                <Link href={`/times/${team.id}`} aria-current={showDraw ? undefined : 'page'}>Escalação</Link>
-                <Link href={`/times/${team.id}?ver=sorteio`} aria-current={showDraw ? 'page' : undefined}>
-                  {isOwner ? 'Sorteio' : 'Último sorteio'}
-                </Link>
-              </nav>
-            </div>
-          )}
+          <div className="section">
+            <nav className="tabs label-lg" aria-label="Ver">
+              <Link href={`/times/${team.id}`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
+              <Link href={`/times/${team.id}?ver=jogo`} aria-current={view === 'jogo' ? 'page' : undefined}>Jogo</Link>
+              {hasDraw && (
+                <Link href={`/times/${team.id}?ver=sorteio`} aria-current={view === 'sorteio' ? 'page' : undefined}>Sorteio</Link>
+              )}
+            </nav>
+          </div>
 
-          {showDraw ? (
+          {view === 'jogo' ? (
+            <GameBoard
+              game={game}
+              list={list}
+              players={players}
+              sport={config}
+              now={localValue(new Date())}
+              meId={user?.id}
+              answer={markPresence.bind(null, team.id)}
+              manage={
+                past
+                  ? {
+                      ...past,
+                      save: saveGame.bind(null, team.id),
+                      end: endGame.bind(null, team.id),
+                      mark: markPresence.bind(null, team.id),
+                    }
+                  : undefined
+              }
+            />
+          ) : view === 'sorteio' ? (
             isOwner ? (
               <DrawBoard players={players} sport={sport} config={config} saved={saved} save={saveDraw.bind(null, team.id)} />
             ) : (
@@ -240,6 +267,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       </main>
       <BottomNav current="campinho" teamId={team.id} />
       <RememberTeam id={team.id} />
+      {/* Em todas as abas: o jogo aberto muda enquanto o app está fechado. */}
+      {(game?.phase === 'open' || game?.phase === 'started') && <RefreshOnReturn />}
     </div>
   );
 }

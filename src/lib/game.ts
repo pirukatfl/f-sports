@@ -75,7 +75,7 @@ export function localValue(at: Date): string {
 }
 
 /** Aceita o starts_at do banco ou uma data local, que o Date leria no fuso do navegador. */
-const toLocal = (when: string) => (LOCAL.test(when) ? when : localValue(new Date(when)));
+export const toLocal = (when: string) => (LOCAL.test(when) ? when : localValue(new Date(when)));
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const weekday = (day: string) => WEEK[new Date(utc(day)).getUTCDay()];
 const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
@@ -352,11 +352,15 @@ export function confirmedText(game: Counts): string {
   return `${game.line_in + game.goal_in} de ${game.line_spots + game.goal_spots} confirmados`;
 }
 
-/** Segunda linha do botão de presença. `person` = de quem é a resposta (null = sem resposta). */
+/**
+ * Segunda linha do botão de presença. `person` = de quem é a resposta (null = sem resposta). Com a lista cheia, quem já
+ * tem a vaga lê a própria situação: "Lista de espera" no botão marcado pareceria dizer que a pessoa está na espera.
+ */
 export function buttonNote(game: Counts, list: 'line' | 'goal', person: Mark | null): string {
   if (person?.answer === list && person.wait) return `Em ${person.wait}º na espera`;
   const n = free(game, list);
-  return n > 0 ? count(n, 'vaga livre', 'vagas livres') : 'Lista de espera';
+  if (n > 0) return count(n, 'vaga livre', 'vagas livres');
+  return person?.answer === list ? 'Vaga confirmada' : 'Lista de espera';
 }
 
 /** Tag de vagas cheias, ou null enquanto houver vaga nas duas listas. */

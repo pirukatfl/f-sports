@@ -1,0 +1,496 @@
+'use client';
+
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import {
+  GAME_STARTED,
+  buttonNote,
+  cancelQuestion,
+  cancelledText,
+  closeQuestion,
+  confirmedText,
+  fullNotice,
+  fullTag,
+  gameBlocks,
+  gameError,
+  gameSpots,
+  gameTitle,
+  goneText,
+  lastGameNote,
+  leaveNote,
+  mySituation,
+  myStatus,
+  placesTotal,
+  savedText,
+  theirSituation,
+  theirStatus,
+  type Answer,
+  type GameForm as GameValues,
+  type GameResult,
+  type GameSummary,
+  type Presence,
+  type PresenceResult,
+} from '@/lib/game';
+import type { Player, SportConfig } from '@/lib/types';
+import { Avatar } from './Avatar';
+import { ConfirmInline } from './ConfirmInline';
+import { GameForm } from './GameForm';
+import { PresenceButtons } from './PresenceButtons';
+
+type Mark = (gameId: string, userId: string, answer: Answer | null) => Promise<PresenceResult>;
+
+/** O que o dono e o admin podem fazer. Ausente para o membro: nada disto vai para o HTML dele. */
+type Manage = {
+  places: string[];
+  /** O último jogo foi cancelado: a lista dele não existe mais, então não há contagem a mostrar. */
+  cancelled: boolean;
+  save: (gameId: string | null, form: GameValues) => Promise<GameResult>;
+  end: (gameId: string, how: 'cancelar' | 'encerrar') => Promise<GameResult>;
+  mark: Mark;
+};
+
+/**
+ * A aba Jogo inteira (D-02 a D-06), igual para jogador, dono e admin: cada página passa as suas actions.
+ * Fase, vagas e ordem da fila vêm prontas do banco; aqui nada compara datas com o relógio.
+ */
+export function GameBoard({
+  game,
+  list,
+  players,
+  sport,
+  now,
+  meId,
+  answer,
+  manage,
+  heading: Heading = 'h2',
+  submitClassName = 'btn btn-accent btn-block',
+}: {
+  game: GameSummary | null;
+  list: Presence[];
+  players: Player[];
+  /** Esporte já com a formação do time (teamConfig). */
+  sport: Pick<SportConfig, 'starters' | 'goalkeeper' | 'formation'>;
+  /** localValue(new Date()) do servidor. */
+  now: string;
+  /** Quem está olhando e a action da própria resposta; ausentes no painel do admin. */
+  meId?: string;
+  answer?: Mark;
+  manage?: Manage;
+  heading?: 'h2' | 'h3';
+  submitClassName?: string;
+}) {
+  // `n` troca o parágrafo a cada aviso: um texto repetido precisa ser lido outra vez.
+  const [status, setStatus] = useState({ text: '', n: 0 });
+  const [problem, setProblem] = useState<string | null>(null);
+  // Estado, e não ref: definido na transição da página revalidada, o efeito só roda com a tela nova no lugar.
+  const [focus, setFocus] = useState<{ to: 'topo' | 'perdido' | 'editar' } | { row: string } | null>(null);
+  // Jogo em edição e jogador com o painel aberto, por id: a atualização da página não fecha nenhum dos dois.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const id = useId();
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLHeadingElement>(null);
+  const gameRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!focus) return;
+    // A linha do jogador, no bloco em que ela estiver agora; se ele saiu do time, o título das listas.
+    if ('row' in focus) return (document.getElementById(`${id}-${focus.row}`) ?? listRef.current)?.focus();
+    if (focus.to === 'editar') return editRef.current?.focus();
+    // 'perdido': só se o botão com o foco saiu da tela com a atualização.
+    if (focus.to === 'perdido' && document.activeElement !== document.body) return;
+    headRef.current?.focus();
+  }, [focus, id]);
+
+  // Quem sai do app encerra o aviso: na volta a lista é outra, e "Você está em 2º" poderia não valer mais.
+  useEffect(() => {
+    function onChange() {
+      if (document.visibilityState === 'hidden') begin();
+    }
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  const live = game && (game.phase === 'open' || game.phase === 'started') ? game : null;
+  // Derivado a cada render: quem saiu do time, ou um jogo que acabou, fecha o painel.
+  const sel = live && manage ? players.find((p) => p.user_id === selected) : undefined;
+  const person = (sel && list.find((p) => p.user_id === sel.user_id)) ?? null;
+  const open = sel !== undefined;
+
+  // Ao abrir (ou trocar) o painel, o foco vai para o nome.
+  useEffect(() => {
+    if (selected) panelRef.current?.focus();
+  }, [selected]);
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      // No alto da aba, Esc é da edição ou da confirmação.
+      if (e.key === 'Escape' && !(e.target instanceof Node && gameRef.current?.contains(e.target))) closePanel();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  const names = new Map(players.map((p) => [p.user_id, p.name]));
+  const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
+
+  function begin(text = '') {
+    setProblem(null);
+    say(text);
+  }
+
+  function refused(msg: string) {
+    setProblem(msg);
+    say('');
+    setFocus({ to: 'perdido' });
+  }
+
+  function answered(r: PresenceResult, next: Answer, seen: GameSummary) {
+    if (!r.ok) return refused(r.msg);
+    say(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])));
+    setFocus({ to: 'perdido' });
+  }
+
+  function closePanel() {
+    if (selected === null) return;
+    setSelected(null);
+    setProblem(null);
+    setFocus({ row: selected });
+  }
+
+  function openPanel(userId: string) {
+    if (userId === selected) return closePanel();
+    begin();
+    setSelected(userId);
+  }
+
+  /** O dono marca por alguém (D-03): um toque salva e fecha o painel; com erro, ele fica aberto. */
+  function markSelected(next: Answer | null) {
+    if (!manage || !live || !sel || isPending || (person?.answer ?? null) === next) return;
+    const { user_id, name } = sel;
+    const goalkeeper = live.goal_spots > 0;
+    begin('Salvando…');
+    startTransition(async () => {
+      let r: PresenceResult;
+      try {
+        r = await manage.mark(live.game_id, user_id, next);
+      } catch {
+        r = { ok: false, msg: gameError(undefined, 'dono', 'presenca') }; // rede ou 5xx: texto genérico
+      }
+      // Na mesma transição da página revalidada: o foco encontra a linha já no bloco novo.
+      startTransition(() => {
+        if (!r.ok && !r.gone) return refused(r.msg);
+        setSelected(null);
+        setFocus({ row: user_id });
+        if (r.ok) return say(theirStatus(name, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? []), goalkeeper));
+        setProblem(goneText(name));
+        say('');
+      });
+    });
+  }
+
+  function edit(gameId: string) {
+    begin();
+    setSelected(null);
+    setEditing(gameId);
+    setFocus({ to: 'topo' });
+  }
+
+  function stopEditing(text = '') {
+    begin(text);
+    setEditing(null);
+    setFocus({ to: 'editar' });
+  }
+
+  /** Cancela ou encerra. Com erro devolve '': a pergunta fecha e o aviso fica no quadro, que continua na tela. */
+  function finish(gameId: string, how: 'cancelar' | 'encerrar'): Promise<string | void> {
+    if (!manage) return Promise.resolve('');
+    begin();
+    setSelected(null);
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        let r: GameResult;
+        try {
+          r = await manage.end(gameId, how);
+        } catch {
+          r = { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+        }
+        startTransition(() => {
+          if (!r.ok) return refused(r.msg);
+          say(how === 'cancelar' ? 'Jogo cancelado.' : 'Jogo encerrado.');
+          setFocus({ to: 'topo' });
+        });
+        resolve(r.ok ? undefined : '');
+      });
+    });
+  }
+
+  /** Status depois de salvar, com os valores que foram para o banco. */
+  function saved(what: 'aberto' | 'atualizado', local: string, reserves: number) {
+    const { line, goal } = gameSpots(sport.starters, sport.goalkeeper, reserves);
+    return savedText(what, local, line + goal);
+  }
+
+  const alert = problem && <p className="alert" role="alert">{problem}</p>;
+  const full = live && fullTag(live);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {live && manage && editing === live.game_id ? (
+        // Sozinha aqui dentro, a seção do formulário perde a linha de baixo (.section:last-child).
+        <div ref={gameRef} style={{ borderBottom: '1px solid var(--on-surface)' }}>
+          <GameForm
+            key={`editar-${live.game_id}`}
+            last={live}
+            editing={{ list, names, onCancel: () => stopEditing() }}
+            places={manage.places}
+            sport={sport}
+            now={now}
+            save={(form) => manage.save(live.game_id, form)}
+            onStart={() => {
+              begin();
+              setSelected(null);
+            }}
+            onSaved={({ local, reserves }) => stopEditing(saved('atualizado', local, reserves))}
+            onFail={refused}
+            heading={Heading}
+            titleRef={headRef}
+            alert={alert}
+            submitClassName="btn btn-dark"
+          />
+        </div>
+      ) : live ? (
+        <section className="section strong" ref={gameRef}>
+          <div className="row between">
+            <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}</span>
+            <div className="row">
+              <span className="tag tag-soft num">{confirmedText(live)}</span>
+              {full && <span className="tag tag-dark">{full}</span>}
+            </div>
+          </div>
+          <div className="stack-xs">
+            <Heading className="headline-md num" tabIndex={-1} ref={headRef}>{gameTitle(live.starts_at, now)}</Heading>
+            <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
+          </div>
+          <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>
+          {meId && answer && (
+            <>
+              <div className="stack-xs">
+                <p style={{ fontWeight: 500 }}>{mySituation(live)}</p>
+                {live.phase === 'started' && problem !== GAME_STARTED && <p className="muted">{GAME_STARTED}</p>}
+                {live.phase === 'open' && live.my_answer === null && fullNotice(live) && <p className="muted">{fullNotice(live)}</p>}
+                {live.phase === 'open' && Boolean(live.my_wait) && (
+                  <p className="muted">Se abrir vaga, sua presença é confirmada sozinha.</p>
+                )}
+              </div>
+              {live.phase === 'open' && (
+                <PresenceButtons
+                  game={live}
+                  list={list}
+                  names={names}
+                  meId={meId}
+                  save={(next) => answer(live.game_id, meId, next)}
+                  onStart={() => {
+                    begin('Salvando…');
+                    setSelected(null);
+                  }}
+                  onDone={answered}
+                />
+              )}
+            </>
+          )}
+          {manage && (
+            <div className="row">
+              <button ref={editRef} type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => edit(live.game_id)}>
+                Editar jogo
+              </button>
+              {live.phase === 'open' ? (
+                <ConfirmInline
+                  key="cancelar"
+                  trigger="Cancelar jogo"
+                  question={cancelQuestion(live.starts_at)}
+                  confirmLabel="Cancelar jogo"
+                  cancelLabel="Manter jogo"
+                  pendingLabel="Cancelando…"
+                  groupLabel="Confirmar o cancelamento do jogo"
+                  tall
+                  onConfirm={() => finish(live.game_id, 'cancelar')}
+                />
+              ) : (
+                <ConfirmInline
+                  key="encerrar"
+                  trigger="Encerrar jogo"
+                  question={closeQuestion(live.starts_at)}
+                  confirmLabel="Encerrar jogo"
+                  cancelLabel="Manter jogo"
+                  pendingLabel="Encerrando…"
+                  groupLabel="Confirmar o fim do jogo"
+                  tall
+                  onConfirm={() => finish(live.game_id, 'encerrar')}
+                />
+              )}
+            </div>
+          )}
+          {!open && alert}
+        </section>
+      ) : manage ? (
+        <GameForm
+          key={`abrir-${game?.game_id}`}
+          last={game}
+          places={manage.places}
+          sport={sport}
+          now={now}
+          save={(form) => manage.save(null, form)}
+          onStart={() => begin()}
+          onSaved={({ local, reserves }) => {
+            say(saved('aberto', local, reserves));
+            setFocus({ to: 'topo' });
+          }}
+          onFail={(msg) => {
+            setProblem(msg);
+            setFocus({ to: 'topo' });
+          }}
+          heading={Heading}
+          titleRef={headRef}
+          note={
+            game?.phase === 'cancelled' ? (
+              <p className="num">{cancelledText(game.starts_at)}</p>
+            ) : (
+              game && !manage.cancelled && (
+                <p className="muted num">{lastGameNote(game.starts_at, game.line_in + game.goal_in)}</p>
+              )
+            )
+          }
+          alert={alert}
+          submitClassName={submitClassName}
+        />
+      ) : (
+        <section className="section">
+          <Heading className="num" style={{ font: 'inherit', fontWeight: 500 }} tabIndex={-1} ref={headRef}>
+            {game?.phase === 'cancelled' ? cancelledText(game.starts_at) : 'Nenhum jogo aberto'}
+          </Heading>
+          <p className="muted">Quando o dono abrir o próximo, você confirma sua presença aqui.</p>
+          {alert}
+        </section>
+      )}
+
+      {/* Uma região só, sempre montada: "Jogo aberto: …" continua aqui quando o formulário dá lugar ao jogo.
+          Com o formulário, aparece acima dele; com o jogo, entre os botões e as listas. */}
+      <div role="status" aria-live="polite" style={{ order: live ? undefined : -1 }}>
+        {status.text && <p key={status.n} className="num" style={{ padding: 'var(--gm)' }}>{status.text}</p>}
+      </div>
+
+      {live && (
+        <section className="section" style={status.text ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
+          <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
+          {manage && <p className="muted">Toque num jogador para marcar a presença dele.</p>}
+          <div className="teams">
+            {gameBlocks(players, list, live).map((block) => (
+              <ul key={block.key} className="list" aria-label={block.label} style={{ alignSelf: 'start' }}>
+                <li>
+                  <div className="item" style={{ background: 'var(--surface-low)' }}>
+                    <span className="label num">{block.title}</span>
+                  </div>
+                </li>
+                {block.people.map((p, i) => {
+                  const order = block.key !== 'none' && block.key !== 'out';
+                  const row = (
+                    <>
+                      {order && (
+                        <span className="num muted" id={`${id}-${p.user_id}-ordem`}>
+                          {block.waiting ? `${p.wait}º` : String(i + 1).padStart(2, '0')}
+                        </span>
+                      )}
+                      <Avatar src={p.avatar_url} name={p.name} size="sm" />
+                      <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                        {p.name}
+                        {p.user_id === meId && <span className="muted"> (você)</span>}
+                      </span>
+                      {p.position && <span className="tag tag-soft">{p.position}</span>}
+                    </>
+                  );
+                  return (
+                    <li key={p.user_id} className={p.user_id === sel?.user_id ? 'sel' : undefined}>
+                      {manage ? (
+                        <button
+                          type="button"
+                          id={`${id}-${p.user_id}`}
+                          className="pick item"
+                          style={{ outlineOffset: -4 }} // por fora, o overflow da lista cortaria o contorno de foco
+                          aria-label={`Marcar presença de ${p.name}`}
+                          aria-describedby={order ? `${id}-${p.user_id}-ordem` : undefined}
+                          aria-pressed={p.user_id === sel?.user_id}
+                          onClick={() => openPanel(p.user_id)}
+                        >
+                          {row}
+                        </button>
+                      ) : (
+                        <div className="item">{row}</div>
+                      )}
+                    </li>
+                  );
+                })}
+                {block.people.length === 0 && (
+                  <li>
+                    <p className="item muted">Ninguém ainda.</p>
+                  </li>
+                )}
+              </ul>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {live && sel && (
+        <section className="picker" role="region" aria-label={`Presença de ${sel.name}`}>
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <div className="row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
+              <Avatar src={sel.avatar_url} name={sel.name} />
+              <div className="stack-xs" style={{ minWidth: 0 }}>
+                <span className="label accent">Presença</span>
+                <h2 ref={panelRef} tabIndex={-1}>{sel.name}</h2>
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={closePanel}>Fechar</button>
+          </div>
+
+          <div className="stack-xs">
+            <p className="muted">{theirSituation(person, live.goal_spots > 0)}</p>
+            {leaveNote(list, sel.user_id, names) && <p className="muted">{leaveNote(list, sel.user_id, names)}</p>}
+          </div>
+          {alert}
+
+          <div className="rsvp" role="group" aria-label={`Marcar presença de ${sel.name}`}>
+            {marks(live, person).map(({ next, label, note }) => (
+              <button
+                key={label}
+                type="button"
+                className="btn dest"
+                aria-label={note && `${label}, ${note}`}
+                aria-pressed={next === null ? undefined : person?.answer === next}
+                aria-disabled={isPending || undefined}
+                onClick={() => markSelected(next)}
+              >
+                <span>{label}</span>
+                {note && <span className="label num">{note}</span>}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Botões do painel do dono. "Tirar resposta" só para quem respondeu. */
+function marks(game: GameSummary, person: Presence | null): { next: Answer | null; label: string; note?: string }[] {
+  const goalkeeper = game.goal_spots > 0;
+  return [
+    { next: 'line', label: goalkeeper ? 'Vai na linha' : 'Vai', note: buttonNote(game, 'line', person) },
+    ...(goalkeeper ? [{ next: 'goal' as const, label: 'Vai no gol', note: buttonNote(game, 'goal', person) }] : []),
+    { next: 'out', label: 'Não vai' },
+    ...(person ? [{ next: null, label: 'Tirar resposta' }] : []),
+  ];
+}

@@ -254,7 +254,7 @@ export function DrawBoard({
         </div>
         {shown && (
           <p className="muted">
-            {preview ? 'Salvar troca o sorteio que o time vê. A escalação não muda.' : 'O time vê este sorteio na aba Último sorteio.'}
+            {preview ? 'Salvar troca o sorteio que o time vê. A escalação não muda.' : 'O time vê este sorteio na aba Sorteio.'}
           </p>
         )}
       </section>
