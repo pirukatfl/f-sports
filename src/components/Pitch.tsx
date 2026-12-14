@@ -46,7 +46,7 @@ export function Pitch({
   // Cada desenho tem a própria classe (cor e traços no CSS); um valor desconhecido vira a quadra.
   const court = shapeOf(shape);
   const cls = ['pitch', court, dense ? 'dense' : ''].filter(Boolean).join(' ');
-  const style = dense ? ({ '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties) : undefined;
+  const style = { '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
   // Esportes de rede: um time = a metade dele (rede na borda direita); dois times (sorteio com away ou editável com duo)
   // = rede no meio. É aqui, e só aqui, que se decide "dois times na tela".
   const two = duo === true || (teams !== undefined && teams.away !== null);

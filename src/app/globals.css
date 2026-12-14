@@ -204,7 +204,10 @@ select.input { cursor: pointer; padding-right: var(--gl); }
   max-width: 100%; /* no celular, 260px de altura na proporção 2/1 pediria 520px e a página passaria da tela */
   background: var(--pitch); border: 2px solid var(--pitch-line); border-radius: var(--r-xl);
 }
-@media (min-width: 1024px) { .pitch { min-height: 300px; } }
+/* Coluna com 3 ou mais: a primeira e a última vaga ficam a 11% da borda. --tall (normal) e --tall-dense (denso ou dois times)
+   são a altura em que círculo e nome cabem ali; os círculos são maiores em telas largas. */
+.pitch { --tall: 350px; --tall-dense: 300px; min-height: max(260px, calc((var(--depth, 0) - 2) * var(--tall))); }
+@media (min-width: 1024px) { .pitch { --tall: 400px; --tall-dense: 360px; min-height: max(300px, calc((var(--depth, 0) - 2) * var(--tall))); } }
 .pitch .line { position: absolute; pointer-events: none; border: 0 solid var(--pitch-line); }
 .pitch .mid { inset-block: 0; left: 50%; border-left-width: 2px; }
 .pitch .circle { top: 50%; left: 50%; width: 80px; height: 80px; border-width: 2px; border-radius: 50%; transform: translate(-50%, -50%); }
@@ -268,7 +271,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .pitch .six.r, .pitch .nine.r { right: 0; border-right-width: 0; border-radius: 999px 0 0 999px; }
 .pitch.handebol .goal { width: 2%; height: 15%; }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
-.pitch.dense { min-height: max(260px, calc(var(--depth) * 76px)); container-type: inline-size; }
+.pitch.dense { min-height: max(260px, calc(min(var(--depth) - 2, 1) * var(--tall-dense)), calc(var(--depth) * 76px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spot .dot, .ghost .dot {
   width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
@@ -481,7 +484,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .pitch-scroll { overflow-x: auto; }
 /* Cada time ocupa 34% da largura, então 40px por coluna deixariam os nomes (36px) se cobrirem com 5+ colunas por time.
    54px por coluna menos 108px dá ~36px entre colunas vizinhas; 4 por time (1-2-1 + goleiro) cabem em 360px sem rolar. */
-.pitch.duo { min-width: calc(var(--cols) * 64px - 128px); min-height: max(260px, calc(var(--depth, 0) * 76px)); }
+.pitch.duo { min-width: calc(var(--cols) * 64px - 128px); min-height: max(260px, calc(min(var(--depth, 0) - 2, 1) * var(--tall-dense)), calc(var(--depth, 0) * 76px)); }
 .pitch.duo .spot .dot { width: 44px; height: 44px; }
 .pitch.duo .spot .name { max-width: 44px; }
 .spot.home .dot { border-width: 2px; border-color: var(--team-home); }
