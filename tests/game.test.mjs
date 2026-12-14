@@ -377,6 +377,30 @@ test('drawPositions: quem está na espera do gol só entra marcado à mão, pela
   assert.deepEqual([...positions], [['g3', 'ALA'], ['g1', 'GOL']]);
 });
 
+test('drawPositions: quem respondeu linha, com vaga ou na espera, nunca é goleiro, mesmo marcado à mão', () => {
+  const present = [{ user_id: 'l1', position: 'GOL' }, { user_id: 'l13', position: 'GOL' }];
+  const list = queue('line', ['x', 'l1', ...seq('y', 10), 'l13'], 12); // 13 na linha: o último espera
+  assert.equal(list.find((p) => p.user_id === 'l13').wait, 1); // na espera da linha
+  const positions = drawPositions(present, list, 'GOL');
+  assert.equal(positions.get('l1'), null); // linha com vaga
+  assert.equal(positions.get('l13'), null); // linha na espera, com os dois gols ainda livres
+});
+
+test('drawPositions: quem está na espera do gol e foi marcado à mão conta como marcado à mão, só enquanto falta goleiro', () => {
+  const present = [{ user_id: 'g3', position: 'GOL' }, { user_id: 'g4', position: 'ALA' }];
+  const list = queue('goal', ['g1', 'g2', 'g3', 'g4'], 2);
+  // g1 e g2 não estão entre os presentes: faltam dois goleiros confirmados, então g3 (posição GOL) joga no gol
+  assert.deepEqual([...drawPositions(present, list, 'GOL')], [['g3', 'GOL'], ['g4', 'ALA']]);
+  // com g1 e g2 presentes, os dois gols estão confirmados: g3 joga na linha
+  const full = [{ user_id: 'g1', position: 'PIV' }, { user_id: 'g2', position: 'PIV' }, ...present];
+  assert.equal(drawPositions(full, list, 'GOL').get('g3'), null);
+  // com um só presente confirmado, sobra um gol para quem foi marcado à mão
+  const one = [{ user_id: 'g1', position: 'PIV' }, ...present];
+  const positions = drawPositions(one, list, 'GOL');
+  assert.equal(positions.get('g1'), 'GOL');
+  assert.equal(positions.get('g3'), 'GOL');
+});
+
 test('drawPositions sem goleiro no esporte: vale a posição cadastrada', () => {
   const present = [{ user_id: 'a', position: 'LEV' }, { user_id: 'b', position: null }];
   assert.deepEqual([...drawPositions(present, queue('line', ['a', 'b'], 12), null)], [['a', 'LEV'], ['b', null]]);
