@@ -75,7 +75,7 @@ export function localValue(at: Date): string {
 }
 
 /** Aceita o starts_at do banco ou uma data local, que o Date leria no fuso do navegador. */
-const toLocal = (when: string) => (LOCAL.test(when) ? when : localValue(new Date(when)));
+export const toLocal = (when: string) => (LOCAL.test(when) ? when : localValue(new Date(when)));
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const weekday = (day: string) => WEEK[new Date(utc(day)).getUTCDay()];
 const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
