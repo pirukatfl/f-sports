@@ -31,7 +31,8 @@ export function GameSection({
 }) {
   return (
     // A linha de baixo é desta seção: dentro do quadro, a última .section não tem.
-    <section id="jogo" style={{ borderBottom: '1px solid var(--outline-variant)' }}>
+    // scrollMarginTop: "Ver jogo" do sorteio traz até aqui, e a barra do topo, fixa, cobriria o título.
+    <section id="jogo" style={{ borderBottom: '1px solid var(--outline-variant)', scrollMarginTop: 'var(--section)' }}>
       <div className="section roomy" style={{ borderBottom: 0 }}>
         <h2 className="label accent">02 // Jogo</h2>
       </div>

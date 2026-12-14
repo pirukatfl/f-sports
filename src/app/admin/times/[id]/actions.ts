@@ -52,7 +52,7 @@ export async function saveDraw(teamId: string, mode: unknown, picks: unknown, dr
   return result;
 }
 
-/** Apaga o último sorteio: o time perde a aba "Último sorteio". Só o painel tem este botão. */
+/** Apaga o último sorteio: o jogador perde a aba Sorteio. Só o painel tem este botão. */
 export async function clearDraw(teamId: string): Promise<TeamResult> {
   const supabase = await requireAdmin();
   const team = await anyTeam(supabase, teamId);

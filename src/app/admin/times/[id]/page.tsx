@@ -110,7 +110,13 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
         <section className="section roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <h2 className="label accent">01 // Formação</h2>
-            <TeamFormationEditor teamId={team.id} config={config} sportFormation={sport.formation} players={players} />
+            <TeamFormationEditor
+              teamId={team.id}
+              config={config}
+              sportFormation={sport.formation}
+              players={players}
+              game={live ? { list, reserves: live.reserves } : undefined}
+            />
           </div>
         </section>
 
@@ -124,7 +130,15 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
           now={localValue(new Date())}
         />
 
-        <DrawSection teamId={team.id} teamName={team.name} players={players} sport={sport} config={config} saved={saved} />
+        <DrawSection
+          teamId={team.id}
+          teamName={team.name}
+          players={players}
+          sport={sport}
+          config={config}
+          saved={saved}
+          game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
+        />
       </main>
       <BottomNav />
       {/* O time responde enquanto o painel está aberto em outra aba ou no celular. */}
