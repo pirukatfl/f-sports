@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
+import { gameTitle, localValue, teamGameTag, type GameSummary } from '@/lib/game';
 import { createClient } from '@/lib/supabase/server';
 import { createTeam } from './actions';
 
@@ -19,10 +20,16 @@ export default async function TeamsPage({ searchParams }: Props) {
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
   const errMsg = typeof erro === 'string' ? ERRORS.get(erro) : undefined;
   const supabase = await createClient();
-  const [{ data: teams }, { data: sports, error: sportsError }] = await Promise.all([
+  const [{ data: teams }, { data: sports, error: sportsError }, { data: summaries }] = await Promise.all([
     supabase.from('teams').select('id, name, sport').order('created_at'),
     supabase.from('sports').select('key, label, starters, active, sort').order('sort').order('key'),
+    // Sem argumento: o último jogo de cada time de quem chama. É um extra: se só esta leitura falhar, a lista sai sem jogo.
+    supabase.rpc('team_game_summary'),
   ]);
+  const games = new Map(
+    (Array.isArray(summaries) ? (summaries as GameSummary[]) : []).filter((g) => g.phase === 'open').map((g) => [g.team_id, g]),
+  );
+  const now = localValue(new Date());
   const sportLabel = new Map((sports ?? []).map((s) => [s.key, s.label]));
   const active = (sports ?? []).filter((s) => s.active);
   const defaultSport = active.find((s) => s.key === 'futsal')?.key ?? active[0]?.key;
@@ -43,17 +50,27 @@ export default async function TeamsPage({ searchParams }: Props) {
             {errMsg && <p className="alert" role="alert">{errMsg}</p>}
             {teams?.length ? (
               <ul className="list">
-                {teams.map((t) => (
-                  <li key={t.id}>
-                    <Link href={`/times/${t.id}`}>
-                      <div className="stack-xs">
-                        <span>{t.name}</span>
-                        <span className="label muted">{sportLabel.get(t.sport) ?? t.sport}</span>
-                      </div>
-                      <span className="label muted">Abrir campinho</span>
-                    </Link>
-                  </li>
-                ))}
+                {teams.map((t) => {
+                  const game = games.get(t.id);
+                  return (
+                    <li key={t.id}>
+                      <Link href={`/times/${t.id}`}>
+                        <div className="stack-xs">
+                          <span>{t.name}</span>
+                          <span className="label muted">{sportLabel.get(t.sport) ?? t.sport}</span>
+                          {game && <span className="muted num">{gameTitle(game.starts_at, now)}</span>}
+                        </div>
+                        {game ? (
+                          <span className={`tag num ${game.my_answer === null ? 'tag-dark' : 'tag-soft'}`} style={{ flex: 'none' }}>
+                            {teamGameTag(game)}
+                          </span>
+                        ) : (
+                          <span className="label muted">Abrir campinho</span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="muted">Nenhum time ainda. Crie o primeiro ao lado ou entre por um link de convite.</p>
