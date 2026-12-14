@@ -195,10 +195,28 @@ Plans:
   2. O admin lista todos os times, abre qualquer um e edita nome, dono, elenco (posição, número, titular/banco) e remove jogadores
   3. O admin vê e revoga links de convite de qualquer time
   4. O admin vê as notas (autoavaliação e notas dos colegas, com autor) e pode apagar uma nota abusiva; o anonimato continua valendo para os usuários comuns
-**Plans:** 0 plans
+**Plans:** 10 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 04.3 to break down)
+**Wave 1** *(funciona antes e depois da migration; precisa estar na main antes de ela ser aplicada)*
+- [ ] 04.3-01-PLAN.md — A migration da fase (bloqueio, usuários, convites, dono, apagar time, notas e as duas correções que ficaram da 04.2), testada num Postgres local; 04.3-verify.sql e a regra do bloqueio no CLAUDE.md — wave 1
+- [ ] 04.3-02-PLAN.md — Escalação, foto e confirmação viram peças que o dono e o admin usam, sem mudar nada para o dono — wave 1
+- [ ] 04.3-03-PLAN.md — Textos e regras do painel testados, abas, busca que não aparece no endereço, página 404 em português — wave 1
+
+**Wave 2** *(blocked on Wave 1 na main)*
+- [ ] 04.3-04-PLAN.md — O usuário aplica a migration no Supabase e confere (bloqueante) — wave 2
+
+**Wave 3** *(blocked on Wave 2: só começa com a migration aplicada)*
+- [ ] 04.3-05-PLAN.md — /admin/usuarios: lista, busca por nome ou e-mail, página da pessoa com times, nome e foto — wave 3
+- [ ] 04.3-06-PLAN.md — /admin/times/[id] em abas: elenco com a escalação do dono, jogo e sorteio; o banco confere a lista de presença ao salvar o sorteio — wave 3
+- [ ] 04.3-07-PLAN.md — /admin/times: todos os times com dono e busca; /admin fica só com os esportes — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04.3-08-PLAN.md — Bloquear e desbloquear, com a página "Sua conta está bloqueada" — wave 4
+- [ ] 04.3-09-PLAN.md — Abas Convites e Time: revogar links, mudar o nome, passar o time e apagar — wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04.3-10-PLAN.md — Aviso em /avaliar junto com a aba Notas (autor e apagar), e a conferência final da fase — wave 5
 
 ### Phase 5: PWA e produção
 **Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade
