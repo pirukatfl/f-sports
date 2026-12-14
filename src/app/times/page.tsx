@@ -20,12 +20,14 @@ export default async function TeamsPage({ searchParams }: Props) {
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
   const errMsg = typeof erro === 'string' ? ERRORS.get(erro) : undefined;
   const supabase = await createClient();
-  const [{ data: teams }, { data: sports, error: sportsError }, { data: summaries }] = await Promise.all([
+  const [{ data: teams }, { data: sports, error: sportsError }, { data: summaries, error: gamesError }] = await Promise.all([
     supabase.from('teams').select('id, name, sport').order('created_at'),
     supabase.from('sports').select('key, label, starters, active, sort').order('sort').order('key'),
-    // Sem argumento: o último jogo de cada time de quem chama. É um extra: se só esta leitura falhar, a lista sai sem jogo.
+    // Sem argumento: o último jogo de cada time de quem chama. É um extra: se só esta leitura falhar, a lista de times sai e uma linha avisa que os jogos não carregaram.
     supabase.rpc('team_game_summary'),
   ]);
+  // Resposta que não é uma lista também é falha: sem aviso, "Abrir campinho" em todo time diria que não há jogo.
+  const gamesFailed = Boolean(gamesError) || !Array.isArray(summaries);
   const games = new Map(
     (Array.isArray(summaries) ? (summaries as GameSummary[]) : []).filter((g) => g.phase === 'open').map((g) => [g.team_id, g]),
   );
@@ -48,6 +50,7 @@ export default async function TeamsPage({ searchParams }: Props) {
           <section className="section roomy">
             {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
             {errMsg && <p className="alert" role="alert">{errMsg}</p>}
+            {gamesFailed && Boolean(teams?.length) && <p className="muted" role="status">Não foi possível carregar os jogos agora.</p>}
             {teams?.length ? (
               <ul className="list">
                 {teams.map((t) => {
