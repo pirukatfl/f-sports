@@ -150,8 +150,8 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--outline-variant); }
 
 /* Abas segmentadas */
-.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
-.tabs > a { padding: var(--gs) var(--gm); text-align: center; transition: background-color var(--t-state); }
+.tabs { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
+.tabs > a { padding: var(--gs); min-height: 44px; display: grid; place-items: center; text-align: center; transition: background-color var(--t-state); }
 .tabs > a:hover { background: var(--surface-container); }
 /* Para dentro: o overflow do .tabs cortaria o contorno de foco por fora. */
 .tabs > a:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
@@ -338,7 +338,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
 }
 .picker h2 { font: 500 14px/21px var(--font-mono), monospace; overflow-wrap: anywhere; }
 .picker-body { display: flex; flex-direction: column; gap: var(--gm); }
-@media (max-width: 1023px) { .workspace:has(.picker) { padding-bottom: 70dvh; } }
+@media (max-width: 1023px) { main:has(.picker) { padding-bottom: 70dvh; } }
 @media (min-width: 1024px) {
   .picker { position: sticky; bottom: 0; z-index: 2; border-radius: 0; padding: var(--gl); }
   .picker-body { display: grid; grid-template-columns: 5fr 3fr 4fr; gap: var(--gl); }
@@ -443,6 +443,19 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
 @media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+
+/* Fase 04.2: botões de presença (2 a 4). Com 3, o terceiro ocupa a linha toda no celular. */
+.rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs); }
+.rsvp > .btn { min-height: 44px; padding-inline: var(--gs); }
+.rsvp > :nth-child(3):last-child { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .rsvp { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 480px; }
+  .rsvp > :nth-child(3):last-child { grid-column: auto; }
+  .rsvp:has(> :nth-child(4)) { max-width: 640px; } /* em 480px a segunda linha seria cortada */
+}
+/* Jogador com o painel aberto, como .table tbody tr.sel. */
+.list li.sel { background: var(--primary); color: var(--on-primary); }
+.list li.sel .muted, .list li.sel .label { color: inherit; }
 
 /* Painel de sorteio no /admin: no celular ocupa a largura toda; na tela larga, 640px alinhados às outras seções. */
 @media (min-width: 1024px) {

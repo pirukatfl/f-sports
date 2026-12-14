@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 type Props = {
-  trigger: string;
   question: string;
   confirmLabel: string;
   cancelLabel: string;
@@ -11,10 +10,27 @@ type Props = {
   groupLabel: string;
   /** Retorna uma mensagem de erro, ou nada quando o chamador navega/desmonta o componente. */
   onConfirm: () => Promise<string | null | void>;
-  disabled?: boolean;
-  /** Classe do botão que abre a confirmação (padrão: 'btn btn-sm danger'). */
-  triggerClassName?: string;
-};
+  /** Botões com 44px de altura. */
+  tall?: boolean;
+} & (
+  | {
+      trigger: string;
+      disabled?: boolean;
+      /** Classe do botão que abre a confirmação (padrão: 'btn btn-sm danger'). */
+      triggerClassName?: string;
+      onClose?: undefined;
+    }
+  | {
+      /**
+       * Sem gatilho próprio: já nasce aberta. Chamada quando a pessoa desiste (null) ou a ação falha (mensagem);
+       * quem usa tira a confirmação da tela, mostra o erro e devolve o foco. No sucesso também é quem usa que a tira.
+       */
+      onClose: (error: string | null) => void;
+      trigger?: undefined;
+      disabled?: undefined;
+      triggerClassName?: undefined;
+    }
+);
 
 const GENERIC_ERROR = 'Não foi possível concluir. Tente de novo.';
 
@@ -29,8 +45,10 @@ export function ConfirmInline({
   onConfirm,
   disabled,
   triggerClassName = 'btn btn-sm danger',
+  tall,
+  onClose,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(onClose !== undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -46,7 +64,11 @@ export function ConfirmInline({
     }
   }, [open]);
 
-  function close() {
+  const style = tall ? { minHeight: 44 } : undefined;
+
+  function close(message: string | null = null) {
+    if (onClose) return onClose(message);
+    if (message !== null) setError(message);
     returnFocus.current = true;
     setOpen(false);
   }
@@ -61,10 +83,9 @@ export function ConfirmInline({
     }
     if (typeof message === 'string') {
       setBusy(false);
-      setError(message);
-      close();
+      close(message);
     }
-    // null/undefined: o chamador navega; fica em "pendingLabel" até a página trocar.
+    // null/undefined: o chamador navega ou tira a confirmação da tela; fica em "pendingLabel" até a página trocar.
   }
 
   if (!open) {
@@ -74,6 +95,7 @@ export function ConfirmInline({
           ref={triggerRef}
           type="button"
           className={triggerClassName}
+          style={style}
           disabled={disabled}
           onClick={() => {
             setError(null);
@@ -101,10 +123,10 @@ export function ConfirmInline({
     >
       <p>{question}</p>
       <div className="row">
-        <button type="button" className="btn btn-sm danger" disabled={busy} onClick={confirm}>
+        <button type="button" className="btn btn-sm danger" style={style} disabled={busy} onClick={confirm}>
           {busy ? pendingLabel : confirmLabel}
         </button>
-        <button ref={cancelRef} type="button" className="btn btn-sm" disabled={busy} onClick={close}>
+        <button ref={cancelRef} type="button" className="btn btn-sm" style={style} disabled={busy} onClick={() => close()}>
           {cancelLabel}
         </button>
       </div>
