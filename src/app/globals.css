@@ -336,7 +336,7 @@ button.spot:disabled { opacity: 0.5; cursor: progress; }
   padding: var(--gm); padding-bottom: calc(var(--gm) + env(safe-area-inset-bottom));
   max-height: 70dvh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gm);
 }
-.picker h2 { font: 500 14px/21px var(--font-mono), monospace; overflow-wrap: anywhere; }
+.picker :is(h2, h3) { font: 500 14px/21px var(--font-mono), monospace; overflow-wrap: anywhere; }
 .picker-body { display: flex; flex-direction: column; gap: var(--gm); }
 @media (max-width: 1023px) { main:has(.picker) { padding-bottom: 70dvh; } }
 @media (min-width: 1024px) {

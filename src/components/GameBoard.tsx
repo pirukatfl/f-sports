@@ -458,7 +458,7 @@ export function GameBoard({
               <Avatar src={sel.avatar_url} name={sel.name} />
               <div className="stack-xs" style={{ minWidth: 0 }}>
                 <span className="label accent">Presença</span>
-                <h2 ref={panelRef} tabIndex={-1}>{sel.name}</h2>
+                <Heading ref={panelRef} tabIndex={-1}>{sel.name}</Heading>
               </div>
             </div>
             <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={closePanel}>Fechar</button>
