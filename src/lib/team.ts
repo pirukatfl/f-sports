@@ -1,58 +1,17 @@
-// Regras puras da formação e do tamanho do time (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
-// Usadas pela página do dono, pelo /admin e pelo convite.
+// Regras puras da formação do time (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
+// Usadas pela página do dono e pelo /admin. O elenco não tem limite (fase 04.2).
 
 /** `moved` = recusado porque a formação do time não é mais a que a tela mostrava. */
 export type TeamResult = { ok: boolean; msg: string; moved?: boolean };
 export type Who = 'dono' | 'admin';
 
-export const MAX_RESERVES = 30;
-export const RESERVES_ERROR = 'Reservas vão de 0 a 30.';
 export const CONFIRM_SHRINK = 'Recarregue a página e confirme para diminuir os titulares.';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const starterCount = (n: number) => count(n, 'titular', 'titulares');
-const playerCount = (n: number) => count(n, 'jogador', 'jogadores');
 
-/** Reservas digitadas: 0..30; undefined = inválido. Só dígitos ASCII. */
-export function parseReserves(v: unknown): number | undefined {
-  if (typeof v !== 'string') return undefined;
-  const t = v.trim();
-  if (!/^[0-9]{1,2}$/.test(t)) return undefined;
-  const n = Number(t);
-  return n <= MAX_RESERVES ? n : undefined;
-}
-
-/** Total de jogadores aceitos; null = sem limite (reservas não definidas). */
-export function maxPlayers(starters: number, reserves: number | null): number | null {
-  return reserves === null ? null : starters + reserves;
-}
-
-export function isFull(members: number, max: number | null): boolean {
-  return max !== null && members >= max;
-}
-
-/** "Total: 8 jogadores (5 titulares + 3 reservas)" */
-export function totalText(starters: number, reserves: number): string {
-  const rest = reserves === 0 ? ', sem reservas' : ` + ${count(reserves, 'reserva', 'reservas')}`;
-  return `Total: ${playerCount(starters + reserves)} (${starterCount(starters)}${rest})`;
-}
-
-/** Situação do elenco em relação ao limite. */
-export function rosterText(members: number, max: number): string {
-  const room = max - members;
-  const rest =
-    room < 0
-      ? 'Ninguém sai, mas ninguém entra até abrir vaga.'
-      : room === 0
-        ? 'Time cheio.'
-        : room === 1
-          ? 'Cabe mais 1.'
-          : `Cabem mais ${room}.`;
-  return `Elenco: ${members} de ${max}. ${rest}`;
-}
-
-export function rosterTag(members: number, max: number | null): string {
-  return max === null ? `${members} no elenco` : `${members}/${max} no elenco`;
+export function rosterTag(members: number): string {
+  return `${members} no elenco`;
 }
 
 /** Quem está nas vagas que somem com `starters` titulares, da maior vaga para a menor. */
@@ -91,19 +50,11 @@ export function formationMoved(formation: string): string {
   return `A formação do time mudou para ${formation}. Confira e salve de novo se quiser trocar.`;
 }
 
-export function sizeSaved(max: number | null): string {
-  return max === null ? 'Tamanho salvo: sem limite.' : `Tamanho salvo: até ${playerCount(max)}.`;
-}
-
-export function inviteFullText(max: number): string {
-  return `Este time já tem ${playerCount(max)}, o limite que o dono definiu. Peça para abrir uma vaga e use o mesmo link de novo.`;
-}
-
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
 // Separado de lineupError: lá, 23514 fala do número da camisa. Map (e não objeto) para que chaves como '__proto__'
 // nunca encontrem nada.
 const ERRORS: ReadonlyMap<string, string> = new Map([
-  ['42501:dono:time', 'Só o dono do time pode mudar a formação e o tamanho.'],
+  ['42501:dono:time', 'Só o dono do time pode mudar a formação.'],
   ['42501:dono:sorteio', 'Só o dono do time pode salvar o sorteio.'],
   ['42501:admin:time', 'Só o admin pode mudar este time.'],
   ['42501:admin:sorteio', 'Só o admin pode mudar este time.'],
