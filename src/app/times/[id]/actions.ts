@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
-import { writeGame, writePresence } from '@/lib/game-write';
+import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
 import {
   isUuid,
@@ -235,6 +235,16 @@ export async function saveGame(teamId: string, gameId: string | null, form: unkn
   if (!auth) return { ok: false, msg: SESSION_EXPIRED };
   if (!isUuid(teamId) || (gameId !== null && !isUuid(gameId))) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
   const result = await writeGame(auth.supabase, teamId, gameId, form, 'dono');
+  refreshGame(teamId);
+  return result;
+}
+
+/** Cancela ou encerra o jogo atual (D-06). Só o dono passa, decidido no banco. */
+export async function endGame(teamId: string, gameId: string, how: unknown): Promise<GameResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId)) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+  const result = await writeEnd(auth.supabase, gameId, how, 'dono');
   refreshGame(teamId);
   return result;
 }

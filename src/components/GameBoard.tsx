@@ -1,20 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import {
   GAME_STARTED,
+  buttonNote,
+  cancelQuestion,
   cancelledText,
+  closeQuestion,
   confirmedText,
   fullNotice,
   fullTag,
   gameBlocks,
+  gameError,
   gameSpots,
   gameTitle,
+  goneText,
   lastGameNote,
+  leaveNote,
   mySituation,
   myStatus,
   placesTotal,
   savedText,
+  theirSituation,
+  theirStatus,
   type Answer,
   type GameForm as GameValues,
   type GameResult,
@@ -24,6 +32,7 @@ import {
 } from '@/lib/game';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
+import { ConfirmInline } from './ConfirmInline';
 import { GameForm } from './GameForm';
 import { PresenceButtons } from './PresenceButtons';
 
@@ -35,6 +44,8 @@ type Manage = {
   /** O último jogo foi cancelado: a lista dele não existe mais, então não há contagem a mostrar. */
   cancelled: boolean;
   save: (gameId: string | null, form: GameValues) => Promise<GameResult>;
+  end: (gameId: string, how: 'cancelar' | 'encerrar') => Promise<GameResult>;
+  mark: Mark;
 };
 
 /**
@@ -71,15 +82,27 @@ export function GameBoard({
   const [status, setStatus] = useState({ text: '', n: 0 });
   const [problem, setProblem] = useState<string | null>(null);
   // Estado, e não ref: definido na transição da página revalidada, o efeito só roda com a tela nova no lugar.
-  const [focus, setFocus] = useState<{ to: 'topo' | 'perdido' } | null>(null);
+  const [focus, setFocus] = useState<{ to: 'topo' | 'perdido' | 'editar' } | { row: string } | null>(null);
+  // Jogo em edição e jogador com o painel aberto, por id: a atualização da página não fecha nenhum dos dois.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const id = useId();
   const headRef = useRef<HTMLHeadingElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLHeadingElement>(null);
+  const gameRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!focus) return;
+    // A linha do jogador, no bloco em que ela estiver agora; se ele saiu do time, o título das listas.
+    if ('row' in focus) return (document.getElementById(`${id}-${focus.row}`) ?? listRef.current)?.focus();
+    if (focus.to === 'editar') return editRef.current?.focus();
     // 'perdido': só se o botão com o foco saiu da tela com a atualização.
     if (focus.to === 'perdido' && document.activeElement !== document.body) return;
     headRef.current?.focus();
-  }, [focus]);
+  }, [focus, id]);
 
   // Quem sai do app encerra o aviso: na volta a lista é outra, e "Você está em 2º" poderia não valer mais.
   useEffect(() => {
@@ -91,6 +114,25 @@ export function GameBoard({
   }, []);
 
   const live = game && (game.phase === 'open' || game.phase === 'started') ? game : null;
+  // Derivado a cada render: quem saiu do time, ou um jogo que acabou, fecha o painel.
+  const sel = live && manage ? players.find((p) => p.user_id === selected) : undefined;
+  const person = (sel && list.find((p) => p.user_id === sel.user_id)) ?? null;
+  const open = sel !== undefined;
+
+  // Ao abrir (ou trocar) o painel, o foco vai para o nome.
+  useEffect(() => {
+    if (selected) panelRef.current?.focus();
+  }, [selected]);
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      // No alto da aba, Esc é da edição ou da confirmação.
+      if (e.key === 'Escape' && !(e.target instanceof Node && gameRef.current?.contains(e.target))) closePanel();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
   const names = new Map(players.map((p) => [p.user_id, p.name]));
   const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
 
@@ -107,8 +149,88 @@ export function GameBoard({
 
   function answered(r: PresenceResult, next: Answer, seen: GameSummary) {
     if (!r.ok) return refused(r.msg);
-    say(myStatus(seen, next, r.wait, r.promoted.flatMap((id) => names.get(id) ?? [])));
+    say(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])));
     setFocus({ to: 'perdido' });
+  }
+
+  function closePanel() {
+    if (selected === null) return;
+    setSelected(null);
+    setProblem(null);
+    setFocus({ row: selected });
+  }
+
+  function openPanel(userId: string) {
+    if (userId === selected) return closePanel();
+    begin();
+    setSelected(userId);
+  }
+
+  /** O dono marca por alguém (D-03): um toque salva e fecha o painel; com erro, ele fica aberto. */
+  function markSelected(next: Answer | null) {
+    if (!manage || !live || !sel || isPending || (person?.answer ?? null) === next) return;
+    const { user_id, name } = sel;
+    const goalkeeper = live.goal_spots > 0;
+    begin('Salvando…');
+    startTransition(async () => {
+      let r: PresenceResult;
+      try {
+        r = await manage.mark(live.game_id, user_id, next);
+      } catch {
+        r = { ok: false, msg: gameError(undefined, 'dono', 'presenca') }; // rede ou 5xx: texto genérico
+      }
+      // Na mesma transição da página revalidada: o foco encontra a linha já no bloco novo.
+      startTransition(() => {
+        if (!r.ok && !r.gone) return refused(r.msg);
+        setSelected(null);
+        setFocus({ row: user_id });
+        if (r.ok) return say(theirStatus(name, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? []), goalkeeper));
+        setProblem(goneText(name));
+        say('');
+      });
+    });
+  }
+
+  function edit(gameId: string) {
+    begin();
+    setSelected(null);
+    setEditing(gameId);
+    setFocus({ to: 'topo' });
+  }
+
+  function stopEditing(text = '') {
+    begin(text);
+    setEditing(null);
+    setFocus({ to: 'editar' });
+  }
+
+  /** Cancela ou encerra. Com erro devolve '': a pergunta fecha e o aviso fica no quadro, que continua na tela. */
+  function finish(gameId: string, how: 'cancelar' | 'encerrar'): Promise<string | void> {
+    if (!manage) return Promise.resolve('');
+    begin();
+    setSelected(null);
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        let r: GameResult;
+        try {
+          r = await manage.end(gameId, how);
+        } catch {
+          r = { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+        }
+        startTransition(() => {
+          if (!r.ok) return refused(r.msg);
+          say(how === 'cancelar' ? 'Jogo cancelado.' : 'Jogo encerrado.');
+          setFocus({ to: 'topo' });
+        });
+        resolve(r.ok ? undefined : '');
+      });
+    });
+  }
+
+  /** Status depois de salvar, com os valores que foram para o banco. */
+  function saved(what: 'aberto' | 'atualizado', local: string, reserves: number) {
+    const { line, goal } = gameSpots(sport.starters, sport.goalkeeper, reserves);
+    return savedText(what, local, line + goal);
   }
 
   const alert = problem && <p className="alert" role="alert">{problem}</p>;
@@ -116,8 +238,31 @@ export function GameBoard({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {live ? (
-        <section className="section strong">
+      {live && manage && editing === live.game_id ? (
+        // Sozinha aqui dentro, a seção do formulário perde a linha de baixo (.section:last-child).
+        <div ref={gameRef} style={{ borderBottom: '1px solid var(--on-surface)' }}>
+          <GameForm
+            key={`editar-${live.game_id}`}
+            last={live}
+            editing={{ list, names, onCancel: () => stopEditing() }}
+            places={manage.places}
+            sport={sport}
+            now={now}
+            save={(form) => manage.save(live.game_id, form)}
+            onStart={() => {
+              begin();
+              setSelected(null);
+            }}
+            onSaved={({ local, reserves }) => stopEditing(saved('atualizado', local, reserves))}
+            onFail={refused}
+            heading={Heading}
+            titleRef={headRef}
+            alert={alert}
+            submitClassName="btn btn-dark"
+          />
+        </div>
+      ) : live ? (
+        <section className="section strong" ref={gameRef}>
           <div className="row between">
             <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}</span>
             <div className="row">
@@ -147,13 +292,48 @@ export function GameBoard({
                   names={names}
                   meId={meId}
                   save={(next) => answer(live.game_id, meId, next)}
-                  onStart={() => begin('Salvando…')}
+                  onStart={() => {
+                    begin('Salvando…');
+                    setSelected(null);
+                  }}
                   onDone={answered}
                 />
               )}
             </>
           )}
-          {alert}
+          {manage && (
+            <div className="row">
+              <button ref={editRef} type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => edit(live.game_id)}>
+                Editar jogo
+              </button>
+              {live.phase === 'open' ? (
+                <ConfirmInline
+                  key="cancelar"
+                  trigger="Cancelar jogo"
+                  question={cancelQuestion(live.starts_at)}
+                  confirmLabel="Cancelar jogo"
+                  cancelLabel="Manter jogo"
+                  pendingLabel="Cancelando…"
+                  groupLabel="Confirmar o cancelamento do jogo"
+                  tall
+                  onConfirm={() => finish(live.game_id, 'cancelar')}
+                />
+              ) : (
+                <ConfirmInline
+                  key="encerrar"
+                  trigger="Encerrar jogo"
+                  question={closeQuestion(live.starts_at)}
+                  confirmLabel="Encerrar jogo"
+                  cancelLabel="Manter jogo"
+                  pendingLabel="Encerrando…"
+                  groupLabel="Confirmar o fim do jogo"
+                  tall
+                  onConfirm={() => finish(live.game_id, 'encerrar')}
+                />
+              )}
+            </div>
+          )}
+          {!open && alert}
         </section>
       ) : manage ? (
         <GameForm
@@ -165,8 +345,7 @@ export function GameBoard({
           save={(form) => manage.save(null, form)}
           onStart={() => begin()}
           onSaved={({ local, reserves }) => {
-            const { line, goal } = gameSpots(sport.starters, sport.goalkeeper, reserves);
-            say(savedText('aberto', local, line + goal));
+            say(saved('aberto', local, reserves));
             setFocus({ to: 'topo' });
           }}
           onFail={(msg) => {
@@ -205,7 +384,8 @@ export function GameBoard({
 
       {live && (
         <section className="section" style={status.text ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
-          <Heading className="label accent">Quem vai</Heading>
+          <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
+          {manage && <p className="muted">Toque num jogador para marcar a presença dele.</p>}
           <div className="teams">
             {gameBlocks(players, list, live).map((block) => (
               <ul key={block.key} className="list" aria-label={block.label} style={{ alignSelf: 'start' }}>
@@ -214,11 +394,14 @@ export function GameBoard({
                     <span className="label num">{block.title}</span>
                   </div>
                 </li>
-                {block.people.map((p, i) => (
-                  <li key={p.user_id}>
-                    <div className="item">
-                      {block.key !== 'none' && block.key !== 'out' && (
-                        <span className="num muted">{block.waiting ? `${p.wait}º` : String(i + 1).padStart(2, '0')}</span>
+                {block.people.map((p, i) => {
+                  const order = block.key !== 'none' && block.key !== 'out';
+                  const row = (
+                    <>
+                      {order && (
+                        <span className="num muted" id={`${id}-${p.user_id}-ordem`}>
+                          {block.waiting ? `${p.wait}º` : String(i + 1).padStart(2, '0')}
+                        </span>
                       )}
                       <Avatar src={p.avatar_url} name={p.name} size="sm" />
                       <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -226,9 +409,29 @@ export function GameBoard({
                         {p.user_id === meId && <span className="muted"> (você)</span>}
                       </span>
                       {p.position && <span className="tag tag-soft">{p.position}</span>}
-                    </div>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={p.user_id} className={p.user_id === sel?.user_id ? 'sel' : undefined}>
+                      {manage ? (
+                        <button
+                          type="button"
+                          id={`${id}-${p.user_id}`}
+                          className="pick item"
+                          style={{ outlineOffset: -4 }} // por fora, o overflow da lista cortaria o contorno de foco
+                          aria-label={`Marcar presença de ${p.name}`}
+                          aria-describedby={order ? `${id}-${p.user_id}-ordem` : undefined}
+                          aria-pressed={p.user_id === sel?.user_id}
+                          onClick={() => openPanel(p.user_id)}
+                        >
+                          {row}
+                        </button>
+                      ) : (
+                        <div className="item">{row}</div>
+                      )}
+                    </li>
+                  );
+                })}
                 {block.people.length === 0 && (
                   <li>
                     <p className="item muted">Ninguém ainda.</p>
@@ -239,6 +442,55 @@ export function GameBoard({
           </div>
         </section>
       )}
+
+      {live && sel && (
+        <section className="picker" role="region" aria-label={`Presença de ${sel.name}`}>
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <div className="row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
+              <Avatar src={sel.avatar_url} name={sel.name} />
+              <div className="stack-xs" style={{ minWidth: 0 }}>
+                <span className="label accent">Presença</span>
+                <h2 ref={panelRef} tabIndex={-1}>{sel.name}</h2>
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={closePanel}>Fechar</button>
+          </div>
+
+          <div className="stack-xs">
+            <p className="muted">{theirSituation(person, live.goal_spots > 0)}</p>
+            {leaveNote(list, sel.user_id, names) && <p className="muted">{leaveNote(list, sel.user_id, names)}</p>}
+          </div>
+          {alert}
+
+          <div className="rsvp" role="group" aria-label={`Marcar presença de ${sel.name}`}>
+            {marks(live, person).map(({ next, label, note }) => (
+              <button
+                key={label}
+                type="button"
+                className="btn dest"
+                aria-label={note && `${label}, ${note}`}
+                aria-pressed={next === null ? undefined : person?.answer === next}
+                aria-disabled={isPending || undefined}
+                onClick={() => markSelected(next)}
+              >
+                <span>{label}</span>
+                {note && <span className="label num">{note}</span>}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
+}
+
+/** Botões do painel do dono. "Tirar resposta" só para quem respondeu. */
+function marks(game: GameSummary, person: Presence | null): { next: Answer | null; label: string; note?: string }[] {
+  const goalkeeper = game.goal_spots > 0;
+  return [
+    { next: 'line', label: goalkeeper ? 'Vai na linha' : 'Vai', note: buttonNote(game, 'line', person) },
+    ...(goalkeeper ? [{ next: 'goal' as const, label: 'Vai no gol', note: buttonNote(game, 'goal', person) }] : []),
+    { next: 'out', label: 'Não vai' },
+    ...(person ? [{ next: null, label: 'Tirar resposta' }] : []),
+  ];
 }

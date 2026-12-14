@@ -5,16 +5,20 @@ import {
   checkGame,
   dayOptions,
   gameError,
+  gameSpots,
   hourGroups,
+  lineShift,
   nextWhen,
   placesTotal,
   reserveOptions,
   reservesNote,
+  shiftText,
   toLocal,
   type GameField,
   type GameForm as GameValues,
   type GameResult,
   type GameSummary,
+  type Presence,
 } from '@/lib/game';
 
 const OTHER = 'outra';
@@ -22,12 +26,14 @@ const OTHER = 'outra';
 const other = (field: GameField) => `${field}-outra`;
 
 /**
- * Abre o próximo jogo, quase tudo por escolha. Começa com o último jogo do time, para a pelada de toda semana.
+ * Abre o próximo jogo ou edita o atual, quase tudo por escolha. Para abrir, começa com o último jogo do time, para a
+ * pelada de toda semana; para editar, com os valores de agora.
  * Quem usa dá uma `key` com o id do jogo: só outro jogo recomeça o formulário, nunca uma atualização da página.
  * Envio manual (onSubmit + transição), sem `<form action>`: o React resetaria os campos após o envio.
  */
 export function GameForm({
   last,
+  editing,
   places,
   sport,
   now,
@@ -41,8 +47,10 @@ export function GameForm({
   alert,
   submitClassName,
 }: {
-  /** Último jogo do time, de onde vêm os valores iniciais. */
+  /** Último jogo do time, de onde vêm os valores iniciais; na edição, o próprio jogo. */
   last: GameSummary | null;
+  /** Só na edição: quem respondeu, para dizer quem muda de situação, e a saída sem salvar. */
+  editing?: { list: Presence[]; names: ReadonlyMap<string, string>; onCancel: () => void };
   places: string[];
   sport: { starters: number; goalkeeper: boolean; formation: string };
   /** Data local do servidor (localValue): "Hoje" e os 14 dias são os de São Paulo. */
@@ -60,9 +68,11 @@ export function GameForm({
   submitClassName: string;
 }) {
   const id = useId();
+  const current = editing && last ? toLocal(last.starts_at) : null;
   const [form, setForm] = useState<GameValues>(() => {
     if (!last) return { day: '', time: '', place: '', reserves: '4' };
-    return { ...nextWhen(toLocal(last.starts_at), now), place: last.place, reserves: String(last.reserves) };
+    const when = current ? { day: current.slice(0, 10), time: current.slice(11) } : nextWhen(toLocal(last.starts_at), now);
+    return { ...when, place: last.place, reserves: String(last.reserves) };
   });
   const [typing, setTyping] = useState<ReadonlySet<GameField>>(new Set());
   const [issue, setIssue] = useState<{ field: GameField; msg: string } | null>(null);
@@ -114,7 +124,7 @@ export function GameForm({
     if (isPending) return;
     onStart();
     setIssue(null);
-    const checked = checkGame(form, now, null);
+    const checked = checkGame(form, now, current);
     if ('msg' in checked) return refuse(checked.field, checked.msg);
     startTransition(async () => {
       let r: GameResult;
@@ -132,6 +142,14 @@ export function GameForm({
     });
   }
 
+  function cancel() {
+    if (!isPending) editing?.onCancel();
+  }
+
+  const moved = current !== null && form.day !== '' && form.time !== '' && `${form.day}T${form.time}` !== current;
+  const spots = gameSpots(sport.starters, sport.goalkeeper, Number(form.reserves));
+  const shift = editing && shiftText(lineShift(editing.list, spots.line), editing.names);
+
   /** Atributos comuns de um campo: ligação com o erro, marca visual e estado de envio. */
   const field = (name: GameField, key: string = name) => {
     const wrong = issue?.field === name;
@@ -146,9 +164,18 @@ export function GameForm({
 
   return (
     <section className="section strong">
-      <form noValidate className="stack" style={{ maxWidth: 640, width: '100%' }} onSubmit={submit}>
+      <form
+        noValidate
+        className="stack"
+        style={{ maxWidth: 640, width: '100%' }}
+        onSubmit={submit}
+        onKeyDown={(e) => {
+          // Na lista, Esc fecha as opções: não pode descartar a edição junto.
+          if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) cancel();
+        }}
+      >
         <div className="stack-xs">
-          <Heading className="label accent" tabIndex={-1} ref={titleRef}>Abrir jogo</Heading>
+          <Heading className="label accent" tabIndex={-1} ref={titleRef}>{editing ? 'Editar jogo' : 'Abrir jogo'}</Heading>
           {note}
         </div>
 
@@ -256,14 +283,34 @@ export function GameForm({
             {placesTotal(sport.starters, sport.goalkeeper, Number(form.reserves))}
           </p>
           <p className="muted">{reservesNote(sport.formation)}</p>
+          {/* Sempre montadas na edição: uma região que já nasce com texto costuma não ser lida. */}
+          {editing && (
+            <>
+              <p className="num" aria-live="polite">{shift}</p>
+              <p className="muted" aria-live="polite">
+                {moved && 'Quem já confirmou continua na lista. Avise o time da mudança.'}
+              </p>
+            </>
+          )}
         </div>
 
         {issue && <p className="alert" role="alert" id={`${id}-erro`}>{issue.msg}</p>}
         {alert}
         {/* Só aria-disabled: `disabled` tiraria o foco do botão durante o envio. */}
-        <button type="submit" className={submitClassName} aria-disabled={isPending || undefined}>
-          {isPending ? 'Abrindo…' : 'Abrir jogo'}
-        </button>
+        {editing ? (
+          <div className="row">
+            <button type="submit" className="btn btn-dark" style={{ minHeight: 44 }} aria-disabled={isPending || undefined}>
+              {isPending ? 'Salvando…' : 'Salvar jogo'}
+            </button>
+            <button type="button" className="btn" style={{ minHeight: 44 }} aria-disabled={isPending || undefined} onClick={cancel}>
+              Descartar mudanças
+            </button>
+          </div>
+        ) : (
+          <button type="submit" className={submitClassName} aria-disabled={isPending || undefined}>
+            {isPending ? 'Abrindo…' : 'Abrir jogo'}
+          </button>
+        )}
       </form>
     </section>
   );

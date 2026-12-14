@@ -71,6 +71,13 @@ export async function writeGame(
   return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
 }
 
+/** Cancelar apaga a lista de presença e o time vê o aviso; encerrar só faz o jogo contar como passado. */
+export async function endGame(db: Db, gameId: string, how: unknown, who: GameWho): Promise<GameResult> {
+  if (how !== 'cancelar' && how !== 'encerrar') return { ok: false, msg: gameError(undefined, who, 'jogo') };
+  const { error } = await db.rpc(how === 'cancelar' ? 'cancel_team_game' : 'close_team_game', { p_game: gameId });
+  return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
+}
+
 /**
  * Grava a resposta de alguém; `answer` null tira a resposta. Se foi vaga ou espera, quem diz é o banco.
  * `gone` = a pessoa saiu do time enquanto outra marcava por ela.

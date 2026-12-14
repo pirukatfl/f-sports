@@ -19,7 +19,7 @@ import { createClient, getUser } from '@/lib/supabase/server';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { Player } from '@/lib/types';
 import { createInvite } from '../actions';
-import { markPresence, saveDraw, saveGame } from './actions';
+import { endGame, markPresence, saveDraw, saveGame } from './actions';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
 import { TeamRoster } from './TeamRoster';
@@ -154,7 +154,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
               now={localValue(new Date())}
               meId={user?.id}
               answer={markPresence.bind(null, team.id)}
-              manage={past ? { ...past, save: saveGame.bind(null, team.id) } : undefined}
+              manage={
+                past
+                  ? {
+                      ...past,
+                      save: saveGame.bind(null, team.id),
+                      end: endGame.bind(null, team.id),
+                      mark: markPresence.bind(null, team.id),
+                    }
+                  : undefined
+              }
             />
           ) : view === 'sorteio' ? (
             isOwner ? (
