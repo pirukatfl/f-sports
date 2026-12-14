@@ -1,6 +1,9 @@
 -- F-sports · Fase 04.1 (Campinho interativo e sorteio): SQL de conferência da migration
 -- 20261214000000_campinho.sql.
 --
+-- ATENÇÃO: os blocos 2b, 3e, 4a, 4b, 4c e 6b só valem ANTES de 20261215000000_jogo.sql (fase 04.2), que tira o
+-- limite do time e muda a assinatura de save_team_draw. Depois dela, use 04.2-verify.sql.
+--
 -- Como usar (SQL Editor do Supabase, projeto usado pelo app):
 --   * O editor mostra só o resultado da ÚLTIMA consulta: rode UM bloco por vez.
 --   * Essencial: blocos 0 e 1 antes da migration, 2a e 2b depois. Os outros são conferência extra.
