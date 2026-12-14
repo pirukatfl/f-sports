@@ -169,11 +169,11 @@ Plans:
 
 Plans:
 **Wave 1** *(funciona antes e depois da migration; precisa estar na main antes de ela ser aplicada)*
-- [ ] 04.2-01-PLAN.md — Elenco sem limite no app e a migration da fase (jogo, presença, lista de espera e três correções da revisão da 04.1), testada num Postgres local; 04.2-verify.sql e CLAUDE.md — wave 1
-- [ ] 04.2-02-PLAN.md — Regras e textos do jogo testados (game.ts), CSS da fase e confirmação que aceita outro botão — wave 1
+- [x] 04.2-01-PLAN.md — Elenco sem limite no app e a migration da fase (jogo, presença, lista de espera e três correções da revisão da 04.1), testada num Postgres local; 04.2-verify.sql e CLAUDE.md — wave 1
+- [x] 04.2-02-PLAN.md — Regras e textos do jogo testados (game.ts), CSS da fase e confirmação que aceita outro botão — wave 1
 
 **Wave 2** *(blocked on Wave 1 na main)*
-- [ ] 04.2-03-PLAN.md — O usuário aplica a migration no Supabase e confere (bloqueante) — wave 2
+- [x] 04.2-03-PLAN.md — O usuário aplica a migration no Supabase e confere (bloqueante) — wave 2
 
 **Wave 3** *(blocked on Wave 2: só começa com a migration aplicada)*
 - [ ] 04.2-04-PLAN.md — Aba Jogo: o dono abre, edita, cancela e marca por qualquer um; cada jogador responde e vê vagas e lista de espera — wave 3
