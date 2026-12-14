@@ -2,7 +2,7 @@
 -- Script reutilizável: cole inteiro no SQL Editor do Supabase e rode. Não é uma migration (não entra em supabase/migrations).
 --
 -- COMO USAR
---   1. Aplique antes a migration 20261216000000_quadras.sql (libera as quadras novas) e depois rode este script.
+--   1. Aplique antes a migration 20261216100000_quadras.sql (libera as quadras novas) e depois rode este script.
 --   2. Para cadastrar outro esporte, edite só o bloco "DADOS" logo abaixo: copie uma linha entre parênteses,
 --      troque os valores e lembre da vírgula entre as linhas (a última não leva vírgula). A parte de baixo nunca precisa mudar.
 --   3. Pode rodar de novo à vontade. Esporte cuja chave já existe NÃO é alterado (nada é sobrescrito, nenhuma posição
@@ -128,7 +128,7 @@ begin
       raise exception 'Esporte "%": a formação % dá % titulares e o máximo é 15.', d.chave, d.formacao, v_titulares;
     end if;
     if d.quadra is null or not (d.quadra = any (v_aceitas)) then
-      raise exception 'Esporte "%": a quadra "%" não existe. Quadras que o banco aceita agora: %. (As quadras novas só existem depois da migration 20261216000000_quadras.sql.)',
+      raise exception 'Esporte "%": a quadra "%" não existe. Quadras que o banco aceita agora: %. (As quadras novas só existem depois da migration 20261216100000_quadras.sql.)',
         d.chave, coalesce(d.quadra, ''), array_to_string(v_aceitas, ', ');
     end if;
 
