@@ -1,7 +1,7 @@
 // Regras puras do sorteio (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
 export type DrawMode = 'equilibrado' | 'melhores' | 'aleatorio';
 export type DrawPlayer = { id: string; score: number | null; position: string | null };
-/** Um jogador no sorteio; mesmo formato que save_team_draw lê do jsonb. side 1 = Time A, 2 = Time B, null = De fora. */
+/** Um jogador no sorteio; mesmo formato que save_team_draw lê do jsonb. side 1 = Time A, 2 = Time B, null = nas reservas. */
 export type DrawPick = { user_id: string; side: 1 | 2 | null; slot: number | null };
 export type Rng = () => number;
 export type DrawSetup = {
@@ -112,7 +112,7 @@ export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: Draw
     const slots = placeSide(sorted.slice(0, T), setup); // os T de nota mais alta, sem exceção (UI-SPEC)
     return ps.map((p) => (slots.has(p.id) ? { user_id: p.id, side: 1, slot: slots.get(p.id)! } : { user_id: p.id, side: null, slot: null }));
   }
-  // Dois times: quem joga (até 2T) é sorteado antes, mantendo até 2 goleiros (UI-SPEC: de fora não são sempre os piores).
+  // Dois times: quem joga (até 2T) é sorteado antes, mantendo até 2 goleiros (UI-SPEC: as reservas não são sempre os piores).
   const gks = shuffle(ps.filter((p) => p.gk), rng).slice(0, 2);
   const others = shuffle(ps.filter((p) => !gks.includes(p)), rng);
   const playing = [...gks, ...others].slice(0, 2 * T);
@@ -151,8 +151,8 @@ export const DRAW_MODES: readonly { key: DrawMode; name: string; help: (starters
     name: '1 time com os melhores',
     help: (t) =>
       t === 1
-        ? 'O jogador de nota mais alta forma o time; os outros ficam de fora.'
-        : `Os ${t} de nota mais alta formam o time; os outros ficam de fora.`,
+        ? 'O jogador de nota mais alta forma o time; os outros ficam nas reservas.'
+        : `Os ${t} de nota mais alta formam o time; os outros ficam nas reservas.`,
   },
   { key: 'aleatorio', name: 'Aleatório', help: () => '2 times na sorte, sem olhar as notas.' },
 ];
@@ -224,7 +224,7 @@ export function toSavedDraw(
   };
 }
 
-/** Os dois times na ordem das vagas e quem ficou de fora em ordem de nome. Quem não está mais no elenco some. */
+/** Os dois times na ordem das vagas e as reservas do jogo em ordem de nome. Quem não está mais no elenco some. */
 export function splitSides<T extends { user_id: string; name: string }>(
   picks: readonly DrawPick[],
   players: readonly T[],
@@ -259,7 +259,7 @@ export function balanceText(a: number | null, b: number | null): string | null {
   return `Diferença de média: ${d} ${d === 1 ? 'ponto' : 'pontos'}`;
 }
 
-/** Falta ou sobra gente para sortear? Quem fica de fora também conta para MAX_PICKS. Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
+/** Falta ou sobra gente para sortear? Quem fica nas reservas também conta para MAX_PICKS. Com 1 presente, o modo de 2 times poderia deixar o Time A vazio. */
 export function presenceIssue(present: number, mode: DrawMode): string | null {
   if (present > MAX_PICKS) return `Marque no máximo ${MAX_PICKS} jogadores para sortear.`;
   if (mode === 'melhores') return present < 1 ? 'Marque pelo menos 1 jogador para sortear.' : null;

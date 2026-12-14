@@ -5,6 +5,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
+import { GameStrip } from '@/components/GameStrip';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RememberTeam } from '@/components/RememberTeam';
@@ -62,6 +63,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Qualquer outro valor de ?ver= cai na Escalação, e o Sorteio também, para o membro sem sorteio salvo.
   const hasDraw = isOwner || saved !== null;
   const view = ver === 'jogo' ? 'jogo' : ver === 'sorteio' && hasDraw ? 'sorteio' : 'escalacao';
+
+  const now = localValue(new Date());
+  const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
 
   const memberIds = members.map((m) => m.user_id);
   const [sportRes, positionRes, slotRes, skillsRes, selfRes, past] = await Promise.all([
@@ -151,7 +155,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               list={list}
               players={players}
               sport={config}
-              now={localValue(new Date())}
+              now={now}
               meId={user?.id}
               answer={markPresence.bind(null, team.id)}
               manage={
@@ -167,7 +171,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
             />
           ) : view === 'sorteio' ? (
             isOwner ? (
-              <DrawBoard players={players} sport={sport} config={config} saved={saved} save={saveDraw.bind(null, team.id)} />
+              <DrawBoard
+                players={players}
+                sport={sport}
+                config={config}
+                saved={saved}
+                save={saveDraw.bind(null, team.id)}
+                game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '?ver=jogo' } : undefined}
+              />
             ) : (
               saved && (
                 <>
@@ -190,31 +201,47 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 </>
               )
             )
-          ) : isOwner ? (
-            <LineupBoard
-              teamId={team.id}
-              teamName={team.name}
-              players={players}
-              meId={user.id}
-              legend={legend}
-              rosterHead={rosterHead}
-              sheets={sheets}
-              sport={config}
-              teamFormation={team.formation}
-              sportFormation={sport.formation}
-            />
           ) : (
             <>
-              <section className="section strong tinted">
-                <div className="row between">
-                  {legend}
-                  <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
-                </div>
-                <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players} />
-                {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
-              </section>
+              {user && (
+                <GameStrip
+                  game={game}
+                  list={list}
+                  players={players}
+                  now={now}
+                  meId={user.id}
+                  canOpen={isOwner}
+                  save={markPresence.bind(null, team.id)}
+                />
+              )}
+              {isOwner ? (
+                <LineupBoard
+                  teamId={team.id}
+                  teamName={team.name}
+                  players={players}
+                  meId={user.id}
+                  legend={legend}
+                  rosterHead={rosterHead}
+                  sheets={sheets}
+                  sport={config}
+                  teamFormation={team.formation}
+                  sportFormation={sport.formation}
+                  game={live ? { list, reserves: live.reserves } : undefined}
+                />
+              ) : (
+                <>
+                  <section className="section strong tinted">
+                    <div className="row between">
+                      {legend}
+                      <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
+                    </div>
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players} />
+                    {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
+                  </section>
 
-              <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
+                  <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
+                </>
+              )}
             </>
           )}
         </div>
@@ -268,7 +295,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       <BottomNav current="campinho" teamId={team.id} />
       <RememberTeam id={team.id} />
       {/* Em todas as abas: o jogo aberto muda enquanto o app está fechado. */}
-      {(game?.phase === 'open' || game?.phase === 'started') && <RefreshOnReturn />}
+      {live && <RefreshOnReturn />}
     </div>
   );
 }

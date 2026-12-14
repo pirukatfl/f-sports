@@ -120,9 +120,10 @@ export function DrawTeams(result: Result) {
           </ul>
         ))}
         {out.length > 0 && (
-          <ul className="list" aria-label="De fora">
+          // Uma lista só, do jogo inteiro: ninguém é reserva de um dos times (D-02).
+          <ul className="list" aria-label={`Reservas (${out.length})`}>
             <li>
-              <div className="item" style={head}><span className="label num">De fora ({out.length})</span></div>
+              <div className="item" style={head}><span className="label num">Reservas ({out.length})</span></div>
             </li>
             {out.map((p) => <PlayerRow key={p.user_id} player={p} />)}
           </ul>
