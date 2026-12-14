@@ -165,10 +165,24 @@ Plans:
   4. Com as vagas cheias, quem confirma entra na lista de espera e sobe sozinho, em ordem, quando alguém desiste; goleiro e linha têm vagas separadas, e o limite vale também com duas pessoas confirmando ao mesmo tempo
   5. O sorteio parte de quem está confirmado no jogo
   6. O admin vê e ajusta no /admin o jogo e as presenças de qualquer time (regra do admin)
-**Plans:** 0 plans
+**Plans:** 6 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 04.2 to break down)
+**Wave 1** *(funciona antes e depois da migration; precisa estar na main antes de ela ser aplicada)*
+- [ ] 04.2-01-PLAN.md — Elenco sem limite no app e a migration da fase (jogo, presença, lista de espera e três correções da revisão da 04.1), testada num Postgres local; 04.2-verify.sql e CLAUDE.md — wave 1
+- [ ] 04.2-02-PLAN.md — Regras e textos do jogo testados (game.ts), CSS da fase e confirmação que aceita outro botão — wave 1
+
+**Wave 2** *(blocked on Wave 1 na main)*
+- [ ] 04.2-03-PLAN.md — O usuário aplica a migration no Supabase e confere (bloqueante) — wave 2
+
+**Wave 3** *(blocked on Wave 2: só começa com a migration aplicada)*
+- [ ] 04.2-04-PLAN.md — Aba Jogo: o dono abre, edita, cancela e marca por qualquer um; cada jogador responde e vê vagas e lista de espera — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04.2-05-PLAN.md — Próximo jogo acima do campinho e em "Seus times"; sorteio a partir dos confirmados, com "Reservas"; aviso ao trocar a formação — wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04.2-06-PLAN.md — /admin/times/[id]: jogo e presenças de qualquer time, com os mesmos componentes do dono — wave 5
 
 ### Phase 04.3: Admin completo (INSERTED)
 
