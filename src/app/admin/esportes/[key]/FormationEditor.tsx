@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { FormationSelect } from '@/components/FormationSelect';
 import { Pitch } from '@/components/Pitch';
+import { ShapeSelect } from '@/components/ShapeSelect';
 import { FORMATION_COPY, checkFormation, countLabel, formationIssue, previewLabel, startersOf } from '@/lib/formation';
 import { GOALKEEPER_LOCKED, adminError, shiftSuggestions, shrinkQuestion, visibleSuggestions } from '@/lib/sports';
 import type { PitchShape } from '@/lib/types';
@@ -191,37 +192,19 @@ export function FormationEditor({
         {countLabel(parsed?.lines ?? null, gk)}
       </p>
 
-      <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend className="label muted">Desenho</legend>
-        <div className="row">
-          <label className="check">
-            <input
-              type="radio"
-              name="shape"
-              value="quadra"
-              checked={pitchShape === 'quadra'}
-              onChange={() => {
-                setPitchShape('quadra');
-                edited();
-              }}
-            />
-            <span>Quadra</span>
-          </label>
-          <label className="check">
-            <input
-              type="radio"
-              name="shape"
-              value="campo"
-              checked={pitchShape === 'campo'}
-              onChange={() => {
-                setPitchShape('campo');
-                edited();
-              }}
-            />
-            <span>Campo</span>
-          </label>
-        </div>
-      </fieldset>
+      <div className="stack-xs">
+        <ShapeSelect
+          value={pitchShape}
+          describedBy="desenho-ajuda"
+          onChange={(v) => {
+            setPitchShape(v);
+            edited();
+          }}
+        />
+        <p className="muted" id="desenho-ajuda">
+          Cor e marcações da quadra na escalação, no sorteio e na prévia. Vôlei: com um time a quadra é a metade dele, com dois a rede fica no meio.
+        </p>
+      </div>
 
       <div className="stack-xs">
         <span className="label muted">Prévia</span>

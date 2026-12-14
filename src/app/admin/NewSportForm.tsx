@@ -3,6 +3,8 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormationSelect } from '@/components/FormationSelect';
+import { ShapeSelect } from '@/components/ShapeSelect';
+import { DEFAULT_SHAPE, type PitchShape } from '@/lib/courts';
 import { FORMATION_COPY, formationIssue } from '@/lib/formation';
 import { adminError } from '@/lib/sports';
 import { createSport, type AdminResult } from './actions';
@@ -20,6 +22,7 @@ export function NewSportForm() {
   const typedRef = useRef<HTMLInputElement>(null);
   const [formation, setFormation] = useState('');
   const [gk, setGk] = useState(true);
+  const [shape, setShape] = useState<PitchShape>(DEFAULT_SHAPE);
   const [result, setResult] = useState<AdminResult | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -103,6 +106,13 @@ export function NewSportForm() {
         <input type="checkbox" name="goalkeeper" checked={gk} onChange={(e) => toggleGoalkeeper(e.target.checked)} />
         <span>Tem goleiro</span>
       </label>
+      <ShapeSelect
+        value={shape}
+        onChange={(v) => {
+          setShape(v);
+          setResult(null);
+        }}
+      />
       {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}
       <p className="sr-only" id="novo-erro" role="status" aria-live="polite">
         {isPending ? '' : (result?.msg ?? '')}

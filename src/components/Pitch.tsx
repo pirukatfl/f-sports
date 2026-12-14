@@ -1,3 +1,4 @@
+import { courtMarks, shapeOf } from '@/lib/courts';
 import { columnsOf, depthOf, duoSpots, formationSpots, isDense, pitchLabel, previewLabel } from '@/lib/formation';
 import type { DragSource, DropTarget } from '@/lib/drag';
 import { firstName, spotLabel } from '@/lib/lineup';
@@ -8,7 +9,8 @@ import { Avatar } from './Avatar';
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
  *  ou é o destino do jogador selecionado. Com dnd (só o dono) as vagas ocupadas também podem ser arrastadas.
  *  Com preview desenha só as vagas (prévia do admin). Com teams desenha um sorteio, sempre só leitura: players é o
- *  Time A (vermelho); away é o Time B (azul, espelhado à direita) ou null para um time só no campinho inteiro. */
+ *  Time A (vermelho); away é o Time B (azul, espelhado à direita) ou null para um time só no campinho inteiro.
+ *  Cor e traços vêm de `shape` (lib/courts.ts + `.pitch.<desenho>` no CSS). */
 export function Pitch({
   lines,
   goalkeeper,
@@ -38,22 +40,12 @@ export function Pitch({
 }) {
   const spots = formationSpots(lines, goalkeeper);
   const dense = isDense(lines, goalkeeper);
-  const cls = ['pitch', shape === 'campo' ? 'campo' : '', dense ? 'dense' : ''].filter(Boolean).join(' ');
+  // Cada desenho tem a própria classe (cor e traços no CSS); um valor desconhecido vira a quadra.
+  const court = shapeOf(shape);
+  const cls = ['pitch', court, dense ? 'dense' : ''].filter(Boolean).join(' ');
   const style = dense ? ({ '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties) : undefined;
-  const marks = (
-    <>
-      <span className="line mid" />
-      <span className="line circle" />
-      <span className="line box l" />
-      <span className="line box r" />
-      {shape === 'campo' && (
-        <>
-          <span className="line goal l" />
-          <span className="line goal r" />
-        </>
-      )}
-    </>
-  );
+  // Esportes de rede: um time = a metade dele (rede na borda direita); dois times = rede no meio.
+  const marks = courtMarks(court, teams !== undefined && teams.away !== null).map((m) => <span key={m} className={`line ${m}`} />);
   // Sigla sugerida da vaga ou, sem sugestão, o número da vaga.
   const hint = (slot: number) => suggest[slot] ?? <span className="num">{slot}</span>;
 
@@ -109,7 +101,7 @@ export function Pitch({
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
     return (
       <div className="pitch-scroll">
-        <div className={`pitch duo dense${shape === 'campo' ? ' campo' : ''}`} style={size} role="img" aria-label={label}>
+        <div className={`pitch duo dense ${court}`} style={size} role="img" aria-label={label}>
           {marks}
           {side(players, 'home', duoSpots(lines, goalkeeper, 'a'))}
           {side(teams.away, 'away', duoSpots(lines, goalkeeper, 'b'))}

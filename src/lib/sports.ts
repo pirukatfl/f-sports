@@ -150,9 +150,17 @@ export function parseShort(v: unknown): string | null | undefined {
   return POSITION_KEY.test(t) ? t : undefined;
 }
 
-/** Desenho do campinho ou null. */
-export function parseShape(v: unknown): 'quadra' | 'campo' | null {
-  return v === 'quadra' || v === 'campo' ? v : null;
+/** Texto fixo de um desenho de quadra que não está na lista (o formulário só oferece os da lista). */
+export const SHAPE_INVALID = 'Escolha um dos desenhos de quadra da lista.';
+
+/** O banco ainda não aceita o desenho: a migration das quadras não foi aplicada (check sports_shape_check, 23514). */
+export const SHAPE_PENDING = 'O banco ainda não aceita este desenho de quadra. Aplique a migration das quadras no SQL Editor e tente de novo.';
+
+/** Erro ao gravar um esporte: o desenho recusado pelo check do banco ganha texto próprio; o resto, o de `adminError`. */
+export function sportWriteError(error: { code?: unknown; message?: unknown } | null | undefined): string {
+  const code = error?.code;
+  if (code === '23514' && typeof error?.message === 'string' && error.message.includes('sports_shape_check')) return SHAPE_PENDING;
+  return adminError(code);
 }
 
 type Suggestions = Record<number, string | null>;

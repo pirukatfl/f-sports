@@ -1,5 +1,6 @@
 // Regras puras da formação (fase 4). Sem imports de runtime: carregado direto pelo Node nos testes.
-import type { PitchShape, SportConfig } from './types';
+import { shapeOf } from './courts.ts';
+import type { SportConfig } from './types';
 
 export const MAX_STARTERS = 15;
 const FORMATION = /^[1-6](-[1-6]){0,4}$/; // mesma regra de sports_formation_check
@@ -165,13 +166,11 @@ type SlotRow = { slot: number; position: string | null };
 /**
  * SportConfig serializável a partir das linhas do banco. Posições: só as ativas, na ordem recebida.
  * Sugestão por vaga só quando aponta para uma posição ativa (mesma regra de set_lineup_slot; RESEARCH Pitfall 6).
- * null quando a formação ou o desenho são inválidos.
+ * null quando a formação é inválida. Um desenho que o app não conhece vira a quadra (shapeOf), não derruba a página.
  */
 export function sportConfig(row: SportRow, positions: readonly PositionRow[], slots: readonly SlotRow[]): SportConfig | null {
   const lines = parseFormation(row.formation);
   if (!lines) return null;
-  if (row.shape !== 'quadra' && row.shape !== 'campo') return null;
-  const shape: PitchShape = row.shape;
   const active = positions.filter((p) => p.active).map((p) => ({ key: p.key, label: p.label }));
   const activeKeys = new Set(active.map((p) => p.key));
   const bySlot = new Map(slots.map((s) => [s.slot, s.position]));
@@ -187,7 +186,7 @@ export function sportConfig(row: SportRow, positions: readonly PositionRow[], sl
     formation: lines.join('-'),
     lines,
     goalkeeper: row.has_goalkeeper,
-    shape,
+    shape: shapeOf(row.shape),
     starters: row.starters,
     slots: list,
     suggest,

@@ -212,12 +212,61 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .pitch .box.l { left: 0; border-left-width: 0; }
 .pitch .box.r { right: 0; border-right-width: 0; }
 /* Desenho "campo" (fase 4, D-06): proporção 3/2 e marcações em porcentagem. A quadra acima fica igual (futsal). */
-.pitch.campo { aspect-ratio: 3 / 2; }
-.pitch.campo .circle { height: 24%; width: auto; aspect-ratio: 1; }
-.pitch.campo .box { width: 14%; height: 56%; }
+.pitch.campo, .pitch.society, .pitch.futebol_areia { aspect-ratio: 3 / 2; }
+.pitch.campo .circle, .pitch.society .circle, .pitch.basquete .circle { height: 24%; width: auto; aspect-ratio: 1; }
+.pitch.campo .box, .pitch.society .box { width: 14%; height: 56%; }
 .pitch .goal { top: 50%; width: 5%; height: 28%; transform: translateY(-50%); border-width: 2px; }
 .pitch .goal.l { left: 0; border-left-width: 0; }
 .pitch .goal.r { right: 0; border-right-width: 0; }
+/* Quadras por esporte (sports.shape, lib/courts.ts): cada desenho troca só cor e traços; nenhum tamanho de vaga muda.
+   --pitch-line (traços e texto das vagas vazias) passa de 4.5:1 sobre --pitch; --pitch-ring (anel dos times) também.
+   Nas quadras claras tinta e branco trocam de lugar: nome, foco e seleção ficam escuros em vez de brancos. */
+.pitch { --pitch-ring: #fff; }
+.pitch.quadra { --pitch: #17306b; --pitch-line: #dbeafe; }
+.pitch.society { --pitch: #5fcf7b; --pitch-line: #0b3d22; }
+.pitch.volei { --pitch: #c4531a; --pitch-line: #fff; }
+.pitch.areia, .pitch.futebol_areia { --pitch: #ecd49b; --pitch-line: #4a3210; }
+.pitch.basquete { --pitch: #c68642; --pitch-line: #2e1a08; aspect-ratio: 28 / 15; }
+.pitch.handebol { --pitch: #0e7490; --pitch-line: #fff; }
+.pitch.society, .pitch.areia, .pitch.futebol_areia, .pitch.basquete {
+  --pitch-ring: #0f172a; --pitch-edge: #fff; --surface-lowest: #0f172a; --primary: #fff; --on-primary: #0f172a;
+}
+.pitch .spot .dot { outline: 2px solid var(--pitch-ring); } /* seleção, foco e arrasto trocam o contorno: vêm depois */
+.pitch .spot.empty .dot { outline: 0; border-color: var(--pitch-line); }
+/* Time A e B: a borda é da cor do time; nas quadras claras ela é branca, entre a camisa e o anel escuro. */
+.pitch .spot.home .dot { border-color: var(--pitch-edge, var(--team-home)); }
+.pitch .spot.away .dot { border-color: var(--pitch-edge, var(--team-away)); }
+/* Futsal: áreas em D */
+.pitch.quadra .box.l { border-radius: 0 999px 999px 0; }
+.pitch.quadra .box.r { border-radius: 999px 0 0 999px; }
+/* Vôlei e vôlei de areia: rede (no meio com dois times, na borda direita com um) e linhas de ataque a 1/3 da rede */
+.pitch .net { inset-block: 0; left: 50%; margin-left: -3px; border-left-width: 6px; border-left-style: dashed; }
+.pitch .net.r { left: auto; right: 0; margin-left: 0; }
+.pitch .net::before, .pitch .net::after { content: ''; position: absolute; left: -3px; width: 12px; height: 8px; background: var(--pitch-line); }
+.pitch .net::before { top: 0; }
+.pitch .net::after { bottom: 0; }
+.pitch .atk { inset-block: 0; border-left-width: 2px; }
+.pitch .atk.l { left: 33.33%; }
+.pitch .atk.r { left: 66.67%; }
+.pitch .atk.solo { left: 60%; } /* um time: a coluna da frente fica na frente da linha */
+/* Basquete: garrafão, arco de três pontos (círculo cortado pela quadra) e cesta */
+.pitch .key { top: 50%; width: 20.7%; height: 32.7%; transform: translateY(-50%); border-width: 2px; }
+.pitch .key.l { left: 0; border-left-width: 0; }
+.pitch .key.r { right: 0; border-right-width: 0; }
+.pitch .arc { top: 50%; height: 90%; aspect-ratio: 1; border-width: 2px; border-radius: 50%; transform: translate(-50%, -50%); }
+.pitch .arc.l, .pitch .hoop.l { left: 4.5%; }
+.pitch .arc.r, .pitch .hoop.r { left: 95.5%; }
+.pitch .hoop { top: 50%; width: 12px; height: 12px; border-width: 2px; border-radius: 50%; transform: translate(-50%, -50%); }
+.pitch .hoop::before { content: ''; position: absolute; top: 50%; width: 2px; height: 28px; margin-top: -14px; background: var(--pitch-line); }
+.pitch .hoop.l::before { right: 100%; margin-right: 4px; }
+.pitch .hoop.r::before { left: 100%; margin-left: 4px; }
+/* Handebol: área de 6 m (contínua) e linha de 9 m (tracejada), em D, e gols pequenos */
+.pitch .six, .pitch .nine { top: 50%; transform: translateY(-50%); border-width: 2px; }
+.pitch .six { width: 15%; height: 75%; }
+.pitch .nine { width: 22.5%; height: 105%; border-style: dashed; }
+.pitch .six.l, .pitch .nine.l { left: 0; border-left-width: 0; border-radius: 0 999px 999px 0; }
+.pitch .six.r, .pitch .nine.r { right: 0; border-right-width: 0; border-radius: 999px 0 0 999px; }
+.pitch.handebol .goal { width: 2%; height: 15%; }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
 .pitch.dense { min-height: max(260px, calc(var(--depth) * 64px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }

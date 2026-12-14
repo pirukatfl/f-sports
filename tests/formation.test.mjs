@@ -167,8 +167,10 @@ test('sportConfig ignora posição desativada e recusa formação ou desenho inv
   // Vaga sem linha em sport_slots fica sem sugestão.
   assert.equal(sportConfig(FUTSAL, POS, SLOTS.slice(0, 4)).suggest[5], null);
   assert.equal(sportConfig({ ...FUTSAL, formation: 'x' }, POS, SLOTS), null);
-  assert.equal(sportConfig({ ...FUTSAL, shape: 'oval' }, POS, SLOTS), null);
   assert.equal(sportConfig({ ...FUTSAL, shape: 'campo' }, POS, SLOTS).shape, 'campo');
+  assert.equal(sportConfig({ ...FUTSAL, shape: 'volei' }, POS, SLOTS).shape, 'volei');
+  // Desenho que o app não conhece (banco mais novo): a página não quebra, o campinho sai como quadra.
+  assert.equal(sportConfig({ ...FUTSAL, shape: 'oval' }, POS, SLOTS).shape, 'quadra');
 });
 
 test('teamConfig usa a formação do time, sem posição sugerida', () => {
