@@ -47,8 +47,10 @@ export function Pitch({
   const court = shapeOf(shape);
   const cls = ['pitch', court, dense ? 'dense' : ''].filter(Boolean).join(' ');
   const style = dense ? ({ '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties) : undefined;
-  // Esportes de rede: um time = a metade dele (rede na borda direita); dois times = rede no meio.
-  const marks = courtMarks(court, teams !== undefined && teams.away !== null).map((m) => <span key={m} className={`line ${m}`} />);
+  // Esportes de rede: um time = a metade dele (rede na borda direita); dois times (sorteio com away ou editável com duo)
+  // = rede no meio. É aqui, e só aqui, que se decide "dois times na tela".
+  const two = duo === true || (teams !== undefined && teams.away !== null);
+  const marks = courtMarks(court, two).map((m) => <span key={m} className={`line ${m}`} />);
   // Sigla sugerida da vaga ou, sem sugestão, o número da vaga.
   const hint = (slot: number) => suggest[slot] ?? <span className="num">{slot}</span>;
 
@@ -187,7 +189,7 @@ export function Pitch({
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
     return (
       <div className="pitch-scroll">
-        <div className={`pitch duo dense${shape === 'campo' ? ' campo' : ''}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
+        <div className={`pitch duo dense ${court}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
           {body}
         </div>
       </div>
