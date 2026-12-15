@@ -8,7 +8,7 @@ select 'funcao definer que nao confere bloqueio', p.oid::regprocedure::text
   from pg_proc p
  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
    and has_function_privilege('authenticated', p.oid, 'execute')
-   and p.prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_member|lock_managed_game)\(' and p.proname <> 'is_admin'
+   and p.prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_manager|is_team_member|lock_managed_game)\(' and p.proname <> 'is_admin'
 union all
 select 'funcao definer aberta para anon', p.oid::regprocedure::text
   from pg_proc p

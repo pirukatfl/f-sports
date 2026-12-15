@@ -1,15 +1,16 @@
 -- F-sports: admin completo. Bloqueio de conta, usuários com e-mail só para o admin, nome e foto de qualquer um,
--- dono, elenco, convites e notas com autor de qualquer time, e duas correções deixadas pela 04.2.
+-- dono, elenco, convites e notas com autor de qualquer time, administradores do time, e duas correções deixadas pela 04.2.
 -- Aplicar colando no SQL Editor do Supabase. Antes, rode o pré-voo de
 -- .planning/phases/FS-04.3-admin-completo/04.3-verify.sql.
 --
 -- Ordem (tudo em uma transação):
 --   1. conta bloqueada: tabela, quem chama (active_uid), uma policy restritiva por tabela e as funções definer;
 --   2. usuários: busca com e-mail, nome e foto pelo admin;
---   3. time: um dono só, trocar nome e dono, apagar, elenco pelo admin e escalação que trava o time primeiro;
+--   3. time: um dono só, administradores do time, trocar nome e dono, apagar, elenco pelo admin e escalação que trava o time primeiro;
 --   4. convites: listar sem o token e revogar;
 --   5. notas com autor, só para o admin, e apagar as de uma pessoa para outra;
---   6. sorteio confere a lista de presença dentro do banco.
+--   6. sorteio confere a lista de presença dentro do banco;
+--   7. formação, sorteio, jogo e presenças também para os administradores do time.
 
 begin;
 
@@ -85,6 +86,16 @@ create or replace function public.is_team_owner(t uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.teams where id = t and owner_id = public.active_uid());
 $$;
+-- Dono ou administrador do time: quem cuida do dia a dia (escalação, formação, jogo, presenças, sorteio).
+-- O resto (nome, apagar, dono, administradores) continua com is_team_owner. Conta bloqueada não conta, como acima.
+create function public.is_team_manager(t uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_team_owner(t)
+      or exists (select 1 from public.team_members
+                  where team_id = t and user_id = public.active_uid() and role = 'manager');
+$$;
+revoke execute on function public.is_team_manager(uuid) from public, anon;
+grant execute on function public.is_team_manager(uuid) to authenticated;
 create or replace function public.accept_invite(invite uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -207,6 +218,33 @@ update public.team_members m set role = case when t.owner_id = m.user_id then 'o
   from public.teams t where t.id = m.team_id and (m.role = 'owner') <> (t.owner_id = m.user_id);
 create unique index team_members_one_owner on public.team_members (team_id) where role = 'owner';
 
+-- Administradores do time: o dono marca um ou mais jogadores, e só ele (ou o admin) marca e desmarca.
+-- A etiqueta é team_members.role: owner (um só), manager ou member. Quem decide quem é o dono continua teams.owner_id.
+alter table public.team_members drop constraint team_members_role_check,
+  add constraint team_members_role_check check (role in ('owner', 'manager', 'member'));
+
+-- 42501 = quem chama não é o dono nem admin; P0002 = time ou jogador não existe mais; PT409 = a pessoa é a dona;
+-- 22023 = sem sim ou não. Conta bloqueada pode ser marcada: recusar contaria ao dono quem está bloqueado (D-10),
+-- e um administrador bloqueado não conta para nada (is_team_manager usa active_uid).
+create function public.set_team_manager(p_team uuid, p_user uuid, p_manager boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_role text;
+begin
+  if not (public.is_team_owner(p_team) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_manager is null then raise exception 'invalid_role' using errcode = '22023'; end if;
+  perform 1 from public.teams where id = p_team for update;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  select role into v_role from public.team_members where team_id = p_team and user_id = p_user for update;
+  if not found then raise exception 'not_member' using errcode = 'P0002'; end if;
+  if v_role = 'owner' then raise exception 'is_owner' using errcode = 'PT409'; end if;
+  update public.team_members set role = case when p_manager then 'manager' else 'member' end
+   where team_id = p_team and user_id = p_user;
+end $$;
+revoke execute on function public.set_team_manager(uuid, uuid, boolean) from public, anon;
+grant execute on function public.set_team_manager(uuid, uuid, boolean) to authenticated;
+
 create function public.admin_rename_team(p_team uuid, p_name text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -218,6 +256,7 @@ revoke execute on function public.admin_rename_team(uuid, text) from public, ano
 grant execute on function public.admin_rename_team(uuid, text) to authenticated;
 
 -- P0002 = time ou jogador não existe mais; PT409 = conta bloqueada não vira dona.
+-- O dono anterior volta a jogador comum (D-05); um administrador do time que vira dono troca de etiqueta.
 create function public.admin_set_team_owner(p_team uuid, p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -249,15 +288,18 @@ end $$;
 revoke execute on function public.admin_delete_team(uuid) from public, anon;
 grant execute on function public.admin_delete_team(uuid) to authenticated;
 
--- Elenco: as mesmas escritas do dono passam a valer para o admin.
+-- Elenco: as mesmas escritas do dono passam a valer para os administradores do time e para o admin.
+-- Remover: o dono tira qualquer um menos a si mesmo; o administrador do time só tira jogador comum;
+-- cada um pode sair, menos o dono.
 alter policy "dono escala" on public.team_members
-  using (public.is_team_owner(team_id) or public.is_admin())
-  with check (public.is_team_owner(team_id) or public.is_admin());
+  using (public.is_team_manager(team_id) or public.is_admin())
+  with check (public.is_team_manager(team_id) or public.is_admin());
 alter policy "dono remove ou jogador sai" on public.team_members
-  using (role <> 'owner' and (public.is_team_owner(team_id) or user_id = auth.uid() or public.is_admin()));
+  using (role <> 'owner' and (public.is_team_owner(team_id) or user_id = auth.uid() or public.is_admin()
+                              or (role = 'member' and public.is_team_manager(team_id))));
 
 -- Definer: o admin não lê teams, e a sugestão de posição depende dele. Trava esporte e time antes dos jogadores,
--- na mesma ordem de set_team_formation e save_team_draw (fim do 40P01).
+-- na mesma ordem de set_team_formation e save_team_draw (fim do 40P01). Dono, administrador do time ou admin.
 -- O drop falha, e com ele a migration inteira, se 20261216000000_dois_times.sql ainda não foi aplicada.
 drop function public.set_lineup_slot(uuid, uuid, int, int);
 create function public.set_lineup_slot(p_team uuid, p_user uuid, p_slot int, p_side int default 1) returns void
@@ -267,7 +309,7 @@ declare
   old_side smallint;
   other uuid;
 begin
-  if not (public.is_team_owner(p_team) or public.is_admin()) then
+  if not (public.is_team_manager(p_team) or public.is_admin()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform 1 from public.sports s where s.key = (select t.sport from public.teams t where t.id = p_team) for share;
@@ -380,7 +422,7 @@ declare
   n int;
   g public.team_games;
 begin
-  if not (public.is_team_owner(p_team) or public.is_admin()) then
+  if not (public.is_team_manager(p_team) or public.is_admin()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if jsonb_typeof(p_picks) is distinct from 'array'
@@ -425,6 +467,123 @@ begin
 end $$;
 revoke execute on function public.save_team_draw(uuid, text, jsonb, text, boolean, uuid, text) from public, anon;
 grant execute on function public.save_team_draw(uuid, text, jsonb, text, boolean, uuid, text) to authenticated;
+
+-- ───────── 7. Formação, sorteio, jogo e presenças também para os administradores do time ─────────
+-- Mesmas assinaturas e mesmos corpos de 20261214000000_campinho.sql e 20261215000000_jogo.sql: só is_team_owner
+-- vira is_team_manager (create or replace mantém os grants). Nome, apagar o time, dono e administradores ficam com o dono.
+create or replace function public.set_team_formation(p_team uuid, p_formation text) returns int
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (public.is_team_manager(p_team) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  perform 1 from public.sports s where s.key = (select t.sport from public.teams t where t.id = p_team) for share;
+  update public.teams t
+     set formation = case when nullif(btrim(p_formation), '') is null
+                            or btrim(p_formation) = (select s.formation from public.sports s where s.key = t.sport)
+                          then null else btrim(p_formation) end
+   where t.id = p_team;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  return public.team_starters(p_team);
+end $$;
+
+create or replace function public.clear_team_draw(p_team uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (public.is_team_manager(p_team) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  delete from public.team_draws where team_id = p_team;
+end $$;
+
+create or replace function public.open_team_game(p_team uuid, p_local timestamp, p_place text, p_reserves int) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_at timestamptz := p_local at time zone 'America/Sao_Paulo';
+  v_id uuid;
+begin
+  if not (public.is_team_manager(p_team) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- Trava o time: dono e admin abrindo juntos não criam dois jogos.
+  perform 1 from public.teams where id = p_team for update;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  if exists (select 1 from public.team_games g
+              where g.team_id = p_team and g.status = 'open'
+                and public.game_phase(g.status, g.starts_at) <> 'past') then
+    raise exception 'game_open' using errcode = 'PT409';
+  end if;
+  if v_at is null or v_at <= now() or v_at > now() + interval '1 year' then
+    raise exception 'invalid_date' using errcode = '22023';
+  end if;
+  -- Só um jogo que já passou chega aqui ainda 'open'.
+  update public.team_games set status = 'closed' where team_id = p_team and status = 'open';
+  insert into public.team_games (team_id, starts_at, place, reserves, created_by)
+    values (p_team, v_at, btrim(p_place), p_reserves, auth.uid())
+    returning id into v_id;
+  return v_id;
+end $$;
+
+-- Editar, cancelar e encerrar o jogo passam por aqui.
+create or replace function public.lock_managed_game(p_game uuid) returns public.team_games
+language plpgsql security definer set search_path = '' as $$
+declare g public.team_games;
+begin
+  select * into g from public.team_games where id = p_game for update;
+  if g.id is null or not (public.is_team_manager(g.team_id) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if public.game_phase(g.status, g.starts_at) not in ('open', 'started') then
+    raise exception 'game_over' using errcode = 'PT410';
+  end if;
+  return g;
+end $$;
+
+-- O próprio jogador até a hora do jogo; dono, administradores do time e admin marcam qualquer um até 12 horas depois.
+create or replace function public.set_game_presence(p_game uuid, p_user uuid, p_answer text)
+returns table (wait int, promoted uuid[])
+language plpgsql security definer set search_path = '' as $$
+declare
+  g public.team_games;
+  v_manager boolean;
+  v_phase text;
+  v_goal int;
+  v_old text;
+  v_in uuid[];
+begin
+  -- A trava da linha do jogo põe as confirmações em fila: a ordem gravada é a ordem de chegada.
+  select * into g from public.team_games where id = p_game for update;
+  v_manager := public.is_team_manager(g.team_id) or public.is_admin();
+  if g.id is null or not (v_manager or (p_user = auth.uid() and public.is_team_member(g.team_id))) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_phase := public.game_phase(g.status, g.starts_at);
+  if v_phase not in ('open', 'started') then raise exception 'game_over' using errcode = 'PT410'; end if;
+  if v_phase = 'started' and not v_manager then raise exception 'game_started' using errcode = 'PT423'; end if;
+  select s.goal into v_goal from public.game_spots(p_game) s;
+  if p_answer not in ('line', 'goal', 'out') or (p_answer = 'goal' and v_goal = 0) then
+    raise exception 'invalid_answer' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.team_members m where m.team_id = g.team_id and m.user_id = p_user) then
+    raise exception 'not_member' using errcode = 'P0002';
+  end if;
+
+  v_in := array(select q.user_id from public.game_queue(p_game) q where q.wait = 0);
+  select p.answer into v_old from public.team_game_players p where p.game_id = p_game and p.user_id = p_user;
+  if v_old = 'goal' and v_goal = 0 then v_old := 'line'; end if;
+  if p_answer is null then
+    delete from public.team_game_players p where p.game_id = p_game and p.user_id = p_user;
+  elsif v_old is null then
+    insert into public.team_game_players (game_id, team_id, user_id, answer) values (p_game, g.team_id, p_user, p_answer);
+  elsif v_old <> p_answer then
+    update public.team_game_players p set answer = p_answer, queue = default
+     where p.game_id = p_game and p.user_id = p_user;
+  end if;
+  return query
+    select (select q.wait from public.game_queue(p_game) q where q.user_id = p_user),
+           array(select q.user_id from public.game_queue(p_game) q
+                  where q.wait = 0 and q.user_id <> p_user and q.user_id <> all (v_in) order by q.place);
+end $$;
 
 commit;
 

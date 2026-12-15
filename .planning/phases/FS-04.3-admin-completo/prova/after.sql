@@ -15,7 +15,7 @@ with funcoes as (
   union all
   select 3, 'função que não confere bloqueio: ' || assinatura from funcoes
    where prosecdef and has_function_privilege('authenticated', oid, 'execute') and nome <> 'is_admin'
-     and prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_member|lock_managed_game)\('
+     and prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_manager|is_team_member|lock_managed_game)\('
   union all
   select 4, 'função aberta para quem não entrou na conta: ' || assinatura from funcoes
    where prosecdef and has_function_privilege('anon', oid, 'execute') and nome not in ('is_team_member', 'is_team_owner')
