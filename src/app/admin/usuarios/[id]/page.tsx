@@ -68,6 +68,9 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                     {user.name}
                     {me?.id === user.id && <span className="muted"> (você)</span>}
                   </h1>
+                  <span className="muted" style={{ overflowWrap: 'anywhere' }}>
+                    {user.email}
+                  </span>
                 </div>
               </div>
               <div className="row" style={{ gap: 8 }}>

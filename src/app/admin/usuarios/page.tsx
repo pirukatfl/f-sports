@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
-import { countTitle, parsePage } from '@/lib/admin-text';
+import { parsePage } from '@/lib/admin-text';
 import { AdminTabs } from '../AdminTabs';
-import { UserList } from './UserList';
+import { UserSearch } from './UserSearch';
 import { readUsers } from './read';
 
 export const metadata: Metadata = { title: 'Admin · Usuários' };
@@ -31,10 +31,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
         <AdminTabs current="usuarios" />
         <section className="section roomy">
           <div className="stack">
-            <h2 className="num" style={{ fontWeight: 500 }}>
-              {countTitle('usuarios', list.total, '')}
-            </h2>
-            <UserList rows={list.rows} />
+            <UserSearch initial={list} page={page} />
           </div>
         </section>
       </main>
