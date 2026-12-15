@@ -2,12 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin';
-import { REVOKE_GONE, adminFail, revoked } from '@/lib/admin-text';
+import { NAME_ERROR, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { cleanName } from '@/lib/profile';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
 
@@ -176,4 +177,53 @@ export async function revokeInvites(teamId: string, ref: string | null): Promise
   if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'convite') };
   if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
   return { ok: true, msg: revoked(data) };
+}
+
+// ───────── Nome e dono do time (D-08, D-05) ─────────
+
+export type TeamActionResult = { ok: boolean; msg: string };
+
+/** Nome de qualquer time (ADM-02). Texto fixo em pt-BR, nunca o do banco. */
+export async function renameTeam(teamId: string, form: FormData): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: adminFail('P0002', 'time') };
+  const name = cleanName(form.get('name'));
+  if (!name) return { ok: false, msg: NAME_ERROR };
+  const { error } = await supabase.rpc('admin_rename_team', { p_team: teamId, p_name: name });
+  refresh(teamId);
+  return error ? { ok: false, msg: adminFail(error.code, 'time') } : { ok: true, msg: nameSaved(name) };
+}
+
+type TeamHead = { id: string; name: string };
+
+async function teamHead(supabase: Db, teamId: string): Promise<TeamHead | null> {
+  const { data } = await supabase.rpc('admin_team', { p_team: teamId }).maybeSingle();
+  return data as TeamHead | null;
+}
+
+/**
+ * Passa o time para outro jogador do elenco (D-05). Só admin_set_team_owner troca `owner_id` e o papel juntos: aqui
+ * nada escreve em `teams` nem em `team_members`. P0002 vale para o time e para a pessoa; quem diz qual é a leitura
+ * do time de novo. Em qualquer resultado a página é atualizada: uma recusa quer dizer que o elenco da tela era velho.
+ */
+export async function passOwner(teamId: string, userId: string): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, msg: adminFail('P0002', 'time') };
+  const team = await teamHead(supabase, teamId);
+  if (!team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail('P0002', 'time') };
+  }
+  // O nome vem do servidor, nunca da tela: é ele que entra na frase.
+  const { data: person } = await supabase.from('profiles').select('name').eq('id', userId).maybeSingle();
+  const next = (person as { name: string } | null)?.name ?? 'Esta pessoa';
+
+  const { error } = await supabase.rpc('admin_set_team_owner', { p_team: teamId, p_user: userId });
+  refresh(teamId);
+  if (!error) return { ok: true, msg: passed(team.name, next) };
+  if (error.code === 'P0002') {
+    return { ok: false, msg: (await teamHead(supabase, teamId)) ? passLeft(next) : adminFail('P0002', 'time') };
+  }
+  if (error.code === 'PT409') return { ok: false, msg: passBlocked(next) };
+  return { ok: false, msg: adminFail(error.code, 'time') };
 }

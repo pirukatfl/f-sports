@@ -5,7 +5,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
-import { ownerLine } from '@/lib/admin-text';
+import { ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
@@ -17,7 +17,9 @@ import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
+import { readUser } from '../../usuarios/read';
 import { InvitesTab } from './InvitesTab';
+import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
@@ -38,6 +40,7 @@ const TABS = [
   { view: 'jogo', label: 'Jogo', ver: 'jogo' },
   { view: 'sorteio', label: 'Sorteio', ver: 'sorteio' },
   { view: 'convites', label: 'Convites', ver: 'convites' },
+  { view: 'time', label: 'Time', ver: 'time' },
 ] as const;
 type View = (typeof TABS)[number]['view'];
 
@@ -72,7 +75,7 @@ export default async function AdminTeamPage({
 
   // Cada aba lê só o que mostra. Jogo e presenças: se a leitura falha, a página também falha (nunca vira "sem jogo").
   const wantsSheets = view === 'elenco' || view === 'sorteio';
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes] = await Promise.all([
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -92,6 +95,8 @@ export default async function AdminTeamPage({
     view === 'jogo' ? readPlaces(supabase, id) : null,
     // Só o final de cada link (ref): admin_team_invites nunca devolve o token (D-13).
     view === 'convites' ? supabase.rpc('admin_team_invites', { p_team: id }) : null,
+    // Conta do dono bloqueada: a etiqueta do cabeçalho vale em todas as abas (D-02).
+    readUser(supabase, team.owner_id),
   ]);
   if (
     sportRes.error ||
@@ -145,6 +150,24 @@ export default async function AdminTeamPage({
         config={config}
         now={localValue(new Date())}
       />
+    );
+  } else if (view === 'time') {
+    const candidates = players
+      .filter((p) => p.user_id !== team.owner_id)
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.user_id.localeCompare(b.user_id))
+      .map((p) => ({ id: p.user_id, name: p.name, label: ownerOption(p.name, p.position, p.number) }));
+    content = (
+      <section className="section roomy">
+        <div className="teams" style={{ maxWidth: 960 }}>
+          <TeamTab
+            teamId={team.id}
+            teamName={team.name}
+            ownerName={team.owner_name}
+            ownerBlocked={owner?.blocked_at != null}
+            candidates={candidates}
+          />
+        </div>
+      </section>
     );
   } else if (view === 'convites') {
     const rows = (invitesRes?.data ?? []) as { ref: string; created_by_name: string; created_at: string; expires_at: string }[];
@@ -227,6 +250,7 @@ export default async function AdminTeamPage({
               >
                 {ownerLine(team.owner_name)}
               </Link>
+              {owner?.blocked_at != null && <span className="tag tag-outline">Dono bloqueado</span>}
             </div>
           </div>
         </section>
