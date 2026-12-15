@@ -10,6 +10,7 @@ import { isUuid } from '@/lib/lineup';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
 import { removeUserPhoto, saveUserPhoto } from './actions';
+import { AccessCard } from './AccessCard';
 import { NameCard } from './NameCard';
 
 export const metadata: Metadata = { title: 'Admin · Usuário' };
@@ -118,6 +119,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
 
         <aside className="rail">
           <NameCard userId={user.id} name={user.name} />
+          <AccessCard userId={user.id} name={user.name} blockedAt={user.blocked_at} />
         </aside>
       </main>
       <BottomNav />

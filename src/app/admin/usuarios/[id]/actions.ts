@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin';
-import { NAME_ERROR, adminFail, nameSaved } from '@/lib/admin-text';
+import { NAME_ERROR, accessBlocked, accessFreed, adminFail, nameSaved } from '@/lib/admin-text';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { isUuid } from '@/lib/lineup';
 import { cleanName } from '@/lib/profile';
+import { readUser } from '../read';
 
 export type RenameResult = { ok: boolean; msg: string };
 
@@ -64,4 +65,31 @@ export async function removeUserPhoto(userId: string): Promise<{ ok: boolean }> 
 
   revalidatePath('/', 'layout');
   return { ok: true };
+}
+
+export type AccessResult = { ok: boolean; msg: string };
+
+/**
+ * Bloqueia ou desbloqueia o acesso de uma pessoa (ADM-01, D-02). Quem decide é `set_user_blocked` no banco: só admin
+ * (42501), nunca um admin (PT409) e a pessoa precisa existir (23503). Desbloquear quem não está bloqueado não é erro.
+ * O texto do resultado leva o nome lido agora do servidor, nunca um que o navegador mande.
+ */
+export async function setBlocked(userId: string, blocked: boolean): Promise<AccessResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(userId) || typeof blocked !== 'boolean') return { ok: false, msg: adminFail('P0002', 'acesso') };
+
+  const { error } = await supabase.rpc('set_user_blocked', { p_user: userId, p_blocked: blocked });
+  if (error) return { ok: false, msg: adminFail(error.code, 'acesso') };
+
+  // O bloqueio já valeu; se só a leitura do nome falhar, o texto não leva o nome.
+  let name = 'A pessoa';
+  try {
+    name = (await readUser(supabase, userId))?.name ?? name;
+  } catch {
+    // mantém o texto genérico
+  }
+
+  revalidatePath('/admin/usuarios');
+  revalidatePath(`/admin/usuarios/${userId}`);
+  return { ok: true, msg: blocked ? accessBlocked(name) : accessFreed(name) };
 }
