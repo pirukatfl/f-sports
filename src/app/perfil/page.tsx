@@ -115,7 +115,7 @@ export default async function PerfilPage({ searchParams }: Props) {
 
         <section className="section roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
-            <span className="label accent">01 // Nome de exibição</span>
+            <span className="label accent">Seu nome</span>
             {erroMsg && <p className="alert" role="alert">{erroMsg}</p>}
             {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
             <form action={updateName} className="stack">
@@ -142,7 +142,7 @@ export default async function PerfilPage({ searchParams }: Props) {
 
         <section className="section roomy" id="autoavaliacao">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
-            <span className="label accent">02 // Autoavaliação</span>
+            <span className="label accent">Autoavaliação</span>
             <h2 className="headline-md">Como você pontua seu próprio jogo</h2>
             <p className="muted">Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha.</p>
             {groups.length > 0 ? (
@@ -170,7 +170,7 @@ export default async function PerfilPage({ searchParams }: Props) {
         {teamAverages.length > 0 && (
           <section className="section roomy">
             <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
-              <span className="label accent">03 // Média por time</span>
+              <span className="label accent">Média por time</span>
               <p className="muted">Cada time calcula a sua média só com as notas dos colegas daquele time, e uma habilidade só entra quando 2 ou mais colegas deram nota.</p>
               <ul className="list">
                 {teamAverages.map((t) => (

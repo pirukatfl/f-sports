@@ -144,7 +144,7 @@ export default async function AvaliarPage({ searchParams }: Props) {
         {/* < 1024px: uma coluna por vez (lista, ou o colega aberto). */}
         <div className={open ? 'main desktop-only' : 'main'}>
           <section className="section strong tinted">
-            <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{`Avaliar // ${team.name}`}</span>
+            <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{`Avaliar · ${team.name}`}</span>
             <h1 className="headline">Escolha um colega</h1>
             {teams.length > 1 && (
               <div className="stack-xs">
