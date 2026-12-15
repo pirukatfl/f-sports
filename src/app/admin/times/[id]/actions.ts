@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin';
+import { REVOKE_GONE, adminFail, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
@@ -143,4 +144,36 @@ export async function removeMember(teamId: string, userId: string): Promise<{ ok
 export async function setLineupTwo(teamId: string, two: boolean): Promise<LineupResult> {
   const supabase = await requireAdmin();
   return lineupWrite(supabase, teamId, () => writeLineupTwo(supabase, teamId, two, 'admin'));
+}
+
+// ───────── Convites (D-08, ADM-03) ─────────
+
+export type InviteResult = {
+  ok: boolean;
+  msg: string;
+  /** O link já não valia: a lista foi atualizada, não é falha. */
+  gone?: boolean;
+};
+
+/** Os últimos 12 caracteres de um token (uuid em minúsculas, sem hífen): é o que o painel conhece de um link. */
+const INVITE_REF = /^[0-9a-f]{12}$/;
+
+/**
+ * Revoga um link (`ref`) ou todos os que valem (`ref` null). Quem já entrou fica. O texto vem daqui, nunca do banco.
+ * O painel não cria link (D-13): não há action para isso.
+ */
+export async function revokeInvites(teamId: string, ref: string | null): Promise<InviteResult> {
+  const supabase = await requireAdmin();
+  if (ref !== null && !(typeof ref === 'string' && INVITE_REF.test(ref))) return { ok: false, msg: adminFail(undefined, 'convite') };
+  const team = await anyTeam(supabase, teamId);
+  if (!team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail('P0002', 'convite') };
+  }
+  const { data, error } = await supabase.rpc('admin_revoke_invites', { p_team: team.id, p_ref: ref });
+  // Com ou sem sucesso: a lista da tela pode estar velha.
+  refresh(teamId);
+  if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'convite') };
+  if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
+  return { ok: true, msg: revoked(data) };
 }

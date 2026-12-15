@@ -9,7 +9,7 @@ import { ownerLine } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
-import { localValue } from '@/lib/game';
+import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
@@ -17,6 +17,7 @@ import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
+import { InvitesTab } from './InvitesTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
@@ -31,11 +32,12 @@ type TeamRow = {
   lineup_two: boolean;
 };
 
-/** As partes do time, na ordem da tela. Uma aba nova entra aqui (04.3-09 e 04.3-10 acrescentam as outras três). */
+/** As partes do time, na ordem da tela (UI-SPEC §6). Notas (04.3-10) entra entre Convites e Time. */
 const TABS = [
   { view: 'elenco', label: 'Elenco', ver: null },
   { view: 'jogo', label: 'Jogo', ver: 'jogo' },
   { view: 'sorteio', label: 'Sorteio', ver: 'sorteio' },
+  { view: 'convites', label: 'Convites', ver: 'convites' },
 ] as const;
 type View = (typeof TABS)[number]['view'];
 
@@ -69,8 +71,8 @@ export default async function AdminTeamPage({
   const members = membersRes.data;
 
   // Cada aba lê só o que mostra. Jogo e presenças: se a leitura falha, a página também falha (nunca vira "sem jogo").
-  const wantsSheets = view !== 'jogo';
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past] = await Promise.all([
+  const wantsSheets = view === 'elenco' || view === 'sorteio';
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -88,6 +90,8 @@ export default async function AdminTeamPage({
     view === 'sorteio' ? supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id) : null,
     readGame(supabase, id),
     view === 'jogo' ? readPlaces(supabase, id) : null,
+    // Só o final de cada link (ref): admin_team_invites nunca devolve o token (D-13).
+    view === 'convites' ? supabase.rpc('admin_team_invites', { p_team: id }) : null,
   ]);
   if (
     sportRes.error ||
@@ -97,7 +101,8 @@ export default async function AdminTeamPage({
     selfRes?.error ||
     statsRes?.error ||
     drawRes?.error ||
-    drawPlayersRes?.error
+    drawPlayersRes?.error ||
+    invitesRes?.error
   ) {
     throw new Error('admin: leitura falhou');
   }
@@ -139,6 +144,20 @@ export default async function AdminTeamPage({
         players={players}
         config={config}
         now={localValue(new Date())}
+      />
+    );
+  } else if (view === 'convites') {
+    const rows = (invitesRes?.data ?? []) as { ref: string; created_by_name: string; created_at: string; expires_at: string }[];
+    content = (
+      <InvitesTab
+        teamId={team.id}
+        teamName={team.name}
+        invites={rows.map((r) => ({
+          ref: r.ref,
+          by: r.created_by_name,
+          created: gameDate(r.created_at),
+          until: gameDate(r.expires_at),
+        }))}
       />
     );
   } else if (view === 'sorteio') {
@@ -213,7 +232,7 @@ export default async function AdminTeamPage({
         </section>
 
         <section className="section roomy">
-          <nav className="tabs label-lg" aria-label="Partes do time" style={{ maxWidth: 960 }}>
+          <nav className="tabs six label-lg" aria-label="Partes do time" style={{ maxWidth: 960 }}>
             {TABS.map((t) => (
               <Link key={t.view} href={t.ver ? `${base}?ver=${t.ver}` : base} aria-current={view === t.view ? 'page' : undefined}>
                 {t.label}
