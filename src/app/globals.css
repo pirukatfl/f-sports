@@ -558,3 +558,32 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bench .spot { position: relative; transform: none; }
 .bench .spot.sel::before { top: -12px; }
 .bench .muted { color: var(--pitch-line); }
+
+/* Uso no celular: esqueletos, avatares dos confirmados, próximo passo e aviso de instalação. */
+.bone { border-radius: var(--r-md); background: var(--surface-container); animation: bone 1.2s ease-in-out infinite alternate; }
+.tinted .bone { background: var(--surface-lowest); }
+@keyframes bone { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
+.faces { display: flex; align-items: center; gap: var(--gx); flex-wrap: wrap; }
+.rsvp > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
+.todo { list-style: none; padding: 0; }
+.todo a, .todo .done { display: flex; align-items: center; gap: var(--gs); min-height: 44px; }
+.todo .done { color: var(--on-surface-variant); text-decoration: line-through; }
+.install {
+  position: fixed; inset-inline: var(--gs); bottom: var(--gs); z-index: 25; max-width: 480px; margin-inline: auto;
+  border-color: var(--on-surface); background: var(--surface-lowest);
+}
+@media (max-width: 1023px) { body:has(.bottomnav) .install { bottom: calc(64px + env(safe-area-inset-bottom) + var(--gs)); } }
+body:has(.picker) .install { display: none; }
+
+/* Alvos de toque de 44px. */
+.btn-sm { min-height: 44px; }
+.topbar a { min-height: 44px; }
+.topbar .linkbtn { min-width: 44px; min-height: 44px; }
+div.spot, button.spot { min-width: 44px; }
+
+/* App instalado: sem "puxar para atualizar" do navegador e sem o clarão do toque. */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+  html { overscroll-behavior-y: contain; }
+}
