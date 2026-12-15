@@ -17,7 +17,7 @@ export function UserList({ rows }: { rows: AdminUser[] }) {
             href={`/admin/usuarios/${u.id}`}
             prefetch={false}
             style={{ minHeight: 44 }}
-            aria-label={userCardLabel({ name: u.name, email: u.email, teams: u.teams, admin: u.is_admin, blocked: false })}
+            aria-label={userCardLabel({ name: u.name, email: u.email, teams: u.teams, admin: u.is_admin, blocked: u.blocked_at !== null })}
           >
             <div className="row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
               <Avatar src={u.avatar_url} name={u.name} />
@@ -31,6 +31,7 @@ export function UserList({ rows }: { rows: AdminUser[] }) {
             <div className="row" style={{ gap: 8, flexWrap: 'nowrap', whiteSpace: 'nowrap', flexShrink: 0 }}>
               <span className="label muted num">{userTeams(u.teams)}</span>
               {u.is_admin && <span className="tag tag-dark">Admin</span>}
+              {u.blocked_at !== null && <span className="tag tag-outline">Bloqueado</span>}
             </div>
           </Link>
         </li>

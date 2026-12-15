@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { ConfirmInline } from '@/components/ConfirmInline';
-import { accessSince, adminFail, blockQuestion } from '@/lib/admin-text';
+import { BLOCK_KEEPS, accessSince, adminFail, blockQuestion, ownsTeams } from '@/lib/admin-text';
 import { setBlocked, type AccessResult } from './actions';
 
 const GENERIC = adminFail(undefined, 'acesso');
@@ -11,12 +12,29 @@ const HELP_FREE =
   'Com o acesso bloqueado, a pessoa entra no app e só vê um aviso. Nada é apagado, e você pode desbloquear quando quiser.';
 const HELP_BLOCKED = 'A pessoa só vê o aviso de conta bloqueada. Ao desbloquear, tudo volta como estava.';
 
+/** Quem vê o cartão: conta comum (pode bloquear), outro admin ou a própria conta do admin (sem botão, D-02). */
+export type AccessMode = 'common' | 'admin' | 'self';
+
 /**
- * Cartão "Acesso" da página de uma pessoa (D-02). O estado vem do servidor (`blockedAt`); depois de bloquear ou
+ * Cartão "Acesso" da página de uma pessoa (D-02, D-10, D-11). `mode` vem do servidor: para admin e para a própria
+ * conta o botão nem existe no HTML (o banco também recusa, PT409). O estado vem do servidor (`blockedAt`); depois de bloquear ou
  * desbloquear a página é revalidada e o cartão troca de estado. O botão que abriu a confirmação deixa de existir, então
  * o foco vai para o h2 "Acesso". A região de status fica sempre montada para o leitor de tela anunciar o resultado.
  */
-export function AccessCard({ userId, name, blockedAt }: { userId: string; name: string; blockedAt: string | null }) {
+export function AccessCard({
+  userId,
+  name,
+  blockedAt,
+  mode,
+  owned,
+}: {
+  userId: string;
+  name: string;
+  blockedAt: string | null;
+  mode: AccessMode;
+  /** Times de que a pessoa é dona, com o nome lido no servidor (D-11). */
+  owned: { id: string; name: string }[];
+}) {
   const title = useRef<HTMLHeadingElement>(null);
   const [result, setResult] = useState<AccessResult | null>(null);
   // Conta cada resultado de sucesso: o foco vai para o título depois que o cartão já trocou de estado.
@@ -41,10 +59,37 @@ export function AccessCard({ userId, name, blockedAt }: { userId: string; name: 
       <h2 id="acesso-titulo" ref={title} tabIndex={-1} className="label muted">
         Acesso
       </h2>
-      <p style={{ fontWeight: 500 }}>{blocked ? accessSince(blockedAt) : 'Acesso liberado.'}</p>
-      <p className="muted">{blocked ? HELP_BLOCKED : HELP_FREE}</p>
+      {mode !== 'common' ? (
+        <p className="muted">
+          {mode === 'self' ? 'Esta é a sua conta. Você não pode se bloquear.' : 'Conta de admin. Não pode ser bloqueada.'}
+        </p>
+      ) : (
+        <>
+          <p style={{ fontWeight: 500 }}>{blocked ? accessSince(blockedAt) : 'Acesso liberado.'}</p>
+          <p className="muted">{blocked ? HELP_BLOCKED : HELP_FREE}</p>
+          <p className="muted">{BLOCK_KEEPS}</p>
+          {owned.length > 0 && (
+            <>
+              {!blocked && <p>{ownsTeams(name, owned.length)}</p>}
+              <ul className="list" aria-label={`Passar os times de ${name}`}>
+                {owned.map((t) => (
+                  <li key={t.id}>
+                    <Link
+                      href={`/admin/times/${t.id}?ver=time#dono`}
+                      prefetch={false}
+                      style={{ minHeight: 44, overflowWrap: 'anywhere' }}
+                    >
+                      {`Passar ${t.name}`}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
 
-      {blocked ? (
+      {mode !== 'common' ? null : blocked ? (
         <button
           type="button"
           className="btn btn-dark"
