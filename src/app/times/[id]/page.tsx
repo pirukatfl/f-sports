@@ -1,34 +1,41 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
-import { CopyButton } from '@/components/CopyButton';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
 import { GameStrip } from '@/components/GameStrip';
+import { InviteButton } from '@/components/InviteButton';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RememberTeam } from '@/components/RememberTeam';
+import { ShareButton } from '@/components/ShareButton';
 import { TopBar } from '@/components/TopBar';
-import { DRAW_MODES, drawDate, toSavedDraw } from '@/lib/draw';
+import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
-import { localValue } from '@/lib/game';
+import { gameTitle, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
+import { drawShareText } from '@/lib/share';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
-import { createInvite } from '../actions';
 import { endGame, markPresence, saveDraw, saveGame } from './actions';
+import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
 import { LineupBoard } from './LineupBoard';
+import { NextStep, type Step } from './NextStep';
+import { RateMates } from './RateMates';
 import { TeamRoster } from './TeamRoster';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ convite?: string; ver?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ver?: string }> };
+
+const DAY = 86_400_000;
 
 export default async function TeamPage({ params, searchParams }: Props) {
-  const [{ id }, { convite, ver }] = await Promise.all([params, searchParams]);
+  const [{ id }, { ver }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
@@ -66,6 +73,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   const now = localValue(new Date());
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
+  // Milissegundos até o jogo (negativo = já começou).
+  const until = game ? Date.parse(game.starts_at) - new Date().getTime() : 0;
+  // Jogo nas próximas 24h e nenhuma aba pedida: abre na aba Jogo. Vira redirect para a URL ficar presa nela: assim,
+  // cancelar ou encerrar o jogo não troca a tela debaixo de quem está olhando.
+  if (ver === undefined && game?.phase === 'open' && until <= DAY) redirect(`/times/${team.id}?ver=jogo`);
 
   const memberIds = members.map((m) => m.user_id);
   const [sportRes, positionRes, slotRes, skillsRes, selfRes, past] = await Promise.all([
@@ -113,13 +125,67 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
 
+  const hasSideB = players.some((p) => p.slot && p.side === 2);
+  const spotsTotal = config.starters * (hasSideB ? 2 : 1);
+  const base = `/times/${team.id}`;
+  const invite = { teamId: team.id, teamName: team.name, sport: sport.label, url: await currentInvite(supabase, team.id) };
+  // Titulares dos dois times: com menos gente que isso não dá para fechar um jogo sem revezar.
+  const short = config.starters * 2 - players.length;
+
+  // Próximo passo do dono: sem jogo, ou com o jogo perto.
+  const whenText = live ? gameTitle(live.starts_at, now) : null;
+  const confirmed = list.filter((p) => p.answer !== 'out' && p.wait === 0).map((p) => p.user_id);
+  // O sorteio salvo vale para este jogo se é recente e tem todo mundo que confirmou.
+  const drawn =
+    live !== null &&
+    saved !== null &&
+    Date.parse(saved.createdAt) >= Date.parse(live.starts_at) - 5 * DAY &&
+    confirmed.every((u) => saved.picks.some((p) => p.user_id === u));
+  const step: Step | null = !isOwner
+    ? null
+    : !live
+      ? 1
+      : until > 1.5 * DAY
+        ? null
+        : live.my_answer === null || confirmed.length < 2
+          ? 2
+          : !drawn
+            ? 3
+            : 4;
+  // Cada passo some na aba que já faz aquilo.
+  const onScreen =
+    (step === 1 && view === 'jogo') ||
+    // Nas abas Jogo e Escalação os botões de presença já estão logo abaixo.
+    (step === 2 && view !== 'sorteio' && live?.phase === 'open' && live.my_answer === null) ||
+    (step === 3 && view === 'sorteio');
+  const nextStep = onScreen ? null : step;
+  const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
+  const callText =
+    live && isOwner
+      ? `Jogo ${whenText} em ${live.place}. Confirma presença: ${await siteUrl()}${base}?ver=jogo`
+      : '';
+  // Jogo encerrado há pouco: hora de dar nota.
+  const justPlayed = game?.phase === 'past' && until < 0 && until > -7 * DAY;
+  const myRated = Boolean(user && skills.some((k) => selfRes.data.some((r) => r.user_id === user.id && r.skill === k.key)));
+  const myPhoto = Boolean(players.find((p) => p.user_id === user?.id)?.avatar_url);
+
   const legend = (
     <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
   );
   const rosterHead = (
-    <div className="row between">
-      <span className="label accent">02 // Lista de elenco</span>
-      <span className="small muted">Média = nota dos colegas neste time</span>
+    <div className="stack-xs">
+      <div className="row between">
+        <span className="label accent num">Elenco ({players.length})</span>
+        <span className="small muted">Média = nota dos colegas neste time</span>
+      </div>
+      {short > 0 && (
+        <div className="row between">
+          <span className="small muted">
+            {short === 1 ? 'Falta 1 jogador' : `Faltam ${short} jogadores`} para fechar dois times.
+          </span>
+          <InviteButton {...invite} className="btn btn-sm" />
+        </div>
+      )}
     </div>
   );
 
@@ -128,13 +194,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
       <TopBar current="campinho" teamHref={`/times/${team.id}`} />
       <main className="workspace">
         <div className="main">
-          <div className="section row between">
+          <div className="section row between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-xs">
-              <span className="label accent">Time ativo // {team.name}</span>
+              <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
               <h1 className="headline">Campinho &amp; elenco</h1>
             </div>
             <div className="row">
-              <span className="tag tag-outline num">{`${config.starters}v${config.starters} // ${starters} escalados`}</span>
+              <InviteButton {...invite} className="btn btn-sm" />
+              <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>
               <span className="tag tag-soft">{sport.label}</span>
               <span className="tag tag-soft num">{rosterTag(players.length)}</span>
             </div>
@@ -142,13 +209,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           <div className="section">
             <nav className="tabs label-lg" aria-label="Ver">
-              <Link href={`/times/${team.id}`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
+              <Link href={`/times/${team.id}?ver=escalacao`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
               <Link href={`/times/${team.id}?ver=jogo`} aria-current={view === 'jogo' ? 'page' : undefined}>Jogo</Link>
               {hasDraw && (
                 <Link href={`/times/${team.id}?ver=sorteio`} aria-current={view === 'sorteio' ? 'page' : undefined}>Sorteio</Link>
               )}
             </nav>
           </div>
+
+          {nextStep && (
+            <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
+          )}
+          {isOwner && view === 'escalacao' && (
+            <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
+          )}
+          {justPlayed && user && <RateMates teamId={team.id} gameId={game.game_id} meId={user.id} players={players} />}
 
           {view === 'jogo' ? (
             <GameBoard
@@ -171,7 +246,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
               }
             />
           ) : view === 'sorteio' ? (
-            isOwner ? (
+            <>
+            {saved && step !== 4 && (
+              <div className="section">
+                <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
+              </div>
+            )}
+            {isOwner ? (
               <DrawBoard
                 players={players}
                 sport={sport}
@@ -201,7 +282,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
                 </>
               )
-            )
+            )}
+            </>
           ) : (
             <>
               {user && (
@@ -211,7 +293,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   players={players}
                   now={now}
                   meId={user.id}
-                  canOpen={isOwner}
+                  canOpen={isOwner && nextStep !== 1}
                   save={markPresence.bind(null, team.id)}
                 />
               )}
@@ -285,17 +367,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
           </div>
 
           <section className="stack" style={{ gap: 'var(--gs)' }}>
-            <span className="label accent">Link de convite</span>
-            {convite ? (
-              <>
-                <input className="input boxed" readOnly value={convite} aria-label="Link de convite do time" />
-                <CopyButton text={convite} />
-              </>
-            ) : (
-              <form action={createInvite.bind(null, team.id)}>
-                <button className="btn btn-accent btn-block">Convidar por link</button>
-              </form>
-            )}
+            <span className="label accent">Convite</span>
+            <InviteButton {...invite} label="Convidar por link" />
           </section>
         </aside>
       </main>

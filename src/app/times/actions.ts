@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { currentInvite, inviteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
 import { isSportKey } from '@/lib/ratings';
@@ -23,16 +24,15 @@ export async function createTeam(form: FormData) {
   redirect(`/times/${data.id}`);
 }
 
-export async function createInvite(teamId: string) {
+/** Link de convite do time: reaproveita o que ainda vale ou cria um. Quem pode é decidido pela RLS. */
+export async function getInvite(teamId: string): Promise<{ ok: true; url: string } | { ok: false }> {
+  if (!isUuid(teamId)) return { ok: false };
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('team_invites')
-    .insert({ team_id: teamId })
-    .select('token')
-    .single();
-  if (error) throw new Error('Não foi possível gerar o convite');
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${(await headers()).get('host')}`;
-  redirect(`/times/${teamId}?convite=${encodeURIComponent(`${base}/convite/${data.token}`)}`);
+  const existing = await currentInvite(supabase, teamId);
+  if (existing) return { ok: true, url: existing };
+  const { data, error } = await supabase.from('team_invites').insert({ team_id: teamId }).select('token').single();
+  if (error) return { ok: false };
+  return { ok: true, url: await inviteUrl(data.token as string) };
 }
 
 /** O próprio usuário sai do time. Só apaga a linha dele (id vindo da sessão) e nunca a do dono. */
