@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { shapeOf } from '@/lib/courts';
 import { createPortal } from 'react-dom';
@@ -15,37 +16,57 @@ import {
   describeMove,
   destLabel,
   firstName,
+  LINEUP_TWO_BENCH,
   lineupError,
   nowLine,
   ownerHint,
   parseNumber,
+  removeQuestion,
   type LineupResult,
 } from '@/lib/lineup';
 import type { SheetData } from '@/lib/ratings';
-import { formationNote } from '@/lib/team';
+import { formationNote, type TeamResult, type Who } from '@/lib/team';
 import { decSlot, encSlot, SIDE_STEP, type SidedPlayer } from '@/lib/sides';
 import type { SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
 import { useLineupDrag } from './useLineupDrag';
+
+/**
+ * As escritas do editor, por props: o dono passa as de `times/[id]/actions`, o admin as de `admin/times/[id]/actions`.
+ * Todas recebem o id do time primeiro. Só Server Actions podem atravessar da página para este componente.
+ */
+export type LineupActions = {
+  move: (teamId: string, userId: string, slot: number | null, side: 1 | 2) => Promise<LineupResult>;
+  position: (teamId: string, userId: string, position: string) => Promise<LineupResult>;
+  number: (teamId: string, userId: string, raw: string) => Promise<LineupResult>;
+  remove: (teamId: string, userId: string) => Promise<{ ok: boolean }>;
+  formation: (teamId: string, form: FormData) => Promise<TeamResult>;
+  /** Modo 1 time / 2 times guardado no time (teams.lineup_two). */
+  two: (teamId: string, two: boolean) => Promise<LineupResult>;
+};
 
 type Message = { kind: 'ok' | 'erro'; text: string };
 
 /** A action rejeita, em vez de devolver { ok: false }, quando há falha de rede ou 5xx. */
-async function attempt(call: () => Promise<LineupResult>): Promise<LineupResult> {
+async function attempt(call: () => Promise<LineupResult>, who: Who): Promise<LineupResult> {
   try {
     return await call();
   } catch {
-    return { ok: false, error: lineupError(undefined) };
+    return { ok: false, error: lineupError(undefined, who) };
   }
 }
 
-/** Editor da escalação, só para o dono: escolhe um jogador (elenco ou campinho) e depois o destino, ou arrasta. */
+/**
+ * Editor da escalação do dono e do admin: escolhe um jogador (elenco ou campinho) e depois o destino, ou arrasta.
+ * Quem grava e a voz dos textos vêm por props (`actions`, `who`); o desenho é o mesmo para os dois.
+ */
 export function LineupBoard({
   teamId,
   players: sided,
   lineupTwo,
   meId,
+  actions,
+  who,
   legend,
   rosterHead,
   sheets,
@@ -59,7 +80,10 @@ export function LineupBoard({
   players: SidedPlayer[];
   /** Modo 2 times guardado no time. */
   lineupTwo: boolean;
-  meId: string;
+  /** Quem está logado e joga neste time; sem ele (admin) não há " (você)" nem linha destacada. */
+  meId?: string;
+  actions: LineupActions;
+  who: Who;
   legend: React.ReactNode;
   rosterHead: React.ReactNode;
   sheets: Record<string, SheetData>;
@@ -80,7 +104,7 @@ export function LineupBoard({
     if (two === twoTeams) return;
     setTwoTeams(two);
     startTransition(async () => {
-      const res = await attempt(() => setLineupTwo(teamId, two));
+      const res = await attempt(() => actions.two(teamId, two), who);
       if (!res.ok) {
         setTwoTeams(!two);
         setDropped({ kind: 'erro', text: res.error });
@@ -187,7 +211,7 @@ export function LineupBoard({
   // Os controles do painel não usam `disabled`: um botão desabilitado perde o foco do teclado.
   function save(call: () => Promise<LineupResult>, okText: string) {
     startTransition(async () => {
-      const res = await attempt(call);
+      const res = await attempt(call, who);
       if (res.ok) {
         setMessage({ kind: 'ok', text: okText });
       } else if (res.gone) {
@@ -204,7 +228,7 @@ export function LineupBoard({
     if (!sel || isPending || target === sel.slot) return;
     const userId = sel.user_id;
     const to = target === null ? null : decSlot(target);
-    save(() => moveToSlot(teamId, userId, to?.slot ?? null, to?.side ?? 1), describeMove(players, userId, target));
+    save(() => actions.move(teamId, userId, to?.slot ?? null, to?.side ?? 1), describeMove(players, userId, target));
   }
 
   const { drag, over, ghostRef, sourceProps, boardProps } = useLineupDrag({
@@ -215,7 +239,7 @@ export function LineupBoard({
       startTransition(async () => {
         setMoving({ id: userId, slot });
         const to = slot === null ? null : decSlot(slot);
-        const res = await attempt(() => moveToSlot(teamId, userId, to?.slot ?? null, to?.side ?? 1));
+        const res = await attempt(() => actions.move(teamId, userId, to?.slot ?? null, to?.side ?? 1), who);
         setDropped(res.ok ? { kind: 'ok', text: okText } : { kind: 'erro', text: res.error });
       });
     },
@@ -240,13 +264,13 @@ export function LineupBoard({
         occupant: over !== null && occupant ? firstName(occupant.name) : null,
       });
     }
-    return dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel);
+    return dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel, who);
   }
 
   function changePosition(pos: string) {
     if (!sel || isPending || pos === sel.position) return;
     const userId = sel.user_id;
-    save(() => setPosition(teamId, userId, pos), `Posição salva: ${pos}.`);
+    save(() => actions.position(teamId, userId, pos), `Posição salva: ${pos}.`);
   }
 
   function pick(slot: number) {
@@ -265,7 +289,7 @@ export function LineupBoard({
     if (!sel) return null;
     const id = sel.user_id;
     const name = sel.name;
-    const res = await removeMember(teamId, id);
+    const res = await actions.remove(teamId, id);
     if (!res.ok) return `Não foi possível remover ${name}. Tente de novo.`;
     setSelected(null);
     setMessage(null);
@@ -283,11 +307,11 @@ export function LineupBoard({
     const value = String(new FormData(e.currentTarget).get('number') ?? '');
     const n = parseNumber(value);
     if (n === undefined) {
-      setMessage({ kind: 'erro', text: lineupError('23514') });
+      setMessage({ kind: 'erro', text: lineupError('23514', who) });
       return;
     }
     const userId = sel.user_id;
-    save(() => setNumber(teamId, userId, value), n === null ? 'Número removido.' : `Número salvo: ${n}.`);
+    save(() => actions.number(teamId, userId, value), n === null ? 'Número removido.' : `Número salvo: ${n}.`);
   }
 
   return (
@@ -305,7 +329,7 @@ export function LineupBoard({
                 style={{ minHeight: 44, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
                 aria-pressed={!twoTeams}
                 aria-disabled={secondHasPlayers || undefined}
-                title={secondHasPlayers ? 'Mande o Time B para o banco antes de voltar para 1 time.' : undefined}
+                title={secondHasPlayers ? LINEUP_TWO_BENCH : undefined}
                 onClick={() => !secondHasPlayers && chooseTeams(false)}
               >
                 1 time
@@ -341,7 +365,7 @@ export function LineupBoard({
                 goalkeeper={sport.goalkeeper}
                 starters={sport.starters}
                 players={sided}
-                save={(form) => saveTeamFormation(teamId, form)}
+                save={(form) => actions.formation(teamId, form)}
                 onDraft={setDraft}
                 onSaved={closeFormation}
                 onCancel={closeFormation}
@@ -357,7 +381,7 @@ export function LineupBoard({
                 shape={sport.shape}
                 suggest={{}}
                 players={sided.filter((p) => p.slot === null || p.side !== 2)}
-                label={teamPreviewLabel(draft.lines ?? sport.lines, sport.goalkeeper, 'dono')}
+                label={teamPreviewLabel(draft.lines ?? sport.lines, sport.goalkeeper, who)}
               />
             </div>
           </>
@@ -549,6 +573,13 @@ export function LineupBoard({
                 name={sel.name}
                 meId={meId}
                 data={sheets[sel.user_id]}
+                links={
+                  who === 'admin' ? (
+                    <Link className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} href={`/admin/usuarios/${sel.user_id}`}>
+                      Ver usuário
+                    </Link>
+                  ) : undefined
+                }
               />
             </div>
           )}
@@ -558,7 +589,7 @@ export function LineupBoard({
               <ConfirmInline
                 key={sel.user_id}
                 trigger="Remover do time"
-                question={`Remover ${sel.name} do time? ${firstName(sel.name)} sai do elenco e do campinho.`}
+                question={removeQuestion(sel.name)}
                 confirmLabel="Remover do time"
                 cancelLabel="Manter no time"
                 pendingLabel="Removendo…"

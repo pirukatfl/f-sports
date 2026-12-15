@@ -6,6 +6,7 @@ import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
 import { GameStrip } from '@/components/GameStrip';
 import { InviteButton } from '@/components/InviteButton';
+import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RememberTeam } from '@/components/RememberTeam';
@@ -22,10 +23,20 @@ import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
-import { endGame, markPresence, saveDraw, saveGame } from './actions';
+import {
+  endGame,
+  markPresence,
+  moveToSlot,
+  removeMember,
+  saveDraw,
+  saveGame,
+  saveTeamFormation,
+  setLineupTwo,
+  setNumber,
+  setPosition,
+} from './actions';
 import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
-import { LineupBoard } from './LineupBoard';
 import { NextStep, type Step } from './NextStep';
 import { RateMates } from './RateMates';
 import { TeamRoster } from './TeamRoster';
@@ -304,6 +315,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   teamName={team.name}
                   players={players}
                   meId={user.id}
+                  actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo }}
+                  who="dono"
                   legend={legend}
                   rosterHead={rosterHead}
                   sheets={sheets}
