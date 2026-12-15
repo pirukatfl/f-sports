@@ -137,6 +137,23 @@ export async function removeMember(teamId: string, userId: string): Promise<{ ok
   return { ok: !error && Boolean(data?.length) };
 }
 
+/** Guarda no time o modo 1 time / 2 times do campinho (dono ou admin; o banco recusa voltar com gente no Time B). */
+export async function setLineupTwo(teamId: string, two: boolean): Promise<LineupResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: lineupError('42501') };
+  if (!isUuid(teamId)) return { ok: false, error: lineupError(undefined) };
+  const { error } = await supabase.rpc('set_lineup_two', { p_team: teamId, p_two: two });
+  if (error) {
+    if (error.code === '23514') return { ok: false, error: 'Mande o Time B para o banco antes de voltar para 1 time.' };
+    return { ok: false, error: lineupError(error.code) };
+  }
+  revalidatePath(`/times/${teamId}`);
+  return { ok: true };
+}
+
 /** Define (1..99) ou tira (vazio) o número. Sem checagem prévia: só a unique (team_id, number) é livre de corrida. */
 export async function setNumber(teamId: string, userId: string, raw: string): Promise<LineupResult> {
   const supabase = await createClient();

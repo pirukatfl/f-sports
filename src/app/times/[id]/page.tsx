@@ -40,7 +40,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id, sport, formation').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -300,6 +300,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               {isOwner ? (
                 <LineupBoard
                   teamId={team.id}
+                  lineupTwo={team.lineup_two}
                   teamName={team.name}
                   players={players}
                   meId={user.id}
@@ -318,8 +319,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       {legend}
                       <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
                     </div>
-                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => !p.slot || p.side !== 2)} label={players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
-                    {players.some((p) => p.slot && p.side === 2) && (
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
+                    {(team.lineup_two || players.some((p) => p.slot && p.side === 2)) && (
                       <>
                         <span className="label muted">Time B</span>
                         <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => p.slot && p.side === 2)} label="Time B" />

@@ -26,7 +26,7 @@ import { formationNote } from '@/lib/team';
 import { decSlot, encSlot, SIDE_STEP, type SidedPlayer } from '@/lib/sides';
 import type { SportConfig } from '@/lib/types';
 import { ConfirmInline } from '@/components/ConfirmInline';
-import { moveToSlot, removeMember, saveTeamFormation, setNumber, setPosition } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
 import { useLineupDrag } from './useLineupDrag';
 
 type Message = { kind: 'ok' | 'erro'; text: string };
@@ -44,6 +44,7 @@ async function attempt(call: () => Promise<LineupResult>): Promise<LineupResult>
 export function LineupBoard({
   teamId,
   players: sided,
+  lineupTwo,
   meId,
   legend,
   rosterHead,
@@ -56,6 +57,8 @@ export function LineupBoard({
 }: {
   teamId: string;
   players: SidedPlayer[];
+  /** Modo 2 times guardado no time. */
+  lineupTwo: boolean;
   meId: string;
   legend: React.ReactNode;
   rosterHead: React.ReactNode;
@@ -71,24 +74,18 @@ export function LineupBoard({
 }) {
   // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
   const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
-  const [twoTeams, setTwoTeams] = useState(() => sided.some((p) => p.slot !== null && p.side === 2));
-  // O modo "2 times" fica guardado neste aparelho, por time: sem ninguém no Time B, ele não existe no banco de dados.
-  const modeKey = `fsports:dois-times:${teamId}`;
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(modeKey) === '1') setTwoTeams(true);
-    } catch {
-      /* armazenamento bloqueado: o modo só dura até recarregar */
-    }
-  }, [modeKey]);
+  // O modo vem do time (teams.lineup_two); o clique muda na hora e o banco confirma em seguida.
+  const [twoTeams, setTwoTeams] = useState(lineupTwo || sided.some((p) => p.slot !== null && p.side === 2));
   function chooseTeams(two: boolean) {
+    if (two === twoTeams) return;
     setTwoTeams(two);
-    try {
-      if (two) localStorage.setItem(modeKey, '1');
-      else localStorage.removeItem(modeKey);
-    } catch {
-      /* idem */
-    }
+    startTransition(async () => {
+      const res = await attempt(() => setLineupTwo(teamId, two));
+      if (!res.ok) {
+        setTwoTeams(!two);
+        setDropped({ kind: 'erro', text: res.error });
+      }
+    });
   }
   const secondHasPlayers = players.some((p) => p.slot !== null && p.slot > SIDE_STEP);
   const [selected, setSelected] = useState<string | null>(null);
