@@ -306,6 +306,27 @@ export function presenceKey(list: readonly Presence[]): string {
 /** De qual jogo e de qual lista de confirmados saiu uma prévia. Prévia sem jogo não tem `from`. */
 export type DrawFrom = { id: string; key: string };
 
+// Sem import: game.ts é puro e os testes o carregam sozinho (como draw.ts, que tem o mesmo padrão).
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const FROM_ID = new RegExp(`^${UUID}$`, 'i');
+// '' ou "uuid:g" / "uuid:l" separados por vírgula: o formato de presenceKey, que o banco compara com o jogo travado.
+const FROM_KEY = new RegExp(`^(?:${UUID}:[gl](?:,${UUID}:[gl])*)?$`);
+const FROM_MAX = 100;
+
+/**
+ * A prévia do sorteio, vinda do navegador, no formato que save_team_draw aceita. `null` (ou `undefined`) = sorteio feito
+ * sem jogo; `undefined` = formato errado. Quem decide se a lista ainda vale é o banco; aqui só o formato.
+ */
+export function drawFrom(from: unknown): DrawFrom | null | undefined {
+  if (from === undefined || from === null) return null;
+  if (typeof from !== 'object' || Array.isArray(from)) return undefined;
+  const { id, key } = from as Record<string, unknown>;
+  if (typeof id !== 'string' || typeof key !== 'string') return undefined;
+  if (!FROM_ID.test(id) || !FROM_KEY.test(key)) return undefined;
+  if (key !== '' && key.split(',').length > FROM_MAX) return undefined;
+  return { id, key };
+}
+
 /**
  * A prévia saiu da lista de presença de um jogo e esta lista já não é a de agora? `from` vem do navegador: formato
  * errado também conta como velho. Sem `from` (prévia feita sem jogo) nada é comparado. `now` = o jogo aberto ou
@@ -552,7 +573,7 @@ export function drawHeader(when: string, confirmed: number): string {
 
 // ───────── Erros ─────────
 
-export const GAME_STARTED = 'O jogo já começou. Só o dono muda a lista agora.';
+export const GAME_STARTED = 'O jogo já começou. Só o dono e os administradores do time mudam a lista agora.';
 
 /** Alguém saiu do time enquanto o dono ou o admin marcava a presença dele (P0002 e 23503). */
 export function goneText(name: string): string {
@@ -563,7 +584,7 @@ const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo
 const GAME_OPEN = 'Já existe um jogo aberto neste time. Recarregue a página.';
 const GAME_OVER = 'Este jogo foi cancelado ou encerrado. Recarregue a página.';
 const NOT_MEMBER = 'Você não está mais neste time.';
-const ONLY_OWNER = 'Só o dono do time pode mudar o jogo.';
+const ONLY_OWNER = 'Só o dono e os administradores do time podem mudar o jogo.';
 const ONLY_ADMIN = 'Só o admin pode mudar este time.';
 // `código:ação:quem` vale antes de `código:ação`. Map (e não objeto) para que chaves como '__proto__' nunca
 // encontrem nada.
