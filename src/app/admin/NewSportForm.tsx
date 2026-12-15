@@ -68,7 +68,7 @@ export function NewSportForm() {
       }}
     >
       <div className="stack-xs">
-        <span className="label accent">Novo esporte</span>
+        <span className="label muted">Novo esporte</span>
         <h2 className="headline-md">Cadastrar esporte</h2>
       </div>
       <label className="field">
