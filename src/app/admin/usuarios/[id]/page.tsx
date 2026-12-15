@@ -1,0 +1,116 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Avatar } from '@/components/Avatar';
+import { BottomNav } from '@/components/BottomNav';
+import { TopBar } from '@/components/TopBar';
+import { requireAdmin } from '@/lib/admin';
+import { memberLine, photoCopy, userSince, userTeams } from '@/lib/admin-text';
+import { isUuid } from '@/lib/lineup';
+import { getUser } from '@/lib/supabase/server';
+import { readUser } from '../read';
+import { NameCard } from './NameCard';
+
+export const metadata: Metadata = { title: 'Admin · Usuário' };
+
+type Membership = { team_id: string; role: string; position: string | null; number: number | null; sport: string };
+type TeamName = { team_id: string; name: string };
+
+export default async function AdminUserPage({ params }: { params: Promise<{ id: string }> }) {
+  const supabase = await requireAdmin();
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+
+  const [user, me, membersRes, sportsRes] = await Promise.all([
+    readUser(supabase, id),
+    getUser(),
+    // O admin lê o elenco de qualquer time. Nunca `teams`: a RLS só mostraria os times do próprio admin.
+    supabase.from('team_members').select('team_id, role, position, number, sport').eq('user_id', id),
+    supabase.from('sports').select('key, label'),
+  ]);
+  if (!user) notFound();
+  if (membersRes.error || sportsRes.error) throw new Error('admin: leitura falhou');
+  const memberships: Membership[] = membersRes.data ?? [];
+  const sportLabels = new Map((sportsRes.data ?? []).map((s: { key: string; label: string }) => [s.key, s.label]));
+
+  // Nomes dos times por função, com o filtro na consulta: a resposta pára em 1000 linhas.
+  let names = new Map<string, string>();
+  if (memberships.length > 0) {
+    const teamsRes = await supabase.rpc('teams_by_sport').in('team_id', memberships.map((m) => m.team_id));
+    if (teamsRes.error) throw new Error('admin: leitura falhou');
+    names = new Map((teamsRes.data as TeamName[]).map((t) => [t.team_id, t.name]));
+  }
+  // Primeiro os times de que a pessoa é dona; em cada grupo, ordem alfabética.
+  const teams = memberships
+    .filter((m) => names.has(m.team_id))
+    .map((m) => ({ ...m, name: names.get(m.team_id) ?? '', owner: m.role === 'owner' }))
+    .sort((a, b) => Number(b.owner) - Number(a.owner) || a.name.localeCompare(b.name, 'pt-BR'));
+
+  const copy = photoCopy(user.name);
+
+  return (
+    <div className="frame">
+      <TopBar />
+      <main className="workspace w-8-4">
+        <div className="main">
+          <section className="section strong tinted roomy">
+            <div className="stack">
+              <div>
+                <Link href="/admin/usuarios" className="btn btn-sm" style={{ minHeight: 44 }}>
+                  Voltar aos usuários
+                </Link>
+              </div>
+              <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap' }}>
+                <Avatar size="lg" decorative={false} alt={copy.alt} src={user.avatar_url} name={user.name} />
+                <div className="stack-xs" style={{ minWidth: 0 }}>
+                  <span className="label muted">Admin // Usuário</span>
+                  <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>
+                    {user.name}
+                    {me?.id === user.id && <span className="muted"> (você)</span>}
+                  </h1>
+                </div>
+              </div>
+              <div className="row" style={{ gap: 8 }}>
+                {user.is_admin && <span className="tag tag-dark">Admin</span>}
+                <span className="tag tag-soft">{userTeams(user.teams)}</span>
+              </div>
+              <p className="muted num">{userSince(user.created_at, user.last_sign_in_at)}</p>
+            </div>
+          </section>
+
+          <section className="section roomy">
+            <div className="stack">
+              <h2 className="label accent">{`Times (${teams.length})`}</h2>
+              {teams.length > 0 ? (
+                <ul className="list cards">
+                  {teams.map((t) => (
+                    <li key={t.team_id}>
+                      <Link href={`/admin/times/${t.team_id}`} prefetch={false} style={{ minHeight: 44 }}>
+                        <div className="stack-xs" style={{ minWidth: 0 }}>
+                          <span style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{t.name}</span>
+                          <span className="muted num">{memberLine(sportLabels.get(t.sport) ?? t.sport, t.position, t.number)}</span>
+                        </div>
+                        {t.owner ? (
+                          <span className="tag tag-dark">Dono</span>
+                        ) : (
+                          <span className="tag tag-soft">Jogador</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">Esta pessoa ainda não está em nenhum time.</p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <aside className="rail">
+          <NameCard userId={user.id} name={user.name} />
+        </aside>
+      </main>
+      <BottomNav />
+    </div>
+  );
+}
