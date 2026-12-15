@@ -18,6 +18,8 @@ type Props = {
       disabled?: boolean;
       /** Classe do botão que abre a confirmação (padrão: 'btn btn-sm danger'). */
       triggerClassName?: string;
+      /** Nome acessível do gatilho, para botões repetidos na tela ("Bloquear acesso de Ana", não só "Bloquear acesso"). */
+      triggerLabel?: string;
       onClose?: undefined;
     }
   | {
@@ -29,6 +31,7 @@ type Props = {
       trigger?: undefined;
       disabled?: undefined;
       triggerClassName?: undefined;
+      triggerLabel?: undefined;
     }
 );
 
@@ -45,6 +48,7 @@ export function ConfirmInline({
   onConfirm,
   disabled,
   triggerClassName = 'btn btn-sm danger',
+  triggerLabel,
   tall,
   onClose,
 }: Props) {
@@ -96,6 +100,7 @@ export function ConfirmInline({
           type="button"
           className={triggerClassName}
           style={style}
+          aria-label={triggerLabel}
           disabled={disabled}
           onClick={() => {
             setError(null);
