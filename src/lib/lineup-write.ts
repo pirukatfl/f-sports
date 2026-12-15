@@ -5,6 +5,7 @@ import {
   isUuid,
   LINEUP_TWO_BENCH,
   lineupError,
+  managerError,
   numberTaken,
   parseNumber,
   parsePosition,
@@ -162,6 +163,6 @@ export async function writeLineupTwo(db: Db, teamId: string, two: unknown, who: 
 export async function writeManager(db: Db, teamId: string, userId: string, on: unknown, who: Who): Promise<LineupResult> {
   if (!isUuid(teamId) || !isUuid(userId) || typeof on !== 'boolean') return fail(lineupError(undefined, who));
   const { error } = await db.rpc('set_team_manager', { p_team: teamId, p_user: userId, p_manager: on });
-  if (error) return fail(lineupError(error.code, who), error.code === 'P0002' ? true : undefined);
+  if (error) return fail(managerError(error.code, who), error.code === 'P0002' ? true : undefined);
   return { ok: true };
 }

@@ -15,6 +15,7 @@ function Row({ p, me, selectedId, onSelect, disabled, grip }: { p: Player; me: b
       {p.name}
       {me && <span className="muted"> (você)</span>}
       {p.role === 'owner' && <span className="tag tag-outline">Dono</span>}
+      {p.role === 'manager' && <span className="tag tag-outline">Admin do time</span>}
     </>
   );
   return (

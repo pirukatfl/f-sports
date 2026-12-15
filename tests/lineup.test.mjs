@@ -49,7 +49,7 @@ test('isUuid', () => {
 });
 
 test('lineupError mapeia códigos conhecidos e ignora o resto (incl. __proto__)', () => {
-  assert.equal(lineupError('42501'), 'Só o dono do time pode mudar a escalação.');
+  assert.equal(lineupError('42501'), 'Só o dono e os administradores do time podem mudar a escalação.');
   assert.equal(lineupError('P0002'), 'Esse jogador não está mais no time. A lista foi atualizada.');
   assert.equal(lineupError('23514'), 'O número vai de 1 a 99.');
   assert.equal(lineupError('22023'), 'Essa vaga não existe mais. A lista foi atualizada.');
@@ -153,7 +153,7 @@ test('positionAllowed: só posição ativa, ou a que o jogador já tem (WR-07)',
 import { removeQuestion, LINEUP_TWO_BENCH } from '../src/lib/lineup.ts';
 
 test('lineupError: só a permissão muda com quem usa (dono por padrão)', () => {
-  assert.equal(lineupError('42501', 'dono'), 'Só o dono do time pode mudar a escalação.');
+  assert.equal(lineupError('42501', 'dono'), 'Só o dono e os administradores do time podem mudar a escalação.');
   assert.equal(lineupError('42501', 'admin'), 'Só o admin pode mudar este time.');
   for (const who of ['dono', 'admin']) {
     assert.equal(lineupError('P0002', who), 'Esse jogador não está mais no time. A lista foi atualizada.');
@@ -187,4 +187,48 @@ test('removeQuestion diz o que se perde, com o nome inteiro e o primeiro nome', 
 
 test('LINEUP_TWO_BENCH', () => {
   assert.equal(LINEUP_TWO_BENCH, 'Mande o Time B para o banco antes de voltar para 1 time.');
+});
+
+// Fase 04.3 (plano 11): administradores do time (D-14).
+import { managerError, managerDone, canRemove, removeNote } from '../src/lib/lineup.ts';
+
+test('managerError: a permissão muda com quem usa; o resto é igual', () => {
+  assert.equal(managerError('42501'), 'Só o dono pode escolher os administradores do time.');
+  assert.equal(managerError('42501', 'dono'), 'Só o dono pode escolher os administradores do time.');
+  assert.equal(managerError('42501', 'admin'), 'Só o admin pode mudar este time.');
+  for (const who of ['dono', 'admin']) {
+    assert.equal(managerError('P0002', who), 'Esse jogador não está mais no time. A lista foi atualizada.');
+    assert.equal(managerError('PT409', who), 'O dono do time mudou. A lista foi atualizada.');
+    for (const other of ['22023', '__proto__', 'constructor', undefined]) assert.equal(managerError(other, who), GENERIC);
+  }
+});
+
+test('managerDone diz o nome inteiro e se agora administra ou não', () => {
+  assert.equal(managerDone('Ana Souza', true), 'Ana Souza agora administra o time.');
+  assert.equal(managerDone('Ana Souza', false), 'Ana Souza não administra mais o time.');
+});
+
+test('canRemove e removeNote: o dono do time nunca sai; quem administra só remove jogador comum', () => {
+  const owner = { user_id: 'o', role: 'owner' };
+  const mgr = { user_id: 'm', role: 'manager' };
+  const other = { user_id: 'n', role: 'manager' };
+  const member = { user_id: 'p', role: 'member' };
+  // Quem escolhe administradores (dono ou admin): remove administrador e jogador comum.
+  assert.equal(canRemove(owner, 'x', true), false);
+  assert.equal(canRemove(mgr, 'x', true), true);
+  assert.equal(canRemove(member, 'x', true), true);
+  assert.equal(removeNote(mgr, 'x', true), null);
+  // Quem só administra: remove só jogador comum.
+  assert.equal(canRemove(member, 'm', false), true);
+  assert.equal(canRemove(other, 'm', false), false);
+  assert.equal(canRemove(owner, 'm', false), false);
+  assert.equal(removeNote(other, 'm', false), 'Só o dono remove um administrador do time.');
+  assert.equal(removeNote(member, 'm', false), null);
+  assert.equal(removeNote(owner, 'm', false), null);
+  // A própria linha: nada, nem remover nem frase.
+  assert.equal(canRemove(mgr, 'm', false), false);
+  assert.equal(canRemove(mgr, 'm', true), false);
+  assert.equal(removeNote(mgr, 'm', false), null);
+  // Admin do app não joga: meId ausente.
+  assert.equal(canRemove(mgr, undefined, true), true);
 });
