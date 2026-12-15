@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
 import { NAME_ERROR, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
@@ -226,4 +227,25 @@ export async function passOwner(teamId: string, userId: string): Promise<TeamAct
   }
   if (error.code === 'PT409') return { ok: false, msg: passBlocked(next) };
   return { ok: false, msg: adminFail(error.code, 'time') };
+}
+
+// ───────── Apagar o time (D-06) ─────────
+
+/**
+ * Apaga um time inteiro (D-06). Quem chama só chega aqui por ConfirmInline. Dá certo: atualiza as listas (a página do
+ * time apagado não, porque ela viraria "Página não encontrada" antes da lista) e redireciona, como leaveTeam faz.
+ * Dá errado: devolve o texto para ficar no cartão.
+ */
+export async function deleteTeam(teamId: string): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: adminFail('P0002', 'apagar') };
+  const { error } = await supabase.rpc('admin_delete_team', { p_team: teamId });
+  if (error) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail(error.code, 'apagar') };
+  }
+  revalidatePath('/admin');
+  revalidatePath('/admin/times');
+  revalidatePath('/times');
+  redirect('/admin/times?ok=apagado');
 }

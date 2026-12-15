@@ -18,6 +18,7 @@ import { rosterTag } from '@/lib/team';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
+import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
 import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
@@ -166,6 +167,7 @@ export default async function AdminTeamPage({
             ownerBlocked={owner?.blocked_at != null}
             candidates={candidates}
           />
+          <DeleteTeam teamId={team.id} teamName={team.name} players={players.length} />
         </div>
       </section>
     );
