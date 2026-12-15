@@ -15,6 +15,7 @@ import {
   type PresenceResult,
 } from '@/lib/game';
 import type { Player } from '@/lib/types';
+import { Avatar } from './Avatar';
 import { PresenceButtons } from './PresenceButtons';
 
 /** Jogo e resposta de quem está olhando, num texto só: o aviso vale enquanto a página mostrar exatamente isto. */
@@ -32,6 +33,8 @@ export function GameStrip({
   meId,
   canOpen,
   save,
+  base = '',
+  title,
 }: {
   game: GameSummary | null;
   list: Presence[];
@@ -42,6 +45,10 @@ export function GameStrip({
   /** Dono: sem jogo, vê "Abrir jogo". */
   canOpen: boolean;
   save: (gameId: string, userId: string, answer: Answer) => Promise<PresenceResult>;
+  /** Fora da página do time: o caminho dele, para os links. */
+  base?: string;
+  /** Nome do time, quando a faixa aparece na lista de times. */
+  title?: string;
 }) {
   const [said, setSaid] = useState<{ text: string; at: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,28 +80,38 @@ export function GameStrip({
   const asking = live?.phase === 'open' && live.my_answer === null;
   const notice = live && asking && fullNotice(live);
   const openLink = canOpen && (
-    <Link href="?ver=jogo" className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Abrir jogo</Link>
+    <Link href={`${base}?ver=jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Abrir jogo</Link>
   );
+
+  const going = players.filter((p) => list.some((x) => x.user_id === p.user_id && x.wait === 0 && x.answer !== 'out'));
 
   return (
     <section className="section" style={{ gap: 'var(--gs)' }} aria-label="Próximo jogo" tabIndex={-1} ref={sectionRef}>
       {live ? (
         <>
           <div className="row between">
-            <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}</span>
+            <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}{title ? ` · ${title}` : ''}</span>
             <span className="tag tag-soft num">{confirmedText(live)}</span>
           </div>
           <div className="stack-xs">
             <h2 className="headline-md num">{gameTitle(live.starts_at, now)}</h2>
             <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
           </div>
+          {going.length > 0 && (
+            <div className="faces" role="img" aria-label={`Confirmados: ${going.map((p) => p.name).join(', ')}`}>
+              {going.slice(0, 8).map((p) => (
+                <Avatar key={p.user_id} src={p.avatar_url} name={p.name} />
+              ))}
+              {going.length > 8 && <span className="label muted num">+{going.length - 8}</span>}
+            </div>
+          )}
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             {/* Uma região só, sempre montada: pergunta, "Salvando…" e resultado trocam de texto no mesmo lugar. */}
             <div role="status" aria-live="polite" className="grow num" style={{ minWidth: 0, fontWeight: 500 }}>
               {said?.at === moment(live.game_id, live.my_answer, live.my_wait) ? said.text : mySituation(live)}
             </div>
             {!asking && (
-              <Link href="?ver=jogo" className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Ver jogo</Link>
+              <Link href={`${base}?ver=jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Ver jogo</Link>
             )}
           </div>
           {notice && <p className="muted">{notice}</p>}

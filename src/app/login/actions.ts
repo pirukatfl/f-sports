@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 const safeNext = (v: FormDataEntryValue | null) => {
   const s = typeof v === 'string' ? v : '';
-  return s.startsWith('/') && !s.startsWith('//') ? s : '/times';
+  return s.startsWith('/') && !s.startsWith('//') ? s : '/';
 };
 const fail = (msg: string, next: string): never =>
   redirect(`/login?erro=${encodeURIComponent(msg)}&next=${encodeURIComponent(next)}`);

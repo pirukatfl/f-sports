@@ -14,7 +14,7 @@ const GoogleIcon = () => (
 );
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { erro, next = '/times', modo } = await searchParams;
+  const { erro, next = '/', modo } = await searchParams;
   const cadastro = modo === 'cadastro';
   const tab = (m: string) => `/login?modo=${m}&next=${encodeURIComponent(next)}`;
 
@@ -25,14 +25,14 @@ export default async function LoginPage({ searchParams }: Props) {
         <span className="wide label muted">Futsal semanal</span>
         <span className="wide label muted">Times &amp; escalação</span>
         <span className="wide label muted">Auto vs média</span>
-        <span className="label muted">Acesso // v1.0</span>
+        <span className="label muted">Acesso</span>
       </header>
 
       <main className="workspace w-5-7">
         <section className="main section roomy" style={{ justifyContent: 'space-between' }}>
           <div className="stack" style={{ gap: 'var(--gl)' }}>
             <div className="stack" style={{ gap: 'var(--gs)' }}>
-              <span className="label accent">01 // Entrar na quadra</span>
+              <span className="label accent">Entrar na quadra</span>
               <h1 className="display">Sua turma de futsal, organizada toda semana.</h1>
               <p className="muted">
                 Monte seu perfil de habilidades, crie quantos times quiser e compare sua autoavaliação com a média que o grupo dá pós-jogo.
@@ -82,8 +82,8 @@ export default async function LoginPage({ searchParams }: Props) {
 
         <section style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface-container)' }}>
           <div className="plate">
-            <span className="cap tl label muted">Fig. 01 // Campinho</span>
-            <span className="cap tr label muted">Modo: 5v5 quadra</span>
+            <span className="cap tl label muted">Campinho</span>
+            <span className="cap tr label muted">5 contra 5</span>
             <span className="cap bl label muted">Notas: 40–99</span>
             <span className="cap br label accent">Toda semana</span>
             {/* Ilustração da tela de entrada (sem time nem esporte carregado): o desenho do futsal, 5v5 na quadra. */}
@@ -91,15 +91,15 @@ export default async function LoginPage({ searchParams }: Props) {
           </div>
           <div className="index">
             <div>
-              <span className="label accent">01 / Autoavaliação</span>
+              <span className="label accent">Autoavaliação</span>
               <p className="small">Dê suas próprias notas nos fundamentos e monte sua ficha técnica.</p>
             </div>
             <div>
-              <span className="label accent">02 / Média por time</span>
+              <span className="label accent">Média por time</span>
               <p className="small">Cada grupo avalia você separadamente. Veja sua média real em cada pelada.</p>
             </div>
             <div>
-              <span className="label accent">03 / Campinho &amp; elenco</span>
+              <span className="label accent">Campinho &amp; elenco</span>
               <p className="small">Escalação no campinho e tabela de elenco no estilo dos jogos de futebol 16-bit.</p>
             </div>
           </div>

@@ -5,8 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get('code');
-  const raw = searchParams.get('next') ?? '/times';
-  const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/times';
+  const raw = searchParams.get('next') ?? '/';
+  const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
 
   if (code) {
     const supabase = await createClient();

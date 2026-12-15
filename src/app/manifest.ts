@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'F-sports',
     short_name: 'F-sports',
     description: 'Times de futsal com elenco, escalação e avaliação de habilidades.',
-    start_url: '/times',
+    start_url: '/',
     display: 'standalone',
     background_color: '#f6f8fb',
     theme_color: '#f6f8fb',
