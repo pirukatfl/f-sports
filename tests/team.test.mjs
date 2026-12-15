@@ -12,7 +12,7 @@ import {
   teamError,
   teamShrinkQuestion,
 } from '../src/lib/team.ts';
-import { DRAW_STALE } from '../src/lib/draw.ts';
+import { DRAW_PRESENCE, DRAW_STALE } from '../src/lib/draw.ts';
 
 test('rosterTag', () => {
   assert.equal(rosterTag(6), '6 no elenco');
@@ -53,12 +53,17 @@ test('textos da formação', () => {
 });
 
 test('teamError: texto fixo por SQLSTATE, nunca o código cru', () => {
-  assert.equal(teamError('42501', 'dono', 'time'), 'Só o dono do time pode mudar a formação.');
-  assert.equal(teamError('42501', 'dono', 'sorteio'), 'Só o dono do time pode salvar o sorteio.');
+  assert.equal(teamError('42501', 'dono', 'time'), 'Só o dono e os administradores do time podem mudar a formação.');
+  assert.equal(teamError('42501', 'dono', 'sorteio'), 'Só o dono e os administradores do time podem salvar o sorteio.');
   assert.equal(teamError('42501', 'admin', 'time'), 'Só o admin pode mudar este time.');
   assert.equal(teamError('42501', 'admin', 'sorteio'), 'Só o admin pode mudar este time.');
   for (const who of ['dono', 'admin']) {
     for (const code of ['22023', 'PT409']) assert.equal(teamError(code, who, 'sorteio'), DRAW_STALE);
+  }
+  for (const who of ['dono', 'admin']) {
+    assert.equal(teamError('PT412', who, 'sorteio'), 'A lista de presença mudou. Sorteie de novo.');
+    assert.equal(teamError('PT412', who, 'sorteio'), DRAW_PRESENCE);
+    assert.equal(teamError('PT412', who, 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
   }
   assert.equal(teamError('PT409', 'dono', 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
   assert.equal(teamError('22023', 'dono', 'time'), 'Não foi possível salvar. Verifique a conexão e tente de novo.');

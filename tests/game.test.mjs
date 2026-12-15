@@ -37,6 +37,7 @@ import {
   parseReserves,
   parseWhen,
   placesChange,
+  drawFrom,
   presenceKey,
   presenceStale,
   placesTotal,
@@ -461,6 +462,56 @@ test('presenceStale: sai um confirmado, entra um da espera, troca de lista ou de
   assert.equal(presenceStale(from, null), true);
 });
 
+const U1 = '0b7a3c52-1d4e-4f6a-9b8c-0123456789ab';
+const U2 = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+test('drawFrom: sem `from` (prévia sem jogo) é null', () => {
+  assert.equal(drawFrom(undefined), null);
+  assert.equal(drawFrom(null), null);
+});
+
+test('drawFrom: formato certo devolve o mesmo id e a mesma chave, também com a chave vazia', () => {
+  assert.deepEqual(drawFrom({ id: U1, key: '' }), { id: U1, key: '' });
+  assert.deepEqual(drawFrom({ id: U1, key: `${U1}:g` }), { id: U1, key: `${U1}:g` });
+  assert.deepEqual(drawFrom({ id: U1, key: `${U1}:l,${U2}:g` }), { id: U1, key: `${U1}:l,${U2}:g` });
+});
+
+test('drawFrom: formato errado é undefined', () => {
+  const many = Array.from({ length: 101 }, () => `${U1}:l`).join(',');
+  const ok100 = Array.from({ length: 100 }, () => `${U1}:l`).join(',');
+  assert.deepEqual(drawFrom({ id: U1, key: ok100 }), { id: U1, key: ok100 });
+  const bad = [
+    'texto',
+    7,
+    [],
+    {},
+    { id: U1 },
+    { key: '' },
+    { id: 'g', key: '' },
+    { id: 1, key: '' },
+    { id: U1, key: 1 },
+    { id: U1, key: `${U1}:x` },
+    { id: U1, key: `${U1}:l,` },
+    { id: U1, key: `,${U1}:l` },
+    { id: U1, key: `${U1}:l,,${U2}:g` },
+    { id: U1, key: 'a:l' },
+    { id: U1, key: `${U1}` },
+    { id: U1, key: many },
+  ];
+  for (const from of bad) assert.equal(drawFrom(from), undefined, JSON.stringify(from));
+});
+
+test('drawFrom: o que presenceKey produz com uuids sempre passa', () => {
+  const list = [
+    { user_id: U2, answer: 'goal', wait: 0 },
+    { user_id: U1, answer: 'line', wait: 0 },
+    { user_id: '11111111-1111-4111-8111-111111111111', answer: 'line', wait: 2 },
+  ];
+  const key = presenceKey(list);
+  assert.deepEqual(drawFrom({ id: U1, key }), { id: U1, key });
+  assert.deepEqual(drawFrom({ id: U1, key: presenceKey([]) }), { id: U1, key: '' });
+});
+
 test('presenceStale: `from` malformado vindo do navegador conta como velho', () => {
   const now = { id: 'g', list: [] };
   for (const bad of ['g', 1, [], {}, { id: 'g' }, { key: '' }, { id: 1, key: '' }]) assert.equal(presenceStale(bad, now), true);
@@ -742,11 +793,11 @@ const WHO = ['jogador', 'dono', 'admin'];
 test('gameError: texto fixo por código, quem agiu e o que fez', () => {
   const OPEN = 'Já existe um jogo aberto neste time. Recarregue a página.';
   const OVER = 'Este jogo foi cancelado ou encerrado. Recarregue a página.';
-  const STARTED = 'O jogo já começou. Só o dono muda a lista agora.';
+  const STARTED = 'O jogo já começou. Só o dono e os administradores do time mudam a lista agora.';
   const DATE = 'Escolha um dia e uma hora que ainda não passaram.';
   const NO_GOAL = 'Este esporte não tem mais goleiro. Recarregue a página.';
   const LEFT = 'Você não está mais neste time.';
-  const OWNER = 'Só o dono do time pode mudar o jogo.';
+  const OWNER = 'Só o dono e os administradores do time podem mudar o jogo.';
   const ADMIN = 'Só o admin pode mudar este time.';
   // código, textos de 'jogo' e de 'presenca', cada um para jogador, dono e admin
   const table = [
@@ -770,7 +821,7 @@ test('gameError: texto fixo por código, quem agiu e o que fez', () => {
       assert.equal(gameError(code, who, 'presenca'), presences[i], `${code} ${who} presenca`);
     });
   }
-  assert.equal(GAME_STARTED, 'O jogo já começou. Só o dono muda a lista agora.');
+  assert.equal(GAME_STARTED, 'O jogo já começou. Só o dono e os administradores do time mudam a lista agora.');
 });
 
 test('goneText: quem saiu do time enquanto o dono marcava', () => {
