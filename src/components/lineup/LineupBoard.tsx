@@ -584,6 +584,20 @@ export function LineupBoard({
             </div>
           )}
 
+          {/* [P D-05] O dono não sai do elenco; o admin o troca na aba Time. O dono do time não vê texto novo. */}
+          {sel.role === 'owner' && who === 'admin' && (
+            <div className="stack-xs" style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
+              <p className="muted">O dono não sai do elenco. Passe o time para outra pessoa antes.</p>
+              <Link
+                className="btn btn-sm"
+                style={{ minHeight: 44, alignSelf: 'flex-start' }}
+                href={`/admin/times/${teamId}?ver=time#dono`}
+              >
+                Passar o time
+              </Link>
+            </div>
+          )}
+
           {sel.role !== 'owner' && (
             <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
               <ConfirmInline

@@ -1,12 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
+import { NAME_ERROR, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { cleanName } from '@/lib/profile';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
 
@@ -143,4 +146,106 @@ export async function removeMember(teamId: string, userId: string): Promise<{ ok
 export async function setLineupTwo(teamId: string, two: boolean): Promise<LineupResult> {
   const supabase = await requireAdmin();
   return lineupWrite(supabase, teamId, () => writeLineupTwo(supabase, teamId, two, 'admin'));
+}
+
+// ───────── Convites (D-08, ADM-03) ─────────
+
+export type InviteResult = {
+  ok: boolean;
+  msg: string;
+  /** O link já não valia: a lista foi atualizada, não é falha. */
+  gone?: boolean;
+};
+
+/** Os últimos 12 caracteres de um token (uuid em minúsculas, sem hífen): é o que o painel conhece de um link. */
+const INVITE_REF = /^[0-9a-f]{12}$/;
+
+/**
+ * Revoga um link (`ref`) ou todos os que valem (`ref` null). Quem já entrou fica. O texto vem daqui, nunca do banco.
+ * O painel não cria link (D-13): não há action para isso.
+ */
+export async function revokeInvites(teamId: string, ref: string | null): Promise<InviteResult> {
+  const supabase = await requireAdmin();
+  if (ref !== null && !(typeof ref === 'string' && INVITE_REF.test(ref))) return { ok: false, msg: adminFail(undefined, 'convite') };
+  const team = await anyTeam(supabase, teamId);
+  if (!team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail('P0002', 'convite') };
+  }
+  const { data, error } = await supabase.rpc('admin_revoke_invites', { p_team: team.id, p_ref: ref });
+  // Com ou sem sucesso: a lista da tela pode estar velha.
+  refresh(teamId);
+  if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'convite') };
+  if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
+  return { ok: true, msg: revoked(data) };
+}
+
+// ───────── Nome e dono do time (D-08, D-05) ─────────
+
+export type TeamActionResult = { ok: boolean; msg: string };
+
+/** Nome de qualquer time (ADM-02). Texto fixo em pt-BR, nunca o do banco. */
+export async function renameTeam(teamId: string, form: FormData): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: adminFail('P0002', 'time') };
+  const name = cleanName(form.get('name'));
+  if (!name) return { ok: false, msg: NAME_ERROR };
+  const { error } = await supabase.rpc('admin_rename_team', { p_team: teamId, p_name: name });
+  refresh(teamId);
+  return error ? { ok: false, msg: adminFail(error.code, 'time') } : { ok: true, msg: nameSaved(name) };
+}
+
+type TeamHead = { id: string; name: string };
+
+async function teamHead(supabase: Db, teamId: string): Promise<TeamHead | null> {
+  const { data } = await supabase.rpc('admin_team', { p_team: teamId }).maybeSingle();
+  return data as TeamHead | null;
+}
+
+/**
+ * Passa o time para outro jogador do elenco (D-05). Só admin_set_team_owner troca `owner_id` e o papel juntos: aqui
+ * nada escreve em `teams` nem em `team_members`. P0002 vale para o time e para a pessoa; quem diz qual é a leitura
+ * do time de novo. Em qualquer resultado a página é atualizada: uma recusa quer dizer que o elenco da tela era velho.
+ */
+export async function passOwner(teamId: string, userId: string): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, msg: adminFail('P0002', 'time') };
+  const team = await teamHead(supabase, teamId);
+  if (!team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail('P0002', 'time') };
+  }
+  // O nome vem do servidor, nunca da tela: é ele que entra na frase.
+  const { data: person } = await supabase.from('profiles').select('name').eq('id', userId).maybeSingle();
+  const next = (person as { name: string } | null)?.name ?? 'Esta pessoa';
+
+  const { error } = await supabase.rpc('admin_set_team_owner', { p_team: teamId, p_user: userId });
+  refresh(teamId);
+  if (!error) return { ok: true, msg: passed(team.name, next) };
+  if (error.code === 'P0002') {
+    return { ok: false, msg: (await teamHead(supabase, teamId)) ? passLeft(next) : adminFail('P0002', 'time') };
+  }
+  if (error.code === 'PT409') return { ok: false, msg: passBlocked(next) };
+  return { ok: false, msg: adminFail(error.code, 'time') };
+}
+
+// ───────── Apagar o time (D-06) ─────────
+
+/**
+ * Apaga um time inteiro (D-06). Quem chama só chega aqui por ConfirmInline. Dá certo: atualiza as listas (a página do
+ * time apagado não, porque ela viraria "Página não encontrada" antes da lista) e redireciona, como leaveTeam faz.
+ * Dá errado: devolve o texto para ficar no cartão.
+ */
+export async function deleteTeam(teamId: string): Promise<TeamActionResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: adminFail('P0002', 'apagar') };
+  const { error } = await supabase.rpc('admin_delete_team', { p_team: teamId });
+  if (error) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail(error.code, 'apagar') };
+  }
+  revalidatePath('/admin');
+  revalidatePath('/admin/times');
+  revalidatePath('/times');
+  redirect('/admin/times?ok=apagado');
 }

@@ -8,7 +8,8 @@ import { TeamSearch } from './TeamSearch';
 
 export const metadata: Metadata = { title: 'Admin · Times' };
 
-export default async function AdminTeamsPage() {
+export default async function AdminTeamsPage({ searchParams }: { searchParams: Promise<{ ok?: string | string[] }> }) {
+  const { ok } = await searchParams;
   const supabase = await requireAdmin();
   const list = await readTeams(supabase, '');
 
@@ -28,7 +29,8 @@ export default async function AdminTeamsPage() {
 
           <section className="section roomy">
             <div className="stack">
-              <TeamSearch initial={list} />
+              {/* Só este código fixo vale: qualquer outro valor de ?ok= é ignorado (T-04.3-45). */}
+              <TeamSearch initial={list} deleted={ok === 'apagado'} />
             </div>
           </section>
         </div>
