@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Avatar } from '@/components/Avatar';
 import { BottomNav } from '@/components/BottomNav';
+import { PhotoControls } from '@/components/PhotoControls';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
 import { memberLine, photoCopy, userSince, userTeams } from '@/lib/admin-text';
 import { isUuid } from '@/lib/lineup';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
+import { removeUserPhoto, saveUserPhoto } from './actions';
 import { NameCard } from './NameCard';
 
 export const metadata: Metadata = { title: 'Admin · Usuário' };
@@ -60,8 +61,14 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                   Voltar aos usuários
                 </Link>
               </div>
-              <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap' }}>
-                <Avatar size="lg" decorative={false} alt={copy.alt} src={user.avatar_url} name={user.name} />
+              <PhotoControls
+                userId={user.id}
+                name={user.name}
+                avatarUrl={user.avatar_url}
+                save={saveUserPhoto.bind(null, user.id)}
+                remove={removeUserPhoto.bind(null, user.id)}
+                copy={copy}
+              >
                 <div className="stack-xs" style={{ minWidth: 0 }}>
                   <span className="label muted">Admin // Usuário</span>
                   <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>
@@ -72,7 +79,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                     {user.email}
                   </span>
                 </div>
-              </div>
+              </PhotoControls>
               <div className="row" style={{ gap: 8 }}>
                 {user.is_admin && <span className="tag tag-dark">Admin</span>}
                 <span className="tag tag-soft">{userTeams(user.teams)}</span>
