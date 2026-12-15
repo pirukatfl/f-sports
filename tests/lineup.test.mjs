@@ -148,3 +148,43 @@ test('positionAllowed: só posição ativa, ou a que o jogador já tem (WR-07)',
   // Quem já tem a posição desativada continua com ela.
   assert.equal(positionAllowed('ALA', 'ALA', false), true);
 });
+
+// Fase 04.3 (plano 02): as mesmas regras servem ao dono e ao admin, com a voz de quem usa.
+import { removeQuestion, LINEUP_TWO_BENCH } from '../src/lib/lineup.ts';
+
+test('lineupError: só a permissão muda com quem usa (dono por padrão)', () => {
+  assert.equal(lineupError('42501', 'dono'), 'Só o dono do time pode mudar a escalação.');
+  assert.equal(lineupError('42501', 'admin'), 'Só o admin pode mudar este time.');
+  for (const who of ['dono', 'admin']) {
+    assert.equal(lineupError('P0002', who), 'Esse jogador não está mais no time. A lista foi atualizada.');
+    assert.equal(lineupError('23514', who), 'O número vai de 1 a 99.');
+    assert.equal(lineupError('22023', who), 'Essa vaga não existe mais. A lista foi atualizada.');
+    assert.equal(lineupError('23503', who), 'Essa posição não existe neste esporte. A lista foi atualizada.');
+    for (const other of ['23505', '__proto__', 'constructor', undefined]) assert.equal(lineupError(other, who), GENERIC);
+  }
+});
+
+test('ownerHint para o admin: nome inteiro e o texto do convite quando só há uma pessoa', () => {
+  assert.equal(ownerHint([A], undefined, 'admin'), 'Só Ana Souza no elenco. O time cresce pelos links de convite.');
+  assert.equal(ownerHint([A], undefined, 'dono'), 'Só você no elenco por enquanto. Chame a pelada com o link de convite.');
+  assert.equal(ownerHint([], undefined, 'admin'), 'Elenco vazio. O time cresce pelos links de convite.');
+});
+
+test('ownerHint: o resto é igual para dono e admin', () => {
+  for (const who of ['dono', 'admin']) {
+    assert.equal(ownerHint(players, C, who), 'Escolha o destino de Caio: um slot do campinho ou o banco.');
+    assert.equal(ownerHint([{ ...A, slot: null }, C], undefined, who), 'Nenhum titular ainda. Escolha um jogador e mande para um slot.');
+    assert.equal(ownerHint(players, undefined, who), 'Arraste um jogador para uma vaga, ou toque nele para escalar.');
+  }
+});
+
+test('removeQuestion diz o que se perde, com o nome inteiro e o primeiro nome', () => {
+  assert.equal(
+    removeQuestion('Ana Souza'),
+    'Remover Ana Souza do time? Ana sai do elenco e do campinho. As notas dadas e recebidas neste time, a presença no jogo e o lugar no último sorteio também são apagados.',
+  );
+});
+
+test('LINEUP_TWO_BENCH', () => {
+  assert.equal(LINEUP_TWO_BENCH, 'Mande o Time B para o banco antes de voltar para 1 time.');
+});

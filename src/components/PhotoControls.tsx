@@ -5,19 +5,35 @@ import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
 import { AVATAR_FILE, checkFile, toAvatarBlob } from '@/lib/avatar-image';
 import { createClient } from '@/lib/supabase/client';
-import { removeAvatar, saveAvatar } from './actions';
+
+/** Alvo de toque de 44px (UI-SPEC, "Exceções" da escala de espaçamento). */
+const TALL = { minHeight: 44 } as const;
 
 type Message = { kind: 'ok' | 'erro'; text: string } | null;
 
 type Props = {
+  /** Dono da foto: o caminho no bucket é `${userId}/avatar`. Em /perfil é o próprio; no /admin, a pessoa que o admin edita. */
   userId: string;
   name: string;
   avatarUrl: string | null;
+  /** Grava o endereço da foto no perfil, depois do envio. Server Action de quem usa (perfil ou admin). */
+  save: () => Promise<{ ok: boolean }>;
+  /** Apaga a foto (arquivo e endereço). Server Action de quem usa. */
+  remove: () => Promise<{ ok: boolean }>;
+  /** Textos de quem fala: "Sua foto de perfil" em /perfil, "Foto de {Nome}" no /admin. */
+  copy: {
+    /** Texto alternativo da foto. */
+    alt: string;
+    /** Pergunta da confirmação de remover. */
+    question: string;
+    /** Mensagem de sucesso depois de remover. */
+    removed: string;
+  };
   /** Texto de identidade renderizado no servidor (eyebrow, nome, linha de conexão). */
   children: React.ReactNode;
 };
 
-export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
+export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, children }: Props) {
   const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<'idle' | 'upload' | 'remove'>('idle');
@@ -43,12 +59,12 @@ export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
     setBusy('remove');
     setMessage(null);
     try {
-      const { ok } = await removeAvatar();
+      const { ok } = await remove();
       if (!ok) {
         setMessage({ kind: 'erro', text: 'Não foi possível remover a foto. Tente de novo.' });
         return;
       }
-      setMessage({ kind: 'ok', text: 'Foto removida.' });
+      setMessage({ kind: 'ok', text: copy.removed });
       router.refresh();
     } catch {
       setMessage({ kind: 'erro', text: 'Não foi possível remover a foto. Tente de novo.' });
@@ -90,7 +106,7 @@ export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
       const { error } = await createClient()
         .storage.from('avatars')
         .upload(`${userId}/${AVATAR_FILE}`, blob, { upsert: true, contentType: blob.type, cacheControl: '3600' });
-      const saved = error ? { ok: false } : await saveAvatar();
+      const saved = error ? { ok: false } : await save();
       if (!saved.ok) {
         setMessage({ kind: 'erro', text: 'Não foi possível enviar a foto. Verifique a conexão e tente de novo.' });
         return;
@@ -109,21 +125,22 @@ export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
   return (
     <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
       <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap' }}>
-        <Avatar size="lg" decorative={false} src={preview ?? avatarUrl} name={name} />
+        <Avatar size="lg" decorative={false} alt={copy.alt} src={preview ?? avatarUrl} name={name} />
         {children}
       </div>
 
       {confirming ? (
         <div role="group" aria-label="Confirmar remoção da foto" className="stack-xs">
-          <p>Remover sua foto? Você volta a aparecer com as iniciais.</p>
+          <p>{copy.question}</p>
           <div className="row">
-            <button type="button" className="btn btn-sm danger" disabled={!idle} onClick={onRemove}>
+            <button type="button" className="btn btn-sm danger" style={TALL} disabled={!idle} onClick={onRemove}>
               {busy === 'remove' ? 'Removendo…' : 'Remover foto'}
             </button>
             <button
               ref={keepRef}
               type="button"
               className="btn btn-sm"
+              style={TALL}
               disabled={!idle}
               onClick={() => {
                 cancelled.current = true;
@@ -136,7 +153,7 @@ export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
         </div>
       ) : (
         <div className="row">
-          <label className="btn btn-sm" aria-disabled={!idle}>
+          <label className="btn btn-sm" style={TALL} aria-disabled={!idle}>
             {busy === 'upload' ? 'Enviando…' : avatarUrl ? 'Trocar foto' : 'Enviar foto'}
             <input
               type="file"
@@ -151,6 +168,7 @@ export function PhotoControls({ userId, name, avatarUrl, children }: Props) {
               ref={removeRef}
               type="button"
               className="btn btn-sm danger"
+              style={TALL}
               disabled={!idle}
               onClick={() => setConfirming(true)}
             >

@@ -11,6 +11,7 @@ export function PlayerSheet({
   name,
   meId,
   data,
+  links,
 }: {
   teamId: string;
   teamName: string;
@@ -18,6 +19,8 @@ export function PlayerSheet({
   name: string;
   meId?: string;
   data: SheetData;
+  /** Quando informado, ocupa o lugar do botão "Avaliar …" / "Editar autoavaliação" (o /admin passa os dele). */
+  links?: React.ReactNode;
 }) {
   const action = { minHeight: 44, alignSelf: 'flex-start' } as const;
   return (
@@ -38,7 +41,9 @@ export function PlayerSheet({
             ? 'A média do time aparece quando 2 ou mais colegas dão nota numa habilidade. Até lá, vale a autoavaliação.'
             : sheetVotes(data.votes)}
         </p>
-        {userId !== meId ? (
+        {links ? (
+          links
+        ) : userId !== meId ? (
           <Link className="btn btn-sm" style={action} href={`/avaliar?time=${teamId}&colega=${userId}`}>
             {`Avaliar ${firstName(name)}`}
           </Link>

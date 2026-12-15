@@ -10,11 +10,13 @@ type AvatarProps = {
   size?: 'sm' | 'lg';
   /** Padrão true: o nome já aparece ao lado, então o avatar é decorativo. */
   decorative?: boolean;
+  /** Texto alternativo da foto, usado só quando não é decorativo (padrão: a foto do próprio usuário). */
+  alt?: string;
   /** Quando informado (mesmo vazio), substitui a lista de classes padrão. */
   className?: string;
 };
 
-export function Avatar({ src, name, size, decorative = true, className }: AvatarProps) {
+export function Avatar({ src, name, size, decorative = true, alt, className }: AvatarProps) {
   // Guarda o src que falhou: um src novo (?v= novo) é tentado de novo.
   const [failed, setFailed] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -36,7 +38,7 @@ export function Avatar({ src, name, size, decorative = true, className }: Avatar
         src={src}
         referrerPolicy="no-referrer"
         onError={() => setFailed(src)}
-        alt={decorative ? '' : 'Sua foto de perfil'}
+        alt={decorative ? '' : (alt ?? 'Sua foto de perfil')}
         aria-hidden={decorative ? true : undefined}
       />
     );

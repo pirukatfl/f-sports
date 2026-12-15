@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { updateName } from './actions';
-import { PhotoControls } from './PhotoControls';
+import { removeAvatar, saveAvatar, updateName } from './actions';
 import { SelfRatingForm } from './SelfRatingForm';
 
 export const metadata: Metadata = { title: 'Meu perfil' };
@@ -104,7 +104,18 @@ export default async function PerfilPage({ searchParams }: Props) {
       <TopBar current="perfil" />
       <main className="grow profile-grid">
         <section className="section strong tinted roomy">
-          <PhotoControls userId={user.id} name={name} avatarUrl={profile?.avatar_url ?? null}>
+          <PhotoControls
+            userId={user.id}
+            name={name}
+            avatarUrl={profile?.avatar_url ?? null}
+            save={saveAvatar}
+            remove={removeAvatar}
+            copy={{
+              alt: 'Sua foto de perfil',
+              question: 'Remover sua foto? Você volta a aparecer com as iniciais.',
+              removed: 'Foto removida.',
+            }}
+          >
             <div className="stack-xs" style={{ minWidth: 0 }}>
               <span className="label accent">Meu perfil</span>
               <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>{name}</h1>
