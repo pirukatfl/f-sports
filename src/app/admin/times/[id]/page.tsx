@@ -21,7 +21,7 @@ import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -205,7 +205,7 @@ export default async function AdminTeamPage({
         lineupTwo={team.lineup_two}
         teamName={team.name}
         players={players}
-        actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo }}
+        actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo, manager: setManager }}
         who="admin"
         legend={<span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>}
         rosterHead={
