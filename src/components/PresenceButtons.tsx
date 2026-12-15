@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { buttonNote, gameError, loseQuestion, type Answer, type GameSummary, type Presence, type PresenceResult } from '@/lib/game';
 import { ConfirmInline } from './ConfirmInline';
 
@@ -30,6 +30,8 @@ export function PresenceButtons({
   const [asking, setAsking] = useState<Answer | null>(null);
   const [isPending, startTransition] = useTransition();
   const groupRef = useRef<HTMLDivElement>(null);
+  // O botão marca no toque; se a action falhar, o fim da transição devolve a marca de antes. Vaga ou espera, só o banco diz.
+  const [pressed, setPressed] = useOptimistic(game.my_answer);
   // Botão que abriu a pergunta: recebe o foco de volta quando ela fecha.
   const opener = useRef<Answer | null>(null);
 
@@ -45,8 +47,10 @@ export function PresenceButtons({
 
   function send(answer: Answer): Promise<void> {
     onStart?.();
+    navigator.vibrate?.(10);
     return new Promise((resolve) => {
       startTransition(async () => {
+        setPressed(answer);
         let r: PresenceResult;
         try {
           r = await save(answer);
@@ -102,9 +106,9 @@ export function PresenceButtons({
           key={answer}
           type="button"
           data-answer={answer}
-          className={answer === 'line' && me === null ? 'btn btn-accent dest' : 'btn dest'}
+          className={answer === 'line' && pressed === null ? 'btn btn-accent dest' : 'btn dest'}
           aria-label={note && `${label}, ${note}`}
-          aria-pressed={me?.answer === answer}
+          aria-pressed={pressed === answer}
           aria-disabled={isPending || undefined}
           onClick={() => tap(answer)}
         >

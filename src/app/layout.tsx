@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo, Geist_Mono } from 'next/font/google';
+import { InstallPrompt } from '@/components/InstallPrompt';
 import { RegisterSW } from '@/components/RegisterSW';
 import './globals.css';
 
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${display.variable} ${mono.variable}`}>
       <body suppressHydrationWarning>
         {children}
+        <InstallPrompt />
         <RegisterSW />
       </body>
     </html>

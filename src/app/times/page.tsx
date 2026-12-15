@@ -1,11 +1,16 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { GameStrip } from '@/components/GameStrip';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
-import { gameTitle, localValue, teamGameTag, type GameSummary } from '@/lib/game';
-import { createClient } from '@/lib/supabase/server';
+import { gameTitle, localValue, teamGameTag, type GameSummary, type Presence } from '@/lib/game';
+import { createClient, getUser } from '@/lib/supabase/server';
+import type { Player } from '@/lib/types';
+import { markPresence } from './[id]/actions';
 import { createTeam } from './actions';
 
-type Props = { searchParams: Promise<{ erro?: string | string[]; ok?: string | string[]; time?: string | string[] }> };
+type Props = { searchParams: Promise<{ erro?: string | string[]; ok?: string | string[]; time?: string | string[]; auto?: string | string[] }> };
 
 // Erros da URL são códigos fixos; o valor cru nunca vira texto na tela.
 const ERRORS = new Map<string, string>([
@@ -14,7 +19,7 @@ const ERRORS = new Map<string, string>([
 ]);
 
 export default async function TeamsPage({ searchParams }: Props) {
-  const { erro, ok, time } = await searchParams;
+  const { erro, ok, time, auto } = await searchParams;
   // Só o código exato 'saiu' mostra algo; o nome vem da URL, então é cortado e só vira texto (React escapa).
   const label = typeof time === 'string' && time.trim() ? Array.from(time.trim()).slice(0, 40).join('') : 'time';
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
@@ -31,7 +36,47 @@ export default async function TeamsPage({ searchParams }: Props) {
   const games = new Map(
     (Array.isArray(summaries) ? (summaries as GameSummary[]) : []).filter((g) => g.phase === 'open').map((g) => [g.team_id, g]),
   );
+  // Só na abertura do app (a raiz manda ?auto=1): quem tem um time cai direto nele. O link "Times" continua
+  // mostrando a lista, senão não haveria como criar o segundo time.
+  if (auto !== undefined && erro === undefined && ok === undefined && teams?.length === 1) redirect(`/times/${teams[0].id}`);
   const now = localValue(new Date());
+
+  // Cartões "Próximo jogo": quem responde não precisa abrir o time. É um extra: se uma leitura falhar, fica só a lista.
+  const user = await getUser();
+  const open = (teams ?? []).flatMap((t) => {
+    const game = games.get(t.id);
+    return game ? [{ team: t, game }] : [];
+  });
+  const [membersRes, ...lists] = open.length
+    ? await Promise.all([
+        supabase
+          .from('team_members')
+          .select('team_id, user_id, profiles!team_members_user_id_fkey(name, avatar_url)')
+          .in('team_id', open.map((o) => o.team.id)),
+        ...open.map((o) => supabase.rpc('team_game_list', { p_game: o.game.game_id })),
+      ])
+    : [null];
+  const cards = open.flatMap(({ team, game }, i) => {
+    const list = lists[i];
+    if (!user || !membersRes || membersRes.error || !list || list.error || !Array.isArray(list.data)) return [];
+    const players: Player[] = (membersRes.data ?? [])
+      .filter((m) => m.team_id === team.id)
+      .map((m) => {
+        const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
+        return {
+          user_id: m.user_id as string,
+          name: prof?.name ?? '?',
+          avatar_url: prof?.avatar_url ?? null,
+          role: 'member' as const,
+          position: null,
+          number: null,
+          slot: null,
+          overall: null,
+          source: null,
+        };
+      });
+    return [{ team, game, players, list: list.data as Presence[] }];
+  });
   const sportLabel = new Map((sports ?? []).map((s) => [s.key, s.label]));
   const active = (sports ?? []).filter((s) => s.active);
   const defaultSport = active.find((s) => s.key === 'futsal')?.key ?? active[0]?.key;
@@ -43,10 +88,25 @@ export default async function TeamsPage({ searchParams }: Props) {
         <div className="main">
           <div className="section strong tinted roomy">
             <div className="stack-xs">
-              <span className="label accent">Seus times ({String(teams?.length ?? 0).padStart(2, '0')})</span>
+              <span className="label accent">Seus times ({teams?.length ?? 0})</span>
               <h1 className="headline">Meus times</h1>
             </div>
           </div>
+          {user &&
+            cards.map((c) => (
+              <GameStrip
+                key={c.game.game_id}
+                title={c.team.name}
+                base={`/times/${c.team.id}`}
+                game={c.game}
+                list={c.list}
+                players={c.players}
+                now={now}
+                meId={user.id}
+                canOpen={false}
+                save={markPresence.bind(null, c.team.id)}
+              />
+            ))}
           <section className="section roomy">
             {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
             {errMsg && <p className="alert" role="alert">{errMsg}</p>}
@@ -118,6 +178,7 @@ export default async function TeamsPage({ searchParams }: Props) {
         </aside>
       </main>
       <BottomNav current="times" />
+      <RefreshOnReturn />
     </div>
   );
 }
