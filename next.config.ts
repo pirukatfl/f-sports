@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Em desenvolvimento o Next imprime os argumentos de cada Server Action: a busca do painel (D-12) não pode ir ao terminal.
+  logging: { serverFunctions: false },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '*.supabase.co' },
