@@ -26,7 +26,7 @@ export type Player = {
   position: Position | null;
   number: number | null;
   slot: number | null; // 1..titulares do esporte = titular, null = banco
-  role: 'owner' | 'member';
+  role: 'owner' | 'manager' | 'member';
   overall: number | null; // nota exibida: média dos colegas (2+ votos) ou, sem ela, a autoavaliação
   source?: 'time' | 'auto' | null;
 };

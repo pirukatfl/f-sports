@@ -32,6 +32,7 @@ import {
   saveGame,
   saveTeamFormation,
   setLineupTwo,
+  setManager,
   setNumber,
   setPosition,
 } from './actions';
@@ -76,10 +77,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const teams = teamsRes.data;
   const members = membersRes.data;
   const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
-  // Mesma fonte de is_team_owner: só o dono recebe o editor (a regra real está no banco).
+  // Mesma fonte de is_team_owner: só o dono escolhe os administradores do time e fica sem "Sair do time".
   const isOwner = user != null && team.owner_id === user.id;
+  // Dono ou administrador do time (D-14, role no elenco): recebe o editor e as ferramentas do dia a dia. A regra real está no banco.
+  const canManage = isOwner || (user != null && members.some((m) => m.user_id === user.id && m.role === 'manager'));
   // Qualquer outro valor de ?ver= cai na Escalação, e o Sorteio também, para o membro sem sorteio salvo.
-  const hasDraw = isOwner || saved !== null;
+  const hasDraw = canManage || saved !== null;
   const view = ver === 'jogo' ? 'jogo' : ver === 'sorteio' && hasDraw ? 'sorteio' : 'escalacao';
 
   const now = localValue(new Date());
@@ -98,8 +101,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Só as habilidades ativas do esporte, na ordem do admin (ESP-05).
     supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
     supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
-    // Só para o formulário do dono.
-    view === 'jogo' && isOwner ? readPlaces(supabase, id) : null,
+    // Só para o formulário de quem administra.
+    view === 'jogo' && canManage ? readPlaces(supabase, id) : null,
   ]);
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
     throw new Error('time: leitura falhou');
@@ -152,7 +155,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     saved !== null &&
     Date.parse(saved.createdAt) >= Date.parse(live.starts_at) - 5 * DAY &&
     confirmed.every((u) => saved.picks.some((p) => p.user_id === u));
-  const step: Step | null = !isOwner
+  const step: Step | null = !canManage
     ? null
     : !live
       ? 1
@@ -172,7 +175,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const nextStep = onScreen ? null : step;
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   const callText =
-    live && isOwner
+    live && canManage
       ? `Jogo ${whenText} em ${live.place}. Confirma presença: ${await siteUrl()}${base}?ver=jogo`
       : '';
   // Jogo encerrado há pouco: hora de dar nota.
@@ -231,7 +234,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {nextStep && (
             <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
           )}
-          {isOwner && view === 'escalacao' && (
+          {canManage && view === 'escalacao' && (
             <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
           )}
           {justPlayed && user && <RateMates teamId={team.id} gameId={game.game_id} meId={user.id} players={players} />}
@@ -263,7 +266,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
               </div>
             )}
-            {isOwner ? (
+            {canManage ? (
               <DrawBoard
                 players={players}
                 sport={sport}
@@ -288,7 +291,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       </span>
                     }
                   >
-                    <p className="muted">O dono sorteou estes times. A escalação oficial está na aba Escalação.</p>
+                    <p className="muted">Times do último sorteio. A escalação oficial está na aba Escalação.</p>
                   </DrawPitch>
                   <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
                 </>
@@ -304,18 +307,27 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   players={players}
                   now={now}
                   meId={user.id}
-                  canOpen={isOwner && nextStep !== 1}
+                  canOpen={canManage && nextStep !== 1}
                   save={markPresence.bind(null, team.id)}
                 />
               )}
-              {isOwner ? (
+              {canManage ? (
                 <LineupBoard
                   teamId={team.id}
                   lineupTwo={team.lineup_two}
                   teamName={team.name}
                   players={players}
                   meId={user.id}
-                  actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo }}
+                  actions={{
+                    move: moveToSlot,
+                    position: setPosition,
+                    number: setNumber,
+                    remove: removeMember,
+                    formation: saveTeamFormation,
+                    two: setLineupTwo,
+                    // Só o dono escolhe os administradores do time (D-14): para os outros a ação nem chega ao navegador.
+                    ...(isOwner ? { manager: setManager } : {}),
+                  }}
                   who="dono"
                   legend={legend}
                   rosterHead={rosterHead}
@@ -339,7 +351,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                         <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => p.slot && p.side === 2)} label="Time B" />
                       </>
                     )}
-                    {starters === 0 && <p className="muted">O dono ainda não escalou os titulares.</p>}
+                    {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
                   </section>
 
                   <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
