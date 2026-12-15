@@ -156,6 +156,11 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Para dentro: o overflow do .tabs cortaria o contorno de foco por fora. */
 .tabs > a:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .tabs > a[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
+/* Seis abas (time, 04.3) em duas linhas de três no celular; de 640px em diante é uma linha, como .tabs. */
+@media (max-width: 639px) {
+  .tabs.six { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  .tabs.six > a:nth-child(n+4) { border-top: 1px solid var(--outline-variant); }
+}
 
 /* Alertas, selos, cartões */
 .alert { padding: var(--gs) var(--gm); border: 1px solid var(--error); border-radius: var(--r-md); color: var(--error); background: #fef2f2; }
@@ -171,6 +176,8 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .list > li + li { border-top: 1px solid var(--outline-variant); }
 .list a, .list .item { display: flex; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); transition: background-color var(--t-state); }
 .list a:hover { background: var(--surface-low); }
+/* O overflow da lista cortaria o contorno por fora. */
+.list a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .list a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 .spec { border: 1px solid var(--on-surface); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-container); }
 .spec > div { display: flex; justify-content: space-between; gap: var(--gm); padding: var(--gm); }
