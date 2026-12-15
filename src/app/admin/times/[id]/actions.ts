@@ -5,7 +5,8 @@ import { requireAdmin } from '@/lib/admin';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
-import { isUuid } from '@/lib/lineup';
+import { isUuid, type LineupResult } from '@/lib/lineup';
+import { writeLineupTwo, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
 
@@ -27,6 +28,7 @@ function refresh(teamId: string) {
   revalidatePath('/admin');
   revalidatePath(`/admin/times/${teamId}`);
   revalidatePath(`/times/${teamId}`);
+  revalidatePath('/admin/times');
   revalidatePath('/times');
 }
 
@@ -96,4 +98,49 @@ export async function markPresence(teamId: string, gameId: string, userId: strin
       : { ok: false, msg: gameError(undefined, 'admin', 'presenca') };
   refresh(teamId);
   return result;
+}
+
+/** Cada escrita do elenco: o time vem de admin_team() (a RLS de `teams` não o mostra) e o banco decide o resto. */
+async function lineupWrite(
+  supabase: Db,
+  teamId: string,
+  write: () => Promise<LineupResult>,
+): Promise<LineupResult> {
+  const team = await anyTeam(supabase, teamId);
+  const result: LineupResult = team ? await write() : { ok: false, error: teamError('P0002', 'admin', 'time') };
+  refresh(teamId);
+  return result;
+}
+
+/** Manda o jogador para uma vaga (1..titulares) ou para o banco (null), no Time A ou no B (D-08). */
+export async function moveToSlot(teamId: string, userId: string, slot: number | null, side: 1 | 2 = 1): Promise<LineupResult> {
+  const supabase = await requireAdmin();
+  return lineupWrite(supabase, teamId, () => writeSlot(supabase, teamId, userId, slot, side, 'admin'));
+}
+
+/** Posição de qualquer jogador de qualquer time (D-08). */
+export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+  const supabase = await requireAdmin();
+  return lineupWrite(supabase, teamId, () => writePosition(supabase, teamId, userId, position, 'admin'));
+}
+
+/** Número de qualquer jogador (1..99; vazio tira). */
+export async function setNumber(teamId: string, userId: string, raw: string): Promise<LineupResult> {
+  const supabase = await requireAdmin();
+  return lineupWrite(supabase, teamId, () => writeNumber(supabase, teamId, userId, raw, 'admin'));
+}
+
+/** Tira um jogador do time. O dono nunca sai por aqui (o filtro de role e a policy); passar o time é de outra aba. */
+export async function removeMember(teamId: string, userId: string): Promise<{ ok: boolean }> {
+  const supabase = await requireAdmin();
+  const team = await anyTeam(supabase, teamId);
+  const result = team ? await writeRemoval(supabase, teamId, userId) : { ok: false };
+  refresh(teamId);
+  return result;
+}
+
+/** Modo 1 time / 2 times do time (teams.lineup_two); o banco recusa voltar a 1 time com titular no Time B. */
+export async function setLineupTwo(teamId: string, two: boolean): Promise<LineupResult> {
+  const supabase = await requireAdmin();
+  return lineupWrite(supabase, teamId, () => writeLineupTwo(supabase, teamId, two, 'admin'));
 }

@@ -2,85 +2,184 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
+import { ownerLine } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
-import { buildSheet, type Skill } from '@/lib/ratings';
-import { plural } from '@/lib/sports';
-import type { Player } from '@/lib/types';
+import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
+import type { SidedPlayer } from '@/lib/sides';
+import { rosterTag } from '@/lib/team';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
-import { TeamFormationEditor } from './TeamFormationEditor';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
-type TeamRow = { id: string; name: string; sport: string; owner_name: string; formation: string | null };
+type TeamRow = {
+  id: string;
+  name: string;
+  sport: string;
+  owner_id: string;
+  owner_name: string;
+  formation: string | null;
+  lineup_two: boolean;
+};
 
-export default async function AdminTeamPage({ params }: { params: Promise<{ id: string }> }) {
+/** As partes do time, na ordem da tela. Uma aba nova entra aqui (04.3-09 e 04.3-10 acrescentam as outras três). */
+const TABS = [
+  { view: 'elenco', label: 'Elenco', ver: null },
+  { view: 'jogo', label: 'Jogo', ver: 'jogo' },
+  { view: 'sorteio', label: 'Sorteio', ver: 'sorteio' },
+] as const;
+type View = (typeof TABS)[number]['view'];
+
+export default async function AdminTeamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ver?: string | string[] }>;
+}) {
   const supabase = await requireAdmin();
-  const { id } = await params;
+  const [{ id }, { ver }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
+  // Qualquer outro valor de ?ver= abre o Elenco.
+  const view: View = TABS.find((t) => t.ver !== null && t.ver === ver)?.view ?? 'elenco';
+  const base = `/admin/times/${id}`;
 
-  const [teamRes, membersRes, statsRes, drawRes, drawPlayersRes, { game, list }, past] = await Promise.all([
-    // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
+  // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
+  const [teamRes, membersRes] = await Promise.all([
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url)')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
-    // Só agregados: média e votos por habilidade, nunca notas individuais.
-    supabase.rpc('admin_team_skill_stats', { p_team: id }),
-    supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
-    supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
-    // Jogo, presenças e locais já usados: se a leitura falha, a página também falha (nunca vira "sem jogo").
-    readGame(supabase, id),
-    readPlaces(supabase, id),
   ]);
-  if (teamRes.error || membersRes.error || statsRes.error || drawRes.error || drawPlayersRes.error) throw new Error('admin: leitura falhou');
+  if (teamRes.error || membersRes.error) throw new Error('admin: leitura falhou');
   const team = teamRes.data as TeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
-  const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
-  const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
 
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes] = await Promise.all([
+  // Cada aba lê só o que mostra. Jogo e presenças: se a leitura falha, a página também falha (nunca vira "sem jogo").
+  const wantsSheets = view !== 'jogo';
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
-    supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
-    supabase.from('self_ratings').select('user_id, skill, score').in('user_id', members.map((m) => m.user_id)),
+    wantsSheets
+      ? supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key')
+      : null,
+    wantsSheets
+      ? supabase.from('self_ratings').select('user_id, skill, score').in('user_id', members.map((m) => m.user_id))
+      : null,
+    // Só agregados: média e votos por habilidade, nunca notas individuais.
+    wantsSheets ? supabase.rpc('admin_team_skill_stats', { p_team: id }) : null,
+    view === 'sorteio'
+      ? supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle()
+      : null,
+    view === 'sorteio' ? supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id) : null,
+    readGame(supabase, id),
+    view === 'jogo' ? readPlaces(supabase, id) : null,
   ]);
-  if (sportRes.error || positionsRes.error || slotsRes.error || skillsRes.error || selfRes.error) {
+  if (
+    sportRes.error ||
+    positionsRes.error ||
+    slotsRes.error ||
+    skillsRes?.error ||
+    selfRes?.error ||
+    statsRes?.error ||
+    drawRes?.error ||
+    drawPlayersRes?.error
+  ) {
     throw new Error('admin: leitura falhou');
   }
+  const { game, list } = read;
+  const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
   const sport = sportConfig(sportRes.data, positionsRes.data, slotsRes.data);
   if (!sport) throw new Error('admin: formação do esporte inválida');
   const config = teamConfig(sport, team.formation);
-  const skills: Skill[] = skillsRes.data.map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
+  const skills: Skill[] = (skillsRes?.data ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
 
-  // Mesma nota exibida na página do time; a ficha completa não vai para o navegador.
-  const players: Player[] = members.map((m) => {
+  // Mesma nota exibida na página do time; a ficha completa vai ao navegador (médias e votos, nunca quem deu).
+  const sheets: Record<string, SheetData> = Object.fromEntries(
+    members.map((m) => [m.user_id, buildSheet(skills, selfRes?.data ?? [], statsRes?.data ?? [], m.user_id)]),
+  );
+  const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
-    const sheet = buildSheet(skills, selfRes.data, statsRes.data ?? [], m.user_id);
     return {
       user_id: m.user_id,
       role: m.role,
       position: m.position,
       number: m.number,
       slot: m.slot,
+      side: m.side === 2 ? 2 : 1,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
-      overall: sheet.shown,
-      source: sheet.source,
+      overall: sheets[m.user_id].shown,
+      source: sheets[m.user_id].source,
     };
   });
+
+  let content: React.ReactNode;
+  if (view === 'jogo') {
+    content = (
+      <GameSection
+        teamId={team.id}
+        game={game}
+        list={list}
+        past={past ?? { places: [], cancelled: false }}
+        players={players}
+        config={config}
+        now={localValue(new Date())}
+      />
+    );
+  } else if (view === 'sorteio') {
+    content = (
+      <DrawSection
+        teamId={team.id}
+        teamName={team.name}
+        players={players}
+        sport={sport}
+        config={config}
+        saved={toSavedDraw(drawRes?.data ?? null, drawPlayersRes?.data ?? [])}
+        game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
+      />
+    );
+  } else {
+    const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
+    content = (
+      <LineupBoard
+        teamId={team.id}
+        lineupTwo={team.lineup_two}
+        teamName={team.name}
+        players={players}
+        actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo }}
+        who="admin"
+        legend={<span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>}
+        rosterHead={
+          <div className="stack-xs">
+            <div className="row between">
+              <span className="label accent num">Lista de elenco ({players.length})</span>
+              <span className="small muted">Média = nota dos colegas neste time</span>
+            </div>
+          </div>
+        }
+        sheets={sheets}
+        sport={config}
+        teamFormation={team.formation}
+        sportFormation={sport.formation}
+        game={live ? { list, reserves: live.reserves } : undefined}
+      />
+    );
+  }
 
   return (
     <div className="frame">
@@ -89,56 +188,41 @@ export default async function AdminTeamPage({ params }: { params: Promise<{ id: 
         <section className="section strong tinted roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <div>
-              <Link className="btn btn-sm" href="/admin">
-                Voltar ao painel
+              <Link className="btn btn-sm" style={{ minHeight: 44 }} href="/admin/times">
+                Voltar aos times
               </Link>
             </div>
             <div className="stack-xs" style={{ minWidth: 0 }}>
-              <span className="label accent">Admin // Time</span>
+              <span className="label muted">Admin // Time</span>
               <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>
                 {team.name}
               </h1>
             </div>
             <div className="row">
               <span className="tag tag-soft">{sport.label}</span>
-              <span className="tag tag-soft num">{plural(players.length, 'jogador', 'jogadores')}</span>
-              <span className="label muted" style={{ overflowWrap: 'anywhere' }}>{`Dono: ${team.owner_name}`}</span>
+              <span className="tag tag-soft num">{rosterTag(players.length)}</span>
+              <Link
+                className="small"
+                style={{ textDecoration: 'underline', minHeight: 44, display: 'inline-flex', alignItems: 'center', overflowWrap: 'anywhere' }}
+                href={`/admin/usuarios/${team.owner_id}`}
+              >
+                {ownerLine(team.owner_name)}
+              </Link>
             </div>
           </div>
         </section>
 
         <section className="section roomy">
-          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
-            <h2 className="label accent">01 // Formação</h2>
-            <TeamFormationEditor
-              teamId={team.id}
-              config={config}
-              sportFormation={sport.formation}
-              players={players}
-              game={live ? { list, reserves: live.reserves } : undefined}
-            />
-          </div>
+          <nav className="tabs label-lg" aria-label="Partes do time" style={{ maxWidth: 960 }}>
+            {TABS.map((t) => (
+              <Link key={t.view} href={t.ver ? `${base}?ver=${t.ver}` : base} aria-current={view === t.view ? 'page' : undefined}>
+                {t.label}
+              </Link>
+            ))}
+          </nav>
         </section>
 
-        <GameSection
-          teamId={team.id}
-          game={game}
-          list={list}
-          past={past}
-          players={players}
-          config={config}
-          now={localValue(new Date())}
-        />
-
-        <DrawSection
-          teamId={team.id}
-          teamName={team.name}
-          players={players}
-          sport={sport}
-          config={config}
-          saved={saved}
-          game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
-        />
+        {content}
       </main>
       <BottomNav />
       {/* O time responde, e o dono abre ou cancela o jogo, enquanto o painel está aberto em outra aba ou no celular:
