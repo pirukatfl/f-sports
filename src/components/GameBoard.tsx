@@ -119,10 +119,15 @@ export function GameBoard({
   const person = (sel && list.find((p) => p.user_id === sel.user_id)) ?? null;
   const open = sel !== undefined;
 
-  // Ao abrir (ou trocar) o painel, o foco vai para o nome.
+  // Ao abrir (ou trocar) o painel, o foco vai para o nome e a linha tocada sobe, se o painel a cobriu.
   useEffect(() => {
-    if (selected) panelRef.current?.focus();
-  }, [selected]);
+    const panel = panelRef.current;
+    if (!selected || !panel) return;
+    panel.focus();
+    const row = document.getElementById(`${id}-${selected}`)?.getBoundingClientRect().bottom ?? 0;
+    const top = panel.closest('.picker')?.getBoundingClientRect().top ?? row;
+    if (row > top) window.scrollBy(0, row - top);
+  }, [selected, id]);
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {

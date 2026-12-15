@@ -34,4 +34,4 @@ Produto completo em `docs/BRIEFING.md`.
 - `team_game_players` (resposta `line`, `goal` ou `out`; sem linha = não respondeu; vagas e lista de espera são calculadas por `game_queue`, nunca gravadas; só `set_game_presence` grava: o jogador até a hora do jogo, dono e admin até 12 horas depois; leituras por `team_game_summary` e `team_game_list`)
 - `skills` (por esporte, `active`; chave nunca muda) · `self_ratings` (autoavaliação) · `peer_ratings` (nota dos colegas, por time, só em habilidade ativa) · view `team_skill_averages`
 - Painel `/admin`: só admin (`requireAdmin()` → 404); escrita em esportes, posições, vagas e habilidades só pela RLS de admin
-- `/admin/times/[id]` usa `admin_team(id)`, `admin_team_skill_stats(id)` e `teams_by_sport()`. Nunca criar policy de admin em `teams`: "Seus times" lê `teams` sem filtro e confia na RLS
+- `/admin/times/[id]` usa `admin_team(id)`, `admin_team_skill_stats(id)` e `teams_by_sport()`; também cuida do jogo e das presenças de qualquer time, com as funções de `src/lib/game-write.ts`, as mesmas do dono. Nunca criar policy de admin em `teams`: "Seus times" lê `teams` sem filtro e confia na RLS

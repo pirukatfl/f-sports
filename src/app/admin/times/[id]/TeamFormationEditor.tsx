@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Pitch } from '@/components/Pitch';
-import { NO_DRAFT, TeamFormationForm, type FormationDraft } from '@/components/TeamFormationForm';
+import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { teamPreviewLabel } from '@/lib/formation';
 import type { Player, SportConfig } from '@/lib/types';
 import { saveTeamFormation } from './actions';
@@ -13,12 +13,15 @@ export function TeamFormationEditor({
   config,
   sportFormation,
   players,
+  game,
 }: {
   teamId: string;
   /** Esporte já com a formação do time (teamConfig). */
   config: SportConfig;
   sportFormation: string;
   players: Player[];
+  /** Jogo aberto ou começado: o formulário diz como as vagas dele mudam (D-04). */
+  game?: FormationGame;
 }) {
   const [draft, setDraft] = useState<FormationDraft>(NO_DRAFT);
   const [saved, setSaved] = useState('');
@@ -42,6 +45,7 @@ export function TeamFormationEditor({
           setSaved(msg);
         }}
         submitClassName="btn btn-accent btn-block"
+        game={game}
       />
       {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
       <div role="status" aria-live="polite">{saved && <p className="alert ok">{saved}</p>}</div>
