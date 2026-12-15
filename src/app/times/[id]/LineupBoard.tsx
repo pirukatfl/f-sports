@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { shapeOf } from '@/lib/courts';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/Avatar';
 import { Pitch } from '@/components/Pitch';
@@ -364,7 +365,7 @@ export function LineupBoard({
         {!draft && (
           <div className="stack-xs">
             <span className="label muted">{`Banco de reservas · ${bench.length} de ${players.length}`}</span>
-            <div className={over === 'banco' ? 'bench over' : 'bench'} data-drop="banco">
+            <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
               {bench.length === 0 && <span className="muted">Todo o elenco está escalado. Arraste alguém para cá para mandar para o banco.</span>}
               {bench.map((p) => {
                 const lifting = p.user_id === drag?.id;

@@ -224,21 +224,23 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Quadras por esporte (sports.shape, lib/courts.ts): cada desenho troca só cor e traços; nenhum tamanho de vaga muda.
    --pitch-line (traços e texto das vagas vazias) passa de 4.5:1 sobre --pitch; --pitch-ring (anel dos times) também.
    Nas quadras claras tinta e branco trocam de lugar: nome, foco e seleção ficam escuros em vez de brancos. */
-.pitch { --pitch-ring: #fff; }
-.pitch.quadra { --pitch: #17306b; --pitch-line: #dbeafe; }
-.pitch.society { --pitch: #5fcf7b; --pitch-line: #0b3d22; }
-.pitch.volei { --pitch: #c4531a; --pitch-line: #fff; }
-.pitch.areia, .pitch.futebol_areia { --pitch: #ecd49b; --pitch-line: #4a3210; }
-.pitch.basquete { --pitch: #c68642; --pitch-line: #2e1a08; aspect-ratio: 28 / 15; }
-.pitch.handebol { --pitch: #0e7490; --pitch-line: #fff; }
-.pitch.society, .pitch.areia, .pitch.futebol_areia, .pitch.basquete {
+/* O banco de reservas usa a mesma cor da quadra do esporte (classe do desenho no .bench). */
+:is(.pitch, .bench) { --pitch-ring: #fff; }
+:is(.pitch, .bench).quadra { --pitch: #17306b; --pitch-line: #dbeafe; }
+:is(.pitch, .bench).society { --pitch: #5fcf7b; --pitch-line: #0b3d22; }
+:is(.pitch, .bench).volei { --pitch: #c4531a; --pitch-line: #fff; }
+:is(.pitch, .bench).areia, :is(.pitch, .bench).futebol_areia { --pitch: #ecd49b; --pitch-line: #4a3210; }
+:is(.pitch, .bench).basquete { --pitch: #c68642; --pitch-line: #2e1a08; }
+.pitch.basquete { aspect-ratio: 28 / 15; }
+:is(.pitch, .bench).handebol { --pitch: #0e7490; --pitch-line: #fff; }
+:is(.pitch, .bench).society, :is(.pitch, .bench).areia, :is(.pitch, .bench).futebol_areia, :is(.pitch, .bench).basquete {
   --pitch-ring: #0f172a; --pitch-edge: #fff; --surface-lowest: #0f172a; --primary: #fff; --on-primary: #0f172a;
 }
-.pitch .spot .dot { outline: 2px solid var(--pitch-ring); } /* seleção, foco e arrasto trocam o contorno: vêm depois */
-.pitch .spot.empty .dot { outline: 0; border-color: var(--pitch-line); }
+:is(.pitch, .bench) .spot .dot { outline: 2px solid var(--pitch-ring); } /* seleção, foco e arrasto trocam o contorno: vêm depois */
+:is(.pitch, .bench) .spot.empty .dot { outline: 0; border-color: var(--pitch-line); }
 /* Time A e B: a borda é da cor do time; nas quadras claras ela é branca, entre a camisa e o anel escuro. */
-.pitch .spot.home .dot { border-color: var(--pitch-edge, var(--team-home)); }
-.pitch .spot.away .dot { border-color: var(--pitch-edge, var(--team-away)); }
+:is(.pitch, .bench) .spot.home .dot { border-color: var(--pitch-edge, var(--team-home)); }
+:is(.pitch, .bench) .spot.away .dot { border-color: var(--pitch-edge, var(--team-away)); }
 /* Futsal: áreas em D */
 .pitch.quadra .box.l { border-radius: 0 999px 999px 0; }
 .pitch.quadra .box.r { border-radius: 999px 0 0 999px; }
@@ -555,3 +557,4 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bench.over { background: var(--primary); }
 .bench .spot { position: relative; transform: none; }
 .bench .spot.sel::before { top: -12px; }
+.bench .muted { color: var(--pitch-line); }

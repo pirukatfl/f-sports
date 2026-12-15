@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { shapeOf } from '@/lib/courts';
 import {
   GAME_STARTED,
   buttonNote,
@@ -68,7 +69,7 @@ export function GameBoard({
   list: Presence[];
   players: Player[];
   /** Esporte já com a formação do time (teamConfig). */
-  sport: Pick<SportConfig, 'starters' | 'goalkeeper' | 'formation'>;
+  sport: Pick<SportConfig, 'starters' | 'goalkeeper' | 'formation' | 'shape'>;
   /** localValue(new Date()) do servidor. */
   now: string;
   /** Quem está olhando e a action da própria resposta; ausentes no painel do admin. */
@@ -408,7 +409,7 @@ export function GameBoard({
             return (
               <div className="stack-xs">
                 <span className="label muted num">{`Banco de reservas · ${reservas.length} de ${players.length}`}</span>
-                <div className="bench" role="list" aria-label="Banco de reservas">
+                <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Banco de reservas">
                   {reservas.map((p) => (
                     <div
                       key={p.user_id}
