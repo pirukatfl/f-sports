@@ -176,13 +176,13 @@ Plans:
 - [x] 04.2-03-PLAN.md — O usuário aplica a migration no Supabase e confere (bloqueante) — wave 2
 
 **Wave 3** *(blocked on Wave 2: só começa com a migration aplicada)*
-- [ ] 04.2-04-PLAN.md — Aba Jogo: o dono abre, edita, cancela e marca por qualquer um; cada jogador responde e vê vagas e lista de espera — wave 3
+- [x] 04.2-04-PLAN.md — Aba Jogo: o dono abre, edita, cancela e marca por qualquer um; cada jogador responde e vê vagas e lista de espera — wave 3
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 04.2-05-PLAN.md — Próximo jogo acima do campinho e em "Seus times"; sorteio a partir dos confirmados, com "Reservas"; aviso ao trocar a formação — wave 4
+- [x] 04.2-05-PLAN.md — Próximo jogo acima do campinho e em "Seus times"; sorteio a partir dos confirmados, com "Reservas"; aviso ao trocar a formação — wave 4
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04.2-06-PLAN.md — /admin/times/[id]: jogo e presenças de qualquer time, com os mesmos componentes do dono — wave 5
+- [x] 04.2-06-PLAN.md — /admin/times/[id]: jogo e presenças de qualquer time, com os mesmos componentes do dono — wave 5
 
 ### Phase 04.3: Admin completo (INSERTED)
 
