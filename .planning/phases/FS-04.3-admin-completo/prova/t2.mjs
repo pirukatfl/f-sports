@@ -1,7 +1,6 @@
-import { fresh, files, read, as, root, code } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
-const A = read('admin.sql');
+import { fresh, files, read, as, root, code, applyNew } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
 const a = await fresh('dold', files), b = await fresh('dnew', files);
-await seed(a); await seed(b); await b.query(A);
+await a.query(read('20261218000000_primeira_versao.sql')); await seed(a); await seed(b); await applyNew(b);
 const st = async (c) => { await root(c); return JSON.stringify((await c.query("select user_id,replace(role,'manager','member') role,side,slot,position,number from public.team_members order by user_id")).rows); };
 let seedN = 7; const rnd = (n) => (seedN = (seedN * 48271) % 2147483647) % n;
 let diffs = 0, errs = {}, n = 3000;

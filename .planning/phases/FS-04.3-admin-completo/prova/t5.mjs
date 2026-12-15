@@ -1,10 +1,10 @@
 // D-14, administradores do time: o que o administrador faz, o que só o dono faz, bloqueio, desmarcar no meio de uma ação,
 // o dono que não sai, passar o time e apagar. Roda depois de seed + admin.sql, como t3.mjs.
-import { fresh, files, read, as, root, code, client } from './lib.mjs';
+import { fresh, files, read, as, root, code, client, applyNew } from './lib.mjs';
 import { seed, U, T, T2 } from './seed.mjs';
 import { presenceKey } from 'file:///C:/Users/iagok/Documents/projetos/f-sports/src/lib/game.ts';
 const db = 'dmgr';
-const c = await fresh(db, files); await seed(c); await c.query(read('admin.sql'));
+const c = await fresh(db, files); await seed(c); await applyNew(c);
 const log = (...x) => console.log(...x);
 const n = async (q, p) => { try { return (await c.query(q, p)).rows[0]?.n; } catch (e) { return e.code + ' ' + e.message; } };
 const rows = async (q, p) => { try { return (await c.query(q, p)).rowCount; } catch (e) { return e.code + ' ' + e.message; } };

@@ -3,8 +3,11 @@ import fs from 'node:fs';
 const require = createRequire('C:/Users/iagok/Documents/projetos/lupa-vagas/web/package.json');
 const pg = require('pg');
 export const MIG = 'C:/Users/iagok/Documents/projetos/f-sports/supabase/migrations/';
-export const client = async (database) => { const c = new pg.Client({ host: '127.0.0.1', port: 55943, user: 'postgres', database }); await c.connect(); return c; };
-export const files = fs.readdirSync(MIG).filter((f) => f.endsWith('.sql')).sort();
+export const client = async (database) => { const c = new pg.Client({ host: '127.0.0.1', port: 55961, user: 'postgres', database }); await c.connect(); return c; };
+// Os arquivos que vêm antes da admin (até 20261217000000_convite_preview.sql). A admin e a nova 20261218000000 vêm de prova/.
+export const files = fs.readdirSync(MIG).filter((f) => f.endsWith('.sql') && f < '20261217100000').sort();
+export const NEW = () => read('04.3-admin.sql') + '\n' + read('04.3-modo_dois_times.sql');
+export const applyNew = async (c) => { await c.query(read('04.3-admin.sql')); await c.query(read('04.3-modo_dois_times.sql')); };
 export const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 export async function fresh(name, migs) {
   const r = await client('postgres');

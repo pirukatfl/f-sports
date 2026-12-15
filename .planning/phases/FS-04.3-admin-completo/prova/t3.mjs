@@ -1,6 +1,6 @@
-import { fresh, files, read, as, root, code } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
+import { fresh, files, read, as, root, code, applyNew } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
 import { presenceKey } from 'file:///C:/Users/iagok/Documents/projetos/f-sports/src/lib/game.ts';
-const c = await fresh('dnew3', files); await seed(c); await c.query(read('admin.sql'));
+const c = await fresh('dnew3', files); await seed(c); await applyNew(c);
 const n = async (q, p) => (await c.query(q, p)).rows[0]?.n; const log = (...x) => console.log(...x);
 // convites
 const tok = ['a', 'b', 'c'].map((x) => `2000000${x}-0000-4000-8000-00000000000${x}`);

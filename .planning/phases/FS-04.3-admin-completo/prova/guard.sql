@@ -13,9 +13,10 @@ union all
 select 'funcao definer aberta para anon', p.oid::regprocedure::text
   from pg_proc p
  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
-   and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('is_team_member', 'is_team_owner')
+   and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('is_team_member', 'is_team_owner', 'invite_preview')
 union all
 select 'cita auth.users ou rater_id sem is_admin', p.oid::regprocedure::text
   from pg_proc p
  where p.pronamespace = 'public'::regnamespace and p.prorettype <> 'trigger'::regtype
-   and p.prosrc ~ '(auth\.users|rater)' and p.prosrc !~ 'is_admin\(';
+   and p.prosrc ~ '(auth\.users|rater)' and p.prosrc !~ 'is_admin\('
+   and not (p.proname = 'my_team_ratings' and p.prosrc ~ 't\.ratings_visible');

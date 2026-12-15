@@ -1,7 +1,8 @@
 -- F-sports: admin completo. Bloqueio de conta, usuários com e-mail só para o admin, nome e foto de qualquer um,
--- dono, elenco, convites e notas com autor de qualquer time, administradores do time, e duas correções deixadas pela 04.2.
+-- dono, elenco, convites e notas com autor de qualquer time, administradores do time, notas abertas no time por escolha
+-- do dono, e duas correções deixadas pela 04.2.
 -- Aplicar colando no SQL Editor do Supabase. Antes, rode o pré-voo de
--- .planning/phases/FS-04.3-admin-completo/04.3-verify.sql.
+-- .planning/phases/FS-04.3-admin-completo/04.3-verify.sql. Depois desta vem a 20261218000000_modo_dois_times.sql.
 --
 -- Ordem (tudo em uma transação):
 --   1. conta bloqueada: tabela, quem chama (active_uid), uma policy restritiva por tabela e as funções definer;
@@ -10,7 +11,8 @@
 --   4. convites: listar sem o token e revogar;
 --   5. notas com autor, só para o admin, e apagar as de uma pessoa para outra;
 --   6. sorteio confere a lista de presença dentro do banco;
---   7. formação, sorteio, jogo e presenças também para os administradores do time.
+--   7. formação, sorteio, jogo e presenças também para os administradores do time;
+--   8. notas abertas no time: o dono deixa cada jogador ver quem deu as notas que ele recebeu.
 
 begin;
 
@@ -27,6 +29,9 @@ do $$ begin
                   where conrelid = 'public.sports'::regclass and conname = 'sports_shape_check'
                     and pg_get_constraintdef(oid) like '%futebol_areia%') then
     raise exception 'Falta aplicar antes o arquivo 20261216100000_quadras.sql. Nada foi alterado.';
+  end if;
+  if to_regprocedure('public.invite_preview(uuid)') is null then
+    raise exception 'Falta aplicar antes o arquivo 20261217000000_convite_preview.sql. Nada foi alterado.';
   end if;
 end $$;
 
@@ -121,6 +126,20 @@ revoke execute on function public.accept_invite(uuid) from public, anon;
 revoke execute on function public.invite_team_name(uuid) from public, anon;
 grant execute on function public.accept_invite(uuid) to authenticated;
 grant execute on function public.invite_team_name(uuid) to authenticated;
+-- A prévia do convite continua aberta para quem ainda não entrou (é a página antes do login), e fecha para conta
+-- bloqueada. Mesmo corpo de 20261217000000_convite_preview.sql mais a última linha; create or replace mantém os grants.
+create or replace function public.invite_preview(invite uuid)
+returns table (team_name text, sport_label text, inviter_name text, inviter_avatar text, members int)
+language sql stable security definer set search_path = '' as $$
+  select t.name, s.label, p.name, p.avatar_url,
+         (select count(*)::int from public.team_members m where m.team_id = t.id)
+    from public.team_invites i
+    join public.teams t on t.id = i.team_id
+    join public.sports s on s.key = t.sport
+    left join public.profiles p on p.id = i.created_by
+   where i.token = invite and i.expires_at > now()
+     and not public.is_blocked();
+$$;
 create or replace function public.team_skill_stats()
 returns table (team_id uuid, user_id uuid, skill text, avg_score numeric, votes int)
 language sql stable security definer set search_path = '' as $$
@@ -584,6 +603,59 @@ begin
            array(select q.user_id from public.game_queue(p_game) q
                   where q.wait = 0 and q.user_id <> p_user and q.user_id <> all (v_in) order by q.place);
 end $$;
+
+-- ───────── 8. Notas abertas no time ─────────
+-- Desligado, o time vê só as médias, como sempre. Ligado, cada jogador vê quem deu as notas que recebeu neste time e
+-- os valores, também as dadas antes de ligar. Ninguém vê as notas dadas a outra pessoa. O time todo lê a coluna
+-- (quem avalia precisa saber); só a função abaixo grava.
+alter table public.teams add column ratings_visible boolean not null default false;
+
+-- Só o dono ou o admin, como trocar o nome: administradores do time não.
+-- 42501 = quem chama não é o dono nem admin; P0002 = o time não existe mais; 22023 = sem sim ou não.
+create function public.set_team_ratings_visible(p_team uuid, p_visible boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (public.is_team_owner(p_team) or public.is_admin()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_visible is null then raise exception 'invalid_value' using errcode = '22023'; end if;
+  update public.teams set ratings_visible = p_visible where id = p_team;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+end $$;
+revoke execute on function public.set_team_ratings_visible(uuid, boolean) from public, anon;
+grant execute on function public.set_team_ratings_visible(uuid, boolean) to authenticated;
+
+-- As notas que quem chama recebeu neste time, uma linha por autor, com scores = {"habilidade": nota}, como admin_player_ratings.
+-- Nada com o time fechado, para conta bloqueada ou para quem não é do time; nunca notas dadas a outra pessoa.
+-- Uma consulta só: o time aberto e as notas vêm do mesmo instante, nunca pela metade.
+create function public.my_team_ratings(p_team uuid)
+returns table (rater_id uuid, rater_name text, updated_at timestamptz, scores jsonb)
+language sql stable security definer set search_path = '' as $$
+  select r.rater_id, p.name, max(r.updated_at), jsonb_object_agg(r.skill, r.score)
+    from public.teams t
+    join public.peer_ratings r on r.team_id = t.id and r.rated_id = (select public.active_uid())
+    join public.profiles p on p.id = r.rater_id
+   where t.id = p_team and t.ratings_visible and public.is_team_member(p_team)
+   group by r.rater_id, p.name
+   order by p.name, r.rater_id;
+$$;
+revoke execute on function public.my_team_ratings(uuid) from public, anon;
+grant execute on function public.my_team_ratings(uuid) to authenticated;
+
+-- O painel lê a chave pelo admin_team (o admin não lê teams). O tipo de retorno muda: drop + create, grants de novo.
+drop function public.admin_team(uuid);
+create function public.admin_team(p_team uuid)
+returns table (id uuid, name text, sport text, owner_id uuid, owner_name text, formation text,
+               starters int, members int, created_at timestamptz, ratings_visible boolean)
+language sql stable security definer set search_path = '' as $$
+  select t.id, t.name, t.sport, t.owner_id, p.name, t.formation, public.team_starters(t.id),
+         (select count(*)::int from public.team_members m where m.team_id = t.id),
+         t.created_at, t.ratings_visible
+    from public.teams t join public.profiles p on p.id = t.owner_id
+   where t.id = p_team and public.is_admin();
+$$;
+revoke execute on function public.admin_team(uuid) from public, anon;
+grant execute on function public.admin_team(uuid) to authenticated;
 
 commit;
 

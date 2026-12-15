@@ -1,5 +1,5 @@
-import { fresh, files, read, as, root, client } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
-const db = 'dteam'; const c = await fresh(db, files); await seed(c); await c.query(read('admin.sql'));
+import { fresh, files, read, as, root, client, applyNew } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
+const db = 'dteam'; const c = await fresh(db, files); await seed(c); await applyNew(c);
 const E = {}; const run = async (k, n, p) => { try { const r = await k.query(n, p); E['ok'] = (E.ok || 0) + 1; return r; } catch (e) { E[e.code] = (E[e.code] || 0) + 1; } };
 const ks = await Promise.all(Array.from({ length: 11 }, () => client(db)));
 for (let i = 2; i <= 8; i++) await as(ks[i - 2], U(i)); await as(ks[7], U(20)); await as(ks[8], U(1));
