@@ -54,13 +54,16 @@ const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo
 // Separado de lineupError: lá, 23514 fala do número da camisa. Map (e não objeto) para que chaves como '__proto__'
 // nunca encontrem nada.
 const ERRORS: ReadonlyMap<string, string> = new Map([
-  ['42501:dono:time', 'Só o dono do time pode mudar a formação.'],
-  ['42501:dono:sorteio', 'Só o dono do time pode salvar o sorteio.'],
+  ['42501:dono:time', 'Só o dono e os administradores do time podem mudar a formação.'],
+  ['42501:dono:sorteio', 'Só o dono e os administradores do time podem salvar o sorteio.'],
   ['42501:admin:time', 'Só o admin pode mudar este time.'],
   ['42501:admin:sorteio', 'Só o admin pode mudar este time.'],
   // A formação mudou entre a conferência do app e a gravação (PT409) ou a vaga não existe mais. Mesmo texto de DRAW_STALE.
   ['PT409:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
   ['PT409:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
+  // A lista de presença da prévia já não é a do jogo (PT412). Mesmo texto de DRAW_PRESENCE (draw.ts).
+  ['PT412:dono:sorteio', 'A lista de presença mudou. Sorteie de novo.'],
+  ['PT412:admin:sorteio', 'A lista de presença mudou. Sorteie de novo.'],
   ['22023:dono:sorteio', 'A formação do time mudou. Sorteie de novo.'],
   ['22023:admin:sorteio', 'A formação do time mudou. Sorteie de novo.'],
 ]);

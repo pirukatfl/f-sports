@@ -3,8 +3,7 @@
 // Quem pode gravar é decidido no banco (42501), e quem vai para o banco de reservas também.
 import { DRAW_PRESENCE, DRAW_SAVED, DRAW_STALE, drawStale, leftText, parseMode, parsePicks, type DrawSaveResult } from './draw';
 import { FORMATION_COPY, checkFormation, formationIssue } from './formation';
-import { presenceStale } from './game';
-import { readGame } from './game-write';
+import { drawFrom } from './game';
 import type { createClient } from './supabase/server';
 import {
   CONFIRM_SHRINK,
@@ -82,19 +81,10 @@ export async function writeDraw(
   const goalkeeper = sport.has_goalkeeper;
   if (drawStale(drawn, formation, goalkeeper)) return fail(DRAW_STALE);
 
-  // Prévia feita com a lista de presença de um jogo: confere se quem está confirmado, e no gol, continua o mesmo.
-  // drawStale já garantiu que `drawn` é um objeto. Sem `game` (sorteio sem jogo) nada é lido.
-  // Corrida que sobra, sem migration: isto e save_team_draw são duas chamadas, sem transação entre elas. Quem confirma
-  // ou desiste nesta janela (milissegundos) passa. O custo é um sorteio salvo com a lista de um instante antes; o dono
-  // vê a lista nova ao voltar à tela e pode sortear de novo. Fechar a janela pede passar a lista à função do banco.
-  if ((drawn as { game?: unknown }).game != null) {
-    const read = await readGame(db, team.id).catch(() => null);
-    if (!read) return fail(teamError(undefined, who, 'sorteio'));
-    const live = read.game?.phase === 'open' || read.game?.phase === 'started' ? read.game : null;
-    if (presenceStale((drawn as { game?: unknown }).game, live && { id: live.game_id, list: read.list })) {
-      return fail(DRAW_PRESENCE);
-    }
-  }
+  // Prévia feita com a lista de presença de um jogo: o id e a chave seguem para o banco, que compara com o jogo travado
+  // (PT412). Aqui só o formato (drawFrom); `drawn` já é um objeto (drawStale). Sem `game`, o sorteio não depende de jogo.
+  const from = drawFrom((drawn as { game?: unknown }).game);
+  if (from === undefined) return fail(DRAW_PRESENCE);
 
   const teamId = team.id;
   const { error } = await db.rpc('save_team_draw', {
@@ -103,6 +93,8 @@ export async function writeDraw(
     p_picks: list,
     p_formation: formation,
     p_goalkeeper: goalkeeper,
+    p_game: from?.id ?? null,
+    p_presence: from?.key ?? null,
   });
   if (error?.code === '23503') {
     // Alguém saiu entre a prévia e o salvamento. O servidor não vê mais o nome: devolve os ids e o painel põe o nome.

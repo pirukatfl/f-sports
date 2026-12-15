@@ -518,9 +518,10 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .list li.sel { background: var(--primary); color: var(--on-primary); }
 .list li.sel .muted, .list li.sel .label { color: inherit; }
 
-/* Painel de sorteio no /admin: no celular ocupa a largura toda; na tela larga, 640px alinhados às outras seções. */
-@media (min-width: 1024px) {
-  .draw-panel { max-width: 640px; margin: 0 var(--gxl) var(--gxl); border: 1px solid var(--outline-variant); }
+/* Quadro de jogo e de sorteio no /admin: no celular e até 1359px ocupa a tela; de 1360px, até 1280px com uma linha à direita.
+   Sem trilho ao lado, uma quadra 3/2 em 1680px passaria de 1000px de altura. */
+@media (min-width: 1360px) {
+  .draw-panel { max-width: 1280px; border-right: 1px solid var(--outline-variant); }
 }
 
 /* Densidade (aproveitar o espaço): telas largas usam a largura toda. */
