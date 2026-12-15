@@ -1,5 +1,6 @@
 // Regras puras da escalação (fases 2 e 4). Só import de tipo: este módulo é carregado direto pelo Node nos testes.
 // Vagas, sugestões e posições vêm do esporte do time (SportConfig); aqui não há lista fixa de nenhum esporte.
+import type { Who } from './team';
 import type { Player, Position } from './types';
 
 /** Resultado da Server Action moveToSlot. `gone` = o jogador saiu do time enquanto estava selecionado. */
@@ -49,9 +50,11 @@ export function parseSlot(v: unknown): number | null | undefined {
 }
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
-// Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada.
+// Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada. Onde o texto depende de quem usa,
+// a chave é código:quem (como em team.ts); a busca tenta essa primeiro.
 const ERRORS = new Map<string, string>([
-  ['42501', 'Só o dono do time pode mudar a escalação.'],
+  ['42501:dono', 'Só o dono do time pode mudar a escalação.'],
+  ['42501:admin', 'Só o admin pode mudar este time.'],
   ['P0002', 'Esse jogador não está mais no time. A lista foi atualizada.'],
   ['23514', 'O número vai de 1 a 99.'],
   ['22023', 'Essa vaga não existe mais. A lista foi atualizada.'],
@@ -59,8 +62,17 @@ const ERRORS = new Map<string, string>([
 ]);
 
 /** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */
-export function lineupError(code: string | undefined): string {
-  return (code !== undefined && ERRORS.get(code)) || GENERIC;
+export function lineupError(code: string | undefined, who: Who = 'dono'): string {
+  if (code === undefined) return GENERIC;
+  return ERRORS.get(`${code}:${who}`) ?? ERRORS.get(code) ?? GENERIC;
+}
+
+/** Recusa de voltar para 1 time com gente no Time B (set_lineup_two, 23514). */
+export const LINEUP_TWO_BENCH = 'Mande o Time B para o banco antes de voltar para 1 time.';
+
+/** Pergunta de "Remover do time", igual para o dono e para o admin: diz tudo o que sai junto com o jogador. */
+export function removeQuestion(name: string): string {
+  return `Remover ${name} do time? ${firstName(name)} sai do elenco e do campinho. As notas dadas e recebidas neste time, a presença no jogo e o lugar no último sorteio também são apagados.`;
 }
 
 export function firstName(name: string): string {
@@ -116,10 +128,15 @@ export function destLabel(players: Player[], selected: Player, slot: number | nu
   return occupant ? `${where}, ocupado por ${firstName(occupant.name)}. Troca de lugar.` : `${where}, vago.`;
 }
 
-/** Dica sob o campinho para o dono (UI-SPEC §7). */
-export function ownerHint(players: Player[], selected: Player | undefined): string {
+/** Dica sob o campinho para o dono ou para o admin (UI-SPEC §7). */
+export function ownerHint(players: Player[], selected: Player | undefined, who: Who = 'dono'): string {
   if (selected) return `Escolha o destino de ${firstName(selected.name)}: um slot do campinho ou o banco.`;
-  if (players.length <= 1) return 'Só você no elenco por enquanto. Chame a pelada com o link de convite.';
+  if (players.length <= 1) {
+    if (who === 'dono') return 'Só você no elenco por enquanto. Chame a pelada com o link de convite.';
+    return players.length === 1
+      ? `Só ${players[0].name} no elenco. O time cresce pelos links de convite.`
+      : 'Elenco vazio. O time cresce pelos links de convite.';
+  }
   if (!players.some((p) => p.slot)) return 'Nenhum titular ainda. Escolha um jogador e mande para um slot.';
   return 'Arraste um jogador para uma vaga, ou toque nele para escalar.';
 }
