@@ -72,6 +72,24 @@ export function LineupBoard({
   // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
   const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
   const [twoTeams, setTwoTeams] = useState(() => sided.some((p) => p.slot !== null && p.side === 2));
+  // O modo "2 times" fica guardado neste aparelho, por time: sem ninguém no Time B, ele não existe no banco de dados.
+  const modeKey = `fsports:dois-times:${teamId}`;
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(modeKey) === '1') setTwoTeams(true);
+    } catch {
+      /* armazenamento bloqueado: o modo só dura até recarregar */
+    }
+  }, [modeKey]);
+  function chooseTeams(two: boolean) {
+    setTwoTeams(two);
+    try {
+      if (two) localStorage.setItem(modeKey, '1');
+      else localStorage.removeItem(modeKey);
+    } catch {
+      /* idem */
+    }
+  }
   const secondHasPlayers = players.some((p) => p.slot !== null && p.slot > SIDE_STEP);
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -291,7 +309,7 @@ export function LineupBoard({
                 aria-pressed={!twoTeams}
                 aria-disabled={secondHasPlayers || undefined}
                 title={secondHasPlayers ? 'Mande o Time B para o banco antes de voltar para 1 time.' : undefined}
-                onClick={() => !secondHasPlayers && setTwoTeams(false)}
+                onClick={() => !secondHasPlayers && chooseTeams(false)}
               >
                 1 time
               </button>
@@ -300,7 +318,7 @@ export function LineupBoard({
                 className="btn btn-sm"
                 style={{ minHeight: 44, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
                 aria-pressed={twoTeams}
-                onClick={() => setTwoTeams(true)}
+                onClick={() => chooseTeams(true)}
               >
                 2 times
               </button>
