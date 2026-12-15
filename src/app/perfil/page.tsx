@@ -207,7 +207,7 @@ export default async function PerfilPage({ searchParams }: Props) {
           <section className="section roomy">
             <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
               <h2 className="label accent">Admin</h2>
-              <p className="muted">Esportes, posições e habilidades do app.</p>
+              <p className="muted">Esportes, times e usuários do app.</p>
               <Link className="btn" href="/admin">
                 Abrir painel admin
               </Link>

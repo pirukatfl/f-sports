@@ -101,7 +101,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               </Link>
             </div>
             <div className="stack-xs" style={{ minWidth: 0 }}>
-              <span className="label accent">Admin // Esporte</span>
+              <span className="label muted">Admin // Esporte</span>
               <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>
                 {sport.label}
               </h1>
