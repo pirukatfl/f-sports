@@ -5,6 +5,7 @@ import {
   isUuid,
   LINEUP_TWO_BENCH,
   lineupError,
+  managerError,
   numberTaken,
   parseNumber,
   parsePosition,
@@ -152,5 +153,16 @@ export async function writeLineupTwo(db: Db, teamId: string, two: unknown, who: 
   if (!isUuid(teamId) || typeof two !== 'boolean') return fail(lineupError(undefined, who));
   const { error } = await db.rpc('set_lineup_two', { p_team: teamId, p_two: two });
   if (error) return fail(error.code === '23514' ? LINEUP_TWO_BENCH : lineupError(error.code, who));
+  return { ok: true };
+}
+
+/**
+ * Marca (`on` true) ou desmarca um jogador como administrador do time (D-14, set_team_manager). Só o dono do time e o
+ * admin passam, decidido no banco (42501); PT409 = a pessoa virou dona, P0002 = o time ou a pessoa saiu.
+ */
+export async function writeManager(db: Db, teamId: string, userId: string, on: unknown, who: Who): Promise<LineupResult> {
+  if (!isUuid(teamId) || !isUuid(userId) || typeof on !== 'boolean') return fail(lineupError(undefined, who));
+  const { error } = await db.rpc('set_team_manager', { p_team: teamId, p_user: userId, p_manager: on });
+  if (error) return fail(managerError(error.code, who), error.code === 'P0002' ? true : undefined);
   return { ok: true };
 }

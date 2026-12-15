@@ -380,7 +380,7 @@ export function GameBoard({
           <Heading className="num" style={{ font: 'inherit', fontWeight: 500 }} tabIndex={-1} ref={headRef}>
             {game?.phase === 'cancelled' ? cancelledText(game.starts_at) : 'Nenhum jogo aberto'}
           </Heading>
-          <p className="muted">Quando o dono abrir o próximo, você confirma sua presença aqui.</p>
+          <p className="muted">Quando o próximo jogo for aberto, você confirma sua presença aqui.</p>
           {alert}
         </section>
       )}

@@ -53,7 +53,7 @@ const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo
 // Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada. Onde o texto depende de quem usa,
 // a chave é código:quem (como em team.ts); a busca tenta essa primeiro.
 const ERRORS = new Map<string, string>([
-  ['42501:dono', 'Só o dono do time pode mudar a escalação.'],
+  ['42501:dono', 'Só o dono e os administradores do time podem mudar a escalação.'],
   ['42501:admin', 'Só o admin pode mudar este time.'],
   ['P0002', 'Esse jogador não está mais no time. A lista foi atualizada.'],
   ['23514', 'O número vai de 1 a 99.'],
@@ -65,6 +65,41 @@ const ERRORS = new Map<string, string>([
 export function lineupError(code: string | undefined, who: Who = 'dono'): string {
   if (code === undefined) return GENERIC;
   return ERRORS.get(`${code}:${who}`) ?? ERRORS.get(code) ?? GENERIC;
+}
+
+// Erros de set_team_manager (D-14). Chave código:quem, como acima; P0002 e PT409 valem para os dois.
+const MANAGER_ERRORS = new Map<string, string>([
+  ['42501:dono', 'Só o dono pode escolher os administradores do time.'],
+  ['42501:admin', 'Só o admin pode mudar este time.'],
+  ['P0002', 'Esse jogador não está mais no time. A lista foi atualizada.'],
+  ['PT409', 'O dono do time mudou. A lista foi atualizada.'],
+]);
+
+/** Texto fixo em pt-BR para o erro de marcar ou desmarcar um administrador do time; nunca devolve texto do banco. */
+export function managerError(code: string | undefined, who: Who = 'dono'): string {
+  if (code === undefined) return GENERIC;
+  return MANAGER_ERRORS.get(`${code}:${who}`) ?? MANAGER_ERRORS.get(code) ?? GENERIC;
+}
+
+/** Texto de sucesso da caixa "Administrador do time" (nome inteiro, como a ajuda dela). */
+export function managerDone(name: string, on: boolean): string {
+  return on ? `${name} agora administra o time.` : `${name} não administra mais o time.`;
+}
+
+type Target = { user_id: string; role: string };
+
+/**
+ * "Remover do time" aparece? Nunca para o dono nem para a própria linha. Quem escolhe administradores (dono do time ou
+ * admin, `chooses`) remove qualquer um dos outros; quem só administra remove só jogador comum (a policy do banco também).
+ */
+export function canRemove(target: Target, meId: string | undefined, chooses: boolean): boolean {
+  if (target.role === 'owner' || target.user_id === meId) return false;
+  return chooses || target.role !== 'manager';
+}
+
+/** Frase no lugar do botão quando quem administra seleciona outro administrador; null nos demais casos. */
+export function removeNote(target: Target, meId: string | undefined, chooses: boolean): string | null {
+  return !chooses && target.role === 'manager' && target.user_id !== meId ? 'Só o dono remove um administrador do time.' : null;
 }
 
 /** Recusa de voltar para 1 time com gente no Time B (set_lineup_two, 23514). */

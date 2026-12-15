@@ -13,14 +13,17 @@ import { applyMove, dragHint } from '@/lib/drag';
 import { teamPreviewLabel } from '@/lib/formation';
 import {
   benchLabel,
+  canRemove,
   describeMove,
   destLabel,
   firstName,
   LINEUP_TWO_BENCH,
   lineupError,
+  managerDone,
   nowLine,
   ownerHint,
   parseNumber,
+  removeNote,
   removeQuestion,
   type LineupResult,
 } from '@/lib/lineup';
@@ -43,6 +46,11 @@ export type LineupActions = {
   formation: (teamId: string, form: FormData) => Promise<TeamResult>;
   /** Modo 1 time / 2 times guardado no time (teams.lineup_two). */
   two: (teamId: string, two: boolean) => Promise<LineupResult>;
+  /**
+   * Marca ou desmarca um administrador do time (D-14). Presente só para o dono e para o admin: é ela que liga a caixa
+   * "Administrador do time" e a remoção de outro administrador.
+   */
+  manager?: (teamId: string, userId: string, on: boolean) => Promise<LineupResult>;
 };
 
 type Message = { kind: 'ok' | 'erro'; text: string };
@@ -298,6 +306,17 @@ export function LineupBoard({
     // O painel e seus botões desmontam: sem isto o foco cairia no body.
     rosterHeadRef.current?.focus();
     return null;
+  }
+
+  // Só o dono e o admin recebem a ação de escolher administradores; é ela que também libera remover um (D-14).
+  const chooses = actions.manager !== undefined;
+
+  // Caixa "Administrador do time" (D-14): grava ao tocar. Controlada pelo papel que o banco devolveu, então volta ao valor salvo se der erro.
+  function changeManager(on: boolean) {
+    if (!sel || isPending || !actions.manager) return;
+    const userId = sel.user_id;
+    const call = actions.manager;
+    save(() => call(teamId, userId, on), managerDone(sel.name, on));
   }
 
   // Formulário próprio (sem SubmitButton/action): o valor digitado precisa ficar no campo quando há erro.
@@ -584,6 +603,23 @@ export function LineupBoard({
             </div>
           )}
 
+          {/* [P D-14] Só quem escolhe os administradores (dono ou admin) vê a caixa; nunca com o dono selecionado. */}
+          {actions.manager && sel.role !== 'owner' && (
+            <div className="stack-xs" style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
+              <label className="check">
+                <input
+                  key={sel.user_id}
+                  type="checkbox"
+                  checked={sel.role === 'manager'}
+                  aria-disabled={isPending || undefined}
+                  onChange={(e) => changeManager(e.target.checked)}
+                />
+                <span>Administrador do time</span>
+              </label>
+              <p className="muted">Pode fazer o que o dono faz no dia a dia: escalação, formação, sorteio, jogo, presenças e remover jogadores.</p>
+            </div>
+          )}
+
           {/* [P D-05] O dono não sai do elenco; o admin o troca na aba Time. O dono do time não vê texto novo. */}
           {sel.role === 'owner' && who === 'admin' && (
             <div className="stack-xs" style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
@@ -598,7 +634,14 @@ export function LineupBoard({
             </div>
           )}
 
-          {sel.role !== 'owner' && (
+          {/* [P D-14] Quem só administra o time não remove outro administrador: a frase ocupa o lugar do botão. */}
+          {removeNote(sel, meId, chooses) && (
+            <p className="muted" style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
+              {removeNote(sel, meId, chooses)}
+            </p>
+          )}
+
+          {canRemove(sel, meId, chooses) && (
             <div style={{ borderTop: '1px solid var(--outline-variant)', paddingTop: 'var(--gm)' }}>
               <ConfirmInline
                 key={sel.user_id}

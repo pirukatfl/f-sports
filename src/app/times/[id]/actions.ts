@@ -6,7 +6,7 @@ import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { SESSION_EXPIRED } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation } from '@/lib/team-write';
@@ -47,8 +47,8 @@ export async function setPosition(teamId: string, userId: string, position: stri
 }
 
 /**
- * O dono remove um jogador do time. O dono nunca remove a si mesmo; a policy "dono remove ou jogador sai" e o filtro de role
- * só deixam apagar linha de não-dono. As notas do jogador neste time saem junto (cascade). "Sem erro" com 0 linhas não é sucesso.
+ * O dono ou um administrador do time remove um jogador do time. Ninguém remove a si mesmo por aqui; o filtro de role e a policy
+ * só deixam apagar linha de não-dono, e a do administrador do time só apaga jogador comum (0 linhas nos outros casos). As notas do jogador neste time saem junto (cascade). "Sem erro" com 0 linhas não é sucesso.
  */
 export async function removeMember(teamId: string, userId: string): Promise<{ ok: boolean }> {
   const auth = await signedIn();
@@ -68,6 +68,15 @@ export async function setLineupTwo(teamId: string, two: boolean): Promise<Lineup
   return result;
 }
 
+/** O dono marca ou desmarca um jogador como administrador do time (D-14). Quem pode é decidido em set_team_manager. */
+export async function setManager(teamId: string, userId: string, on: boolean): Promise<LineupResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, error: lineupError('42501') };
+  const result = await writeManager(auth.supabase, teamId, userId, on, 'dono');
+  refreshTeam(teamId);
+  return result;
+}
+
 /** Define (1..99) ou tira (vazio) o número. Só a unique (team_id, number) é livre de corrida; writeNumber não consulta antes. */
 export async function setNumber(teamId: string, userId: string, raw: string): Promise<LineupResult> {
   const auth = await signedIn();
@@ -77,8 +86,11 @@ export async function setNumber(teamId: string, userId: string, raw: string): Pr
   return result;
 }
 
-/** Autentica e lê o time do dono. Um teamId de outro time (ou de um time em que só é membro) não acha linha. */
-async function ownTeam(teamId: string, what: 'time' | 'sorteio' = 'time') {
+/**
+ * Autentica e lê o time para a formação e o sorteio. Só recusa cedo quem claramente não administra (nem dono nem
+ * administrador do time, D-14); quem decide de verdade é set_team_formation / save_team_draw, no banco.
+ */
+async function managedTeam(teamId: string, what: 'time' | 'sorteio' = 'time') {
   const supabase = await createClient();
   const {
     data: { user },
@@ -87,17 +99,25 @@ async function ownTeam(teamId: string, what: 'time' | 'sorteio' = 'time') {
   if (!isUuid(teamId)) return { error: teamError(undefined, 'dono', what) };
   const { data: team, error } = await supabase
     .from('teams')
-    .select('id, sport, formation')
+    .select('id, sport, formation, owner_id')
     .eq('id', teamId)
-    .eq('owner_id', user.id)
     .maybeSingle();
   if (!team) return { error: teamError(error ? undefined : '42501', 'dono', what) };
-  return { supabase, team };
+  if (team.owner_id !== user.id) {
+    const { data: me, error: roleError } = await supabase
+      .from('team_members')
+      .select('role')
+      .eq('team_id', teamId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (roleError || me?.role !== 'manager') return { error: teamError(roleError ? undefined : '42501', 'dono', what) };
+  }
+  return { supabase, team: { id: team.id, sport: team.sport, formation: team.formation } };
 }
 
 /** Formação do time (D-01). A permissão de verdade está em set_team_formation; o texto do erro nunca vem do banco. */
 export async function saveTeamFormation(teamId: string, form: FormData): Promise<TeamResult> {
-  const own = await ownTeam(teamId);
+  const own = await managedTeam(teamId);
   if (own.error !== undefined) return { ok: false, msg: own.error };
   const result = await writeFormation(own.supabase, own.team, form, 'dono');
   // Em qualquer desfecho: se alguém entrou numa vaga que some, a lista de quem vai para o banco precisa atualizar.
@@ -107,7 +127,7 @@ export async function saveTeamFormation(teamId: string, form: FormData): Promise
 
 /** Salva o sorteio (D-05). Não muda a escalação. Quem pode salvar é decidido em save_team_draw. */
 export async function saveDraw(teamId: string, mode: unknown, picks: unknown, drawn: unknown): Promise<DrawSaveResult> {
-  const own = await ownTeam(teamId, 'sorteio');
+  const own = await managedTeam(teamId, 'sorteio');
   if (own.error !== undefined) return { ok: false, msg: own.error };
   const result = await writeDraw(own.supabase, own.team, mode, picks, drawn, 'dono');
   // Em qualquer desfecho: se alguém saiu ou a formação mudou, o próximo sorteio precisa dos dados de agora.

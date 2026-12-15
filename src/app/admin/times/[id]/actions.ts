@@ -8,7 +8,7 @@ import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { cleanName } from '@/lib/profile';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
@@ -125,6 +125,12 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
 export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
   const supabase = await requireAdmin();
   return lineupWrite(supabase, teamId, () => writePosition(supabase, teamId, userId, position, 'admin'));
+}
+
+/** Marca ou desmarca um administrador do time em qualquer time (D-14, D-01). O banco confere is_admin() de novo. */
+export async function setManager(teamId: string, userId: string, on: boolean): Promise<LineupResult> {
+  const supabase = await requireAdmin();
+  return lineupWrite(supabase, teamId, () => writeManager(supabase, teamId, userId, on, 'admin'));
 }
 
 /** Número de qualquer jogador (1..99; vazio tira). */
