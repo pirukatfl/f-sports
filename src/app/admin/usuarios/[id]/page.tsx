@@ -10,6 +10,7 @@ import { isUuid } from '@/lib/lineup';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
 import { removeUserPhoto, saveUserPhoto } from './actions';
+import { AccessCard } from './AccessCard';
 import { NameCard } from './NameCard';
 
 export const metadata: Metadata = { title: 'Admin · Usuário' };
@@ -82,6 +83,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               </PhotoControls>
               <div className="row" style={{ gap: 8 }}>
                 {user.is_admin && <span className="tag tag-dark">Admin</span>}
+                {user.blocked_at !== null && <span className="tag tag-outline">Bloqueado</span>}
                 <span className="tag tag-soft">{userTeams(user.teams)}</span>
               </div>
               <p className="muted num">{userSince(user.created_at, user.last_sign_in_at)}</p>
@@ -118,6 +120,13 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
 
         <aside className="rail">
           <NameCard userId={user.id} name={user.name} />
+          <AccessCard
+            userId={user.id}
+            name={user.name}
+            blockedAt={user.blocked_at}
+            mode={me?.id === user.id ? 'self' : user.is_admin ? 'admin' : 'common'}
+            owned={teams.filter((t) => t.owner).map((t) => ({ id: t.team_id, name: t.name }))}
+          />
         </aside>
       </main>
       <BottomNav />
