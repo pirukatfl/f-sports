@@ -9,8 +9,8 @@ import { TeamSearch } from './TeamSearch';
 export const metadata: Metadata = { title: 'Admin · Times' };
 
 export default async function AdminTeamsPage({ searchParams }: { searchParams: Promise<{ ok?: string | string[] }> }) {
-  const { ok } = await searchParams;
   const supabase = await requireAdmin();
+  const { ok } = await searchParams;
   const list = await readTeams(supabase, '');
 
   return (
