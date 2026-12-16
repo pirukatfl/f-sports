@@ -67,9 +67,9 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 
 ### PWA e produção
 
-- [ ] **PWA-01**: Usuário instala o app na tela inicial (Android e iOS) com nome e ícones próprios
-- [ ] **PWA-02**: Sem conexão, o app mostra uma tela offline em vez de erro do navegador
-- [ ] **PWA-03**: App publicado na Vercel com Supabase de produção (URLs de redirect e login Google configurados)
+- [x] **PWA-01**: Usuário instala o app na tela inicial (Android e iOS) com nome e ícones próprios
+- [x] **PWA-02**: Sem conexão, o app mostra uma tela offline em vez de erro do navegador
+- [x] **PWA-03**: App publicado na Vercel com Supabase de produção (URLs de redirect e login Google configurados)
 
 ## v2 Requirements
 
@@ -145,9 +145,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ADM-04 | Phase 04.3 | Complete |
 | ADM-05 | Phase 04.3 | Complete |
 | ADM-06 | Phase 04.3 | Complete |
-| PWA-01 | Phase 5 | Pending |
-| PWA-02 | Phase 5 | Pending |
-| PWA-03 | Phase 5 | Pending |
+| PWA-01 | Phase 5 | Complete |
+| PWA-02 | Phase 5 | Complete |
+| PWA-03 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 39 total
