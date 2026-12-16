@@ -137,6 +137,8 @@ export function PeerRatingForm({
             legend={`Notas para ${rated.name}`}
           />
           <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
+          {/* D-07: quem avalia sabe que o admin do app vê o autor. Cor normal (não .muted), sempre, sem fechar. */}
+          <p id="quem-ve">O time não vê quem deu cada nota. O administrador do app vê.</p>
           {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
               esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
           <p className="sr-only" role="alert">
@@ -167,6 +169,7 @@ export function PeerRatingForm({
             className="btn btn-accent btn-block"
             // Só aria-disabled: `disabled` tiraria o foco do botão a cada envio (WR-04); o onSubmit ignora o clique.
             aria-disabled={isPending}
+            aria-describedby="quem-ve"
             style={isPending ? { opacity: 0.5, cursor: 'progress' } : undefined}
           >
             {isPending ? 'Enviando…' : hadRatings ? 'Atualizar avaliação' : 'Enviar avaliação'}
