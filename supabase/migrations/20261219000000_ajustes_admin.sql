@@ -67,6 +67,27 @@ end $$;
 revoke execute on function public.admin_revoke_invites(uuid, text, timestamptz) from public, anon;
 grant execute on function public.admin_revoke_invites(uuid, text, timestamptz) to authenticated;
 
+-- ───────── 4. Dois jogadores que se avaliaram saem ao mesmo tempo ─────────
+-- O apagar em cascata das notas (peer_ratings aponta para team_members como autor e como avaliado) trava as notas dos
+-- dois jogadores em ordens opostas, e o Postgres derruba um dos dois com 40P01. Antes de apagar o jogador, este gatilho
+-- trava TODAS as notas dele neste time (como autor e como avaliado) numa ordem só: (team_id, rater_id, rated_id, skill).
+-- Quem chega depois espera na primeira nota em comum, sem ciclo. Vale também para o apagar do time (cascata) e para o
+-- admin. É security definer porque a RLS de peer_ratings só mostra "as notas que dei": sem isso o gatilho não veria as
+-- notas dos outros. Gatilho não decide acesso (quem pode apagar o jogador é a policy de team_members); por isso não
+-- chama is_admin() e nem active_uid(). Ninguém chama a função direto: execute fora de public, anon e authenticated.
+create function public.lock_member_ratings() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.peer_ratings
+   where team_id = old.team_id and (rater_id = old.user_id or rated_id = old.user_id)
+   order by team_id, rater_id, rated_id, skill
+     for update;
+  return old;
+end $$;
+revoke execute on function public.lock_member_ratings() from public, anon, authenticated;
+create trigger lock_member_ratings before delete on public.team_members
+  for each row execute function public.lock_member_ratings();
+
 commit;
 
 notify pgrst, 'reload schema';
