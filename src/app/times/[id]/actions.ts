@@ -7,7 +7,7 @@ import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write'
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
-import { SESSION_EXPIRED } from '@/lib/ratings';
+import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation } from '@/lib/team-write';
 
@@ -170,4 +170,21 @@ export async function markPresence(teamId: string, gameId: string, userId: strin
   const result = await writePresence(auth.supabase, gameId, userId, answer, who);
   refreshGame(teamId);
   return result;
+}
+
+/**
+ * O dono abre ou fecha as notas do time (D-15): com elas abertas, cada jogador vê quem deu as notas que recebeu.
+ * Nada aqui decide quem pode: set_team_ratings_visible recusa quem não é o dono nem admin (42501, também o
+ * administrador do time). O texto do erro é fixo, nunca o do banco.
+ */
+export async function setRatingsVisible(teamId: string, open: boolean): Promise<TeamResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || typeof open !== 'boolean') return { ok: false, msg: ratingsOpenError(undefined) };
+  const { error } = await auth.supabase.rpc('set_team_ratings_visible', { p_team: teamId, p_visible: open });
+  // Em qualquer desfecho: uma recusa quer dizer que a tela estava velha, e /avaliar diz a verdade sobre quem vê a nota.
+  refreshTeam(teamId);
+  revalidatePath(`/times/${teamId}/notas`);
+  revalidatePath('/avaliar');
+  return error ? { ok: false, msg: ratingsOpenError(error.code) } : { ok: true, msg: ratingsOpenDone(open) };
 }
