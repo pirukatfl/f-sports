@@ -1,6 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
 import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
@@ -17,6 +19,7 @@ async function signedIn() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (user && (await isBlockedNow(supabase))) redirect(BLOCKED_PATH);
   return user && { supabase, userId: user.id };
 }
 
@@ -96,6 +99,7 @@ async function managedTeam(teamId: string, what: 'time' | 'sorteio' = 'time') {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: SESSION_EXPIRED };
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
   if (!isUuid(teamId)) return { error: teamError(undefined, 'dono', what) };
   const { data: team, error } = await supabase
     .from('teams')
