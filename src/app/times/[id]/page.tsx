@@ -11,7 +11,7 @@ import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RatingsOpen } from '@/components/RatingsOpen';
 import { RememberTeam } from '@/components/RememberTeam';
-import { ShareButton } from '@/components/ShareButton';
+import { CopyButton, ShareButton } from '@/components/ShareButton';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
@@ -258,7 +258,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
-                <p className="muted" style={{ overflowWrap: 'anywhere' }}>{presenceUrl}</p>
+                <div className="row between" style={{ flexWrap: 'nowrap' }}>
+                  <p className="muted" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{presenceUrl}</p>
+                  <CopyButton text={presenceUrl} label="Copiar link da presença" />
+                </div>
                 <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
               </div>
               {hasDraw && (

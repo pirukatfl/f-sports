@@ -17,3 +17,21 @@ export function ShareButton({ text, label, className = 'btn btn-accent btn-block
     </button>
   );
 }
+
+/** Copia só o texto (o link), sem abrir o compartilhar do aparelho. */
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const toast = useToast();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Link copiado.');
+    } catch {
+      toast.error('Não foi possível copiar. Selecione o link e copie.');
+    }
+  }
+  return (
+    <button type="button" className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} aria-label={label} onClick={copy}>
+      Copiar
+    </button>
+  );
+}
