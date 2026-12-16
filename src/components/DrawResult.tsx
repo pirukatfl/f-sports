@@ -1,3 +1,4 @@
+import type { DragSource, DropTarget } from '@/lib/drag';
 import { balanceText, sideAverage, splitSides, type DrawMode, type DrawPick } from '@/lib/draw';
 import { parseFormation } from '@/lib/formation';
 import { START, fmt } from '@/lib/ratings';
@@ -29,6 +30,7 @@ export function DrawPitch({
   shape,
   status,
   children,
+  edit,
   ...result
 }: Result & {
   formation: string;
@@ -37,6 +39,12 @@ export function DrawPitch({
   status?: React.ReactNode;
   /** Nota abaixo do campinho. */
   children?: React.ReactNode;
+  /** Quem administra mexe no sorteio: vagas viram botões e alvos de arraste (Time B = vaga + 100). */
+  edit?: {
+    selectedId: string | null;
+    onPick: (slot: number) => void;
+    dnd: { sourceProps: DragSource; draggingId: string | null; over: DropTarget | null; savingIds: string[] };
+  };
 }) {
   const lines = parseFormation(formation);
   const [home, away] = sidesOf(result).teams;
@@ -56,7 +64,25 @@ export function DrawPitch({
           <span className="label muted num">Formação {formation}</span>
         </div>
       </div>
-      {lines && (
+      {lines && edit && (
+        <Pitch
+          lines={lines}
+          goalkeeper={goalkeeper}
+          shape={shape}
+          suggest={{}}
+          // Quem está selecionado nas reservas entra sem vaga: é o que faz as vagas vazias virarem destino.
+          players={[
+            ...home.list,
+            ...(away ? away.list.map((p) => ({ ...p, slot: p.slot + 100 })) : []),
+            ...result.players.filter((p) => p.user_id === edit.selectedId && ![...home.list, ...(away?.list ?? [])].some((q) => q.user_id === p.user_id)).map((p) => ({ ...p, slot: null })),
+          ]}
+          duo={away !== undefined}
+          selectedId={edit.selectedId}
+          onPick={edit.onPick}
+          dnd={edit.dnd}
+        />
+      )}
+      {lines && !edit && (
         <Pitch
           lines={lines}
           goalkeeper={goalkeeper}

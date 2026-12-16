@@ -10,6 +10,7 @@ import {
   DRAW_STALE,
   balanceText,
   draw,
+  movePick,
   drawDate,
   drawStale,
   leftText,
@@ -395,4 +396,21 @@ test('textos fixos', () => {
   assert.equal(DRAW_CLEARED, 'Sorteio apagado.');
   assert.equal(DRAW_FEW, 'Chame mais gente: o sorteio precisa de pelo menos 2 jogadores no elenco.');
   assert.equal(leftText('Caio'), 'Caio saiu do time. Sorteie de novo.');
+});
+
+test('movePick: leva para a vaga, troca com quem estava e manda para as reservas', () => {
+  const picks = [
+    { user_id: 'a', side: 1, slot: 1 },
+    { user_id: 'b', side: 2, slot: 2 },
+    { user_id: 'c', side: null, slot: null },
+  ];
+  assert.deepEqual(movePick(picks, 'a', 102), [
+    { user_id: 'a', side: 2, slot: 2 },
+    { user_id: 'b', side: 1, slot: 1 },
+    { user_id: 'c', side: null, slot: null },
+  ]);
+  assert.deepEqual(movePick(picks, 'c', 1)[0], { user_id: 'a', side: null, slot: null });
+  assert.deepEqual(movePick(picks, 'c', 3)[2], { user_id: 'c', side: 1, slot: 3 });
+  assert.deepEqual(movePick(picks, 'b', null)[1], { user_id: 'b', side: null, slot: null });
+  assert.deepEqual(movePick(picks, 'x', 1), picks);
 });

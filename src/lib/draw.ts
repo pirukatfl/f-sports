@@ -215,6 +215,21 @@ export function drawStale(drawn: unknown, formation: string, goalkeeper: boolean
   return d.formation !== formation || d.goalkeeper !== goalkeeper;
 }
 
+/**
+ * Ajuste à mão do sorteio: leva o jogador para `target` (vaga; Time B = vaga + 100, como em lib/sides; null = reservas).
+ * Quem estava na vaga vai para o lugar antigo dele.
+ */
+export function movePick(picks: readonly DrawPick[], userId: string, target: number | null): DrawPick[] {
+  const me = picks.find((p) => p.user_id === userId);
+  if (!me) return [...picks];
+  const side: DrawPick['side'] = target === null ? null : target > 100 ? 2 : 1;
+  const slot = target === null ? null : target > 100 ? target - 100 : target;
+  return picks.map((p) => {
+    if (p === me) return { user_id: userId, side, slot };
+    return slot !== null && p.side === side && p.slot === slot ? { user_id: p.user_id, side: me.side, slot: me.slot } : p;
+  });
+}
+
 /** Último sorteio a partir das linhas de team_draws e team_draw_players; null = nenhum salvo. */
 export function toSavedDraw(
   row: { mode: string; formation: string; has_goalkeeper: boolean; created_at: string } | null,

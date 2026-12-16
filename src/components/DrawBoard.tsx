@@ -3,6 +3,10 @@
 import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
+import { shapeOf } from '@/lib/courts';
+import { firstName, goalBlock } from '@/lib/lineup';
+import { useLineupDrag } from './lineup/useLineupDrag';
 import {
   DRAW_DONE,
   DRAW_FEW,
@@ -12,6 +16,7 @@ import {
   draw,
   drawDate,
   leftText,
+  movePick,
   presenceIssue,
   type DrawMode,
   type DrawPick,
@@ -75,6 +80,8 @@ export function DrawBoard({
   const [marks, setMarks] = useState<Marks>({ game: game?.id, by: new Map() });
   // Guarda a formação do momento do sorteio: dados novos da página não redesenham a prévia.
   const [preview, setPreview] = useState<Preview | null>(null);
+  // Jogador escolhido com um toque, para mandar a uma vaga ou trocar com outro.
+  const [selected, setSelected] = useState<string | null>(null);
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -105,8 +112,65 @@ export function DrawBoard({
     setMarks({ game: game?.id, by });
   }
 
+  // O sorteio salvo só pode ser mexido se a formação do time ainda é a dele: o banco recusaria salvar.
+  const editable =
+    shown !== null && (preview !== null || (shown.formation === config.formation && shown.goalkeeper === config.goalkeeper));
+  /** Os jogadores do sorteio com a vaga como o campinho a vê (Time B = vaga + 100). */
+  const placed = (picks: readonly DrawPick[]) =>
+    picks.flatMap((k) => {
+      const p = players.find((x) => x.user_id === k.user_id);
+      return p ? [{ ...p, slot: k.slot === null ? null : k.slot + (k.side === 2 ? 100 : 0) }] : [];
+    });
+  const spotted = placed(shown?.picks ?? []);
+  const reserves = spotted.filter((p) => p.slot === null);
+  const chosen = editable ? spotted.find((p) => p.user_id === selected) : undefined;
+
+  function move(userId: string, target: number | null) {
+    if (!shown || !editable || isPending) return;
+    setSelected(null);
+    const picks = movePick(shown.picks, userId, target);
+    if (!picks.some((k) => k.side === 1)) return void toast.warning('O Time A precisa de pelo menos 1 jogador.');
+    if (shown.goalkeeper) {
+      const why = goalBlock(placed(shown.picks), placed(picks), goalkeeperKey(sport), game?.list ?? null);
+      if (why) return void toast.warning(why);
+    }
+    // Mexer no sorteio salvo abre uma prévia a partir dele; quem saiu do time fica de fora.
+    setPreview(
+      preview
+        ? { ...preview, picks }
+        : {
+            mode: shown.mode,
+            formation: shown.formation,
+            goalkeeper: shown.goalkeeper,
+            picks: picks.filter((k) => players.some((p) => p.user_id === k.user_id)),
+            names: new Map(players.map((p) => [p.user_id, p.name])),
+            from: game ? { id: game.id, key: presenceKey(game.list) } : null,
+          },
+    );
+  }
+
+  const { drag, over, ghostRef, sourceProps, boardProps } = useLineupDrag({
+    disabled: isPending || !editable,
+    onStart: () => setSelected(null),
+    onDrop: move,
+  });
+  const dragged = drag && spotted.find((p) => p.user_id === drag.id);
+
+  function pickSpot(target: number) {
+    const occupant = spotted.find((p) => p.slot === target);
+    if (!chosen) setSelected(occupant?.user_id ?? null);
+    else if (chosen.slot === target) setSelected(null);
+    else move(chosen.user_id, target);
+  }
+
+  function pickReserve(userId: string) {
+    if (chosen && chosen.slot !== null) move(userId, chosen.slot);
+    else setSelected(chosen?.user_id === userId ? null : userId);
+  }
+
   function sortear() {
     if (blocked) return;
+    setSelected(null);
     const issue = presenceIssue(present.length, mode);
     if (issue) return toast.warning(issue);
     // Com jogo, é goleiro quem confirmou no gol, mesmo que o esporte não diga qual é a posição de goleiro.
@@ -136,6 +200,7 @@ export function DrawBoard({
 
   function descartar() {
     if (isPending) return;
+    setSelected(null);
     setPreview(null);
     // O botão "Descartar" some: sem isto o foco cairia no body.
     drawRef.current?.focus();
@@ -169,6 +234,7 @@ export function DrawBoard({
 
   return (
     <>
+      <div {...boardProps}>
       <DrawPitch
         picks={shown?.picks ?? []}
         mode={shown?.mode ?? 'equilibrado'}
@@ -176,6 +242,11 @@ export function DrawBoard({
         goalkeeper={shown?.goalkeeper ?? config.goalkeeper}
         shape={sport.shape}
         players={players}
+        edit={
+          editable
+            ? { selectedId: chosen?.user_id ?? null, onPick: pickSpot, dnd: { sourceProps, draggingId: drag?.id ?? null, over, savingIds: [] } }
+            : undefined
+        }
         status={
           preview ? (
             <span className="tag tag-outline">Prévia · não salvo</span>
@@ -185,7 +256,59 @@ export function DrawBoard({
         }
       >
         {!shown && <p className="muted">Escolha o modo e toque em Sortear.</p>}
+        {editable && (
+          <div className="stack-xs">
+            <span className="label muted num">{`Reservas · ${reserves.length}`}</span>
+            <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
+              {reserves.length === 0 && <span className="muted">Arraste alguém para cá para tirar dos times.</span>}
+              {reserves.map((p) => {
+                const cls = ['spot', 'dnd', p.user_id === chosen?.user_id ? 'sel' : '', p.user_id === drag?.id ? 'lifting' : '']
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <button
+                    key={p.user_id}
+                    type="button"
+                    className={cls}
+                    aria-pressed={p.user_id === chosen?.user_id}
+                    aria-label={`${p.name}, nas reservas`}
+                    disabled={isPending}
+                    onClick={() => pickReserve(p.user_id)}
+                    {...sourceProps(p.user_id, null)}
+                  >
+                    <span className="dot face">
+                      <Avatar src={p.avatar_url} name={p.name} className="" />
+                    </span>
+                    <span className="name">{firstName(p.name)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="muted" aria-live="polite">
+              {chosen
+                ? `${firstName(chosen.name)}: toque na vaga de destino ou em outro jogador para trocar.`
+                : 'Arraste, ou toque num jogador e depois na vaga, para ajustar os times.'}
+            </p>
+            {chosen && chosen.slot !== null && (
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => move(chosen.user_id, null)}>
+                Mandar para as reservas
+              </button>
+            )}
+          </div>
+        )}
+        {shown && !editable && <p className="muted">A formação do time mudou. Sorteie de novo para ajustar os jogadores.</p>}
       </DrawPitch>
+      </div>
+      {dragged &&
+        createPortal(
+          <div ref={ghostRef} className="ghost" aria-hidden="true">
+            <span className="dot face">
+              <Avatar src={dragged.avatar_url} name={dragged.name} className="" />
+            </span>
+            <span className="name">{firstName(dragged.name)}</span>
+          </div>,
+          document.body,
+        )}
 
       <section className="section">
         {!shown && emptyNote && <p className="muted">{emptyNote}</p>}
