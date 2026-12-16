@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { NAME_ERROR, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, revoked } from '@/lib/admin-text';
+import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
@@ -254,4 +254,34 @@ export async function deleteTeam(teamId: string): Promise<TeamActionResult> {
   revalidatePath('/admin/times');
   revalidatePath('/times');
   redirect('/admin/times?ok=apagado');
+}
+
+// ───────── Notas com autor (D-07, ADM-04) ─────────
+
+export type RatingsResult = { ok: boolean; msg: string; /** As notas já não existiam: a lista foi atualizada, não é falha. */ gone?: boolean };
+
+/**
+ * Apaga todas as notas que `raterId` deu a `ratedId` neste time. Só admin_delete_ratings apaga: aqui nada escreve em
+ * `peer_ratings`. Os nomes da frase vêm do banco, nunca da tela. A média muda na hora em quatro lugares: o painel, a
+ * página do time, "Avaliar" e "Perfil".
+ */
+export async function deleteRatings(teamId: string, raterId: string, ratedId: string): Promise<RatingsResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(raterId) || !isUuid(ratedId)) return { ok: false, msg: adminFail(undefined, 'notas') };
+  const team = await anyTeam(supabase, teamId);
+  if (!team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail('P0002', 'notas') };
+  }
+  const { data: people } = await supabase.from('profiles').select('id, name').in('id', [raterId, ratedId]);
+  const nameOf = (id: string) => (people as { id: string; name: string }[] | null)?.find((p) => p.id === id)?.name ?? 'Esta pessoa';
+
+  const { data, error } = await supabase.rpc('admin_delete_ratings', { p_team: team.id, p_rater: raterId, p_rated: ratedId });
+  // Com ou sem sucesso: a lista da tela pode estar velha.
+  refresh(teamId);
+  revalidatePath('/avaliar');
+  revalidatePath('/perfil');
+  if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'notas') };
+  if (data === 0) return { ok: false, gone: true, msg: RATINGS_GONE };
+  return { ok: true, msg: ratingsDeleted(nameOf(raterId), nameOf(ratedId)) };
 }

@@ -12,7 +12,7 @@ import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
-import { buildSheet, fmt, mean, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
 import { DrawSection } from './DrawSection';
@@ -20,6 +20,7 @@ import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
+import { RatingsTab, type RaterRow } from './RatingsTab';
 import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
 
@@ -35,12 +36,13 @@ type TeamRow = {
   lineup_two: boolean;
 };
 
-/** As partes do time, na ordem da tela (UI-SPEC §6). Notas (04.3-10) entra entre Convites e Time. */
+/** As partes do time, na ordem da tela (UI-SPEC §6). */
 const TABS = [
   { view: 'elenco', label: 'Elenco', ver: null },
   { view: 'jogo', label: 'Jogo', ver: 'jogo' },
   { view: 'sorteio', label: 'Sorteio', ver: 'sorteio' },
   { view: 'convites', label: 'Convites', ver: 'convites' },
+  { view: 'notas', label: 'Notas', ver: 'notas' },
   { view: 'time', label: 'Time', ver: 'time' },
 ] as const;
 type View = (typeof TABS)[number]['view'];
@@ -50,10 +52,10 @@ export default async function AdminTeamPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ver?: string | string[] }>;
+  searchParams: Promise<{ ver?: string | string[]; jogador?: string | string[] }>;
 }) {
   const supabase = await requireAdmin();
-  const [{ id }, { ver }] = await Promise.all([params, searchParams]);
+  const [{ id }, { ver, jogador }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
   // Qualquer outro valor de ?ver= abre o Elenco.
   const view: View = TABS.find((t) => t.ver !== null && t.ver === ver)?.view ?? 'elenco';
@@ -75,13 +77,15 @@ export default async function AdminTeamPage({
   const members = membersRes.data;
 
   // Cada aba lê só o que mostra. Jogo e presenças: se a leitura falha, a página também falha (nunca vira "sem jogo").
-  const wantsSheets = view === 'elenco' || view === 'sorteio';
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner] = await Promise.all([
+  const wantsSheets = view === 'elenco' || view === 'sorteio' || view === 'notas';
+  // ?jogador= só vale para alguém do elenco; qualquer outro valor é ignorado e só a lista aparece.
+  const openId = view === 'notas' && typeof jogador === 'string' && members.some((m) => m.user_id === jogador) ? jogador : null;
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
     wantsSheets
-      ? supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key')
+      ? supabase.from('skills').select('key, label, short, sort, active').eq('sport', team.sport).order('sort').order('key')
       : null,
     wantsSheets
       ? supabase.from('self_ratings').select('user_id, skill, score').in('user_id', members.map((m) => m.user_id))
@@ -98,6 +102,8 @@ export default async function AdminTeamPage({
     view === 'convites' ? supabase.rpc('admin_team_invites', { p_team: id }) : null,
     // Conta do dono bloqueada: a etiqueta do cabeçalho vale em todas as abas (D-02).
     readUser(supabase, team.owner_id),
+    // A única leitura que diz quem deu cada nota (D-07): só aqui, só com alguém do elenco aberto.
+    openId ? supabase.rpc('admin_player_ratings', { p_team: id, p_rated: openId }) : null,
   ]);
   if (
     sportRes.error ||
@@ -108,7 +114,8 @@ export default async function AdminTeamPage({
     statsRes?.error ||
     drawRes?.error ||
     drawPlayersRes?.error ||
-    invitesRes?.error
+    invitesRes?.error ||
+    ratersRes?.error
   ) {
     throw new Error('admin: leitura falhou');
   }
@@ -117,7 +124,9 @@ export default async function AdminTeamPage({
   const sport = sportConfig(sportRes.data, positionsRes.data, slotsRes.data);
   if (!sport) throw new Error('admin: formação do esporte inválida');
   const config = teamConfig(sport, team.formation);
-  const skills: Skill[] = (skillsRes?.data ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
+  // Todas as habilidades do esporte; as fichas e médias usam só as ativas (ESP-05), a aba Notas mostra também as outras.
+  const allSkills: NoteSkill[] = (skillsRes?.data ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null, active: k.active === true }));
+  const skills: Skill[] = allSkills.filter((k) => k.active).map((k) => ({ key: k.key, label: k.label, short: k.short }));
 
   // Mesma nota exibida na página do time; a ficha completa vai ao navegador (médias e votos, nunca quem deu).
   const sheets: Record<string, SheetData> = Object.fromEntries(
@@ -170,6 +179,20 @@ export default async function AdminTeamPage({
           <DeleteTeam teamId={team.id} teamName={team.name} players={players.length} />
         </div>
       </section>
+    );
+  } else if (view === 'notas') {
+    // "Tem notas": alguma nota de colega, mesmo de habilidade desativada (a média só conta as ativas).
+    const anyNotes = new Set<string>((statsRes?.data ?? []).filter((r: { votes: number }) => r.votes > 0).map((r: { user_id: string }) => r.user_id));
+    content = (
+      <RatingsTab
+        teamId={team.id}
+        players={players}
+        sheets={sheets}
+        anyNotes={anyNotes}
+        skills={allSkills}
+        openId={openId}
+        raters={(ratersRes?.data ?? null) as RaterRow[] | null}
+      />
     );
   } else if (view === 'convites') {
     const rows = (invitesRes?.data ?? []) as { ref: string; created_by_name: string; created_at: string; expires_at: string }[];

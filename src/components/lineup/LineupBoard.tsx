@@ -594,9 +594,15 @@ export function LineupBoard({
                 data={sheets[sel.user_id]}
                 links={
                   who === 'admin' ? (
-                    <Link className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} href={`/admin/usuarios/${sel.user_id}`}>
-                      Ver usuário
-                    </Link>
+                    <div className="row">
+                      <Link className="btn btn-sm" style={{ minHeight: 44 }} href={`/admin/usuarios/${sel.user_id}`}>
+                        Ver usuário
+                      </Link>
+                      {/* D-07: abre a aba Notas já na pessoa; o dono não tem este link. */}
+                      <Link className="btn btn-sm" style={{ minHeight: 44 }} href={`/admin/times/${teamId}?ver=notas&jogador=${sel.user_id}`}>
+                        Ver notas
+                      </Link>
+                    </div>
                   ) : undefined
                 }
               />

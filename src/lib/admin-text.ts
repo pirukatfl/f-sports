@@ -288,6 +288,25 @@ export function ratingsDeleted(rater: string, rated: string): string {
   return `Notas de ${rater} para ${rated} apagadas.`;
 }
 
+/** Uma nota em tag: "PAS 80" (ou o nome da habilidade, sem sigla) e o texto lido por inteiro, "Passe, 80". Desativada vai marcada. */
+export function ratingTag(label: string, short: string | null, score: number, active = true): { text: string; read: string } {
+  const code = short && short.trim() !== '' ? short : label;
+  return {
+    text: active ? `${code} ${score}` : `${code} ${score} · desativada`,
+    read: active ? `${label}, ${score}` : `${label}, ${score}, desativada`,
+  };
+}
+
+/** Nome acessível do botão "Apagar notas" de cada autor. */
+export function deleteRatingsLabel(rater: string, rated: string): string {
+  return `Apagar as notas de ${rater} para ${rated}`;
+}
+
+/** Nome acessível da lista de autores. */
+export function ratingsListLabel(n: number): string {
+  return `Notas dos colegas, ${n}`;
+}
+
 export const RATINGS_GONE = 'Essas notas já tinham sido apagadas. A lista foi atualizada.';
 
 // ───────── Erros ─────────
