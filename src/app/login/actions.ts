@@ -2,14 +2,14 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { signInCode, signUpCode } from '@/lib/login';
 
 const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 const safeNext = (v: FormDataEntryValue | null) => {
   const s = typeof v === 'string' ? v : '';
   return s.startsWith('/') && !s.startsWith('//') ? s : '/';
 };
-const fail = (msg: string, next: string): never =>
-  redirect(`/login?erro=${encodeURIComponent(msg)}&next=${encodeURIComponent(next)}`);
+const back = (query: string, next: string): never => redirect(`/login?${query}&next=${encodeURIComponent(next)}`);
 
 export async function signIn(form: FormData) {
   const next = safeNext(form.get('next'));
@@ -18,7 +18,7 @@ export async function signIn(form: FormData) {
     email: String(form.get('email')),
     password: String(form.get('password')),
   });
-  if (error) fail('Email ou senha inválidos', next);
+  if (error) back(`erro=${signInCode(error.code)}`, next);
   redirect(next);
 }
 
@@ -33,8 +33,8 @@ export async function signUp(form: FormData) {
       emailRedirectTo: `${site()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
-  if (error) fail(error.message, next);
-  if (!data.session) fail('Confira seu email para confirmar o cadastro', next);
+  if (error) back(`erro=${signUpCode(error.code)}&modo=cadastro`, next);
+  if (!data.session) back('ok=confirme-email', next);
   redirect(next);
 }
 
@@ -45,6 +45,6 @@ export async function signInWithGoogle(form: FormData) {
     provider: 'google',
     options: { redirectTo: `${site()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
-  if (error || !data.url) fail('Não foi possível entrar com Google', next);
+  if (error || !data.url) back('erro=google', next);
   redirect(data.url!);
 }

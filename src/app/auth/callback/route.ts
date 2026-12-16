@@ -13,5 +13,5 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
   }
-  return NextResponse.redirect(`${origin}/login?erro=${encodeURIComponent('Falha no login')}`);
+  return NextResponse.redirect(`${origin}/login?erro=link&next=${encodeURIComponent(next)}`);
 }

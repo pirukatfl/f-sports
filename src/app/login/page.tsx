@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { Flash } from '@/components/Flash';
 import { Pitch } from '@/components/Pitch';
+import { loginFlash } from '@/lib/login';
 import { signIn, signInWithGoogle, signUp } from './actions';
 
-type Props = { searchParams: Promise<{ erro?: string; next?: string; modo?: string }> };
+type Props = { searchParams: Promise<{ ok?: string; erro?: string; next?: string; modo?: string }> };
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -14,8 +16,9 @@ const GoogleIcon = () => (
 );
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { erro, next = '/', modo } = await searchParams;
+  const { ok, erro, next = '/', modo } = await searchParams;
   const cadastro = modo === 'cadastro';
+  const flash = loginFlash(ok, erro);
   const tab = (m: string) => `/login?modo=${m}&next=${encodeURIComponent(next)}`;
 
   return (
@@ -44,7 +47,7 @@ export default async function LoginPage({ searchParams }: Props) {
               <Link href={tab('cadastro')} aria-selected={cadastro}>Criar conta</Link>
             </nav>
 
-            {erro && <p className="alert" role="alert">{erro}</p>}
+            {flash && <Flash kind={flash.kind} text={flash.text} />}
 
             <form action={signInWithGoogle}>
               <input type="hidden" name="next" value={next} />

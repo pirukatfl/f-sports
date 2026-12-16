@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, Geist_Mono } from 'next/font/google';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { RegisterSW } from '@/components/RegisterSW';
+import { ToastProvider } from '@/components/Toaster';
 import './globals.css';
 
 const display = Archivo({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-display' });
@@ -20,9 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${display.variable} ${mono.variable}`}>
       <body suppressHydrationWarning>
-        {children}
-        <InstallPrompt />
-        <RegisterSW />
+        <ToastProvider>
+          {children}
+          <InstallPrompt />
+          <RegisterSW />
+        </ToastProvider>
       </body>
     </html>
   );
