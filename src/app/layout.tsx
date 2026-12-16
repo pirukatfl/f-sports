@@ -12,7 +12,13 @@ export const metadata: Metadata = {
   title: 'F-sports',
   description: 'Monte seu time de futsal, convide a galera e avalie as habilidades.',
   appleWebApp: { capable: true, title: 'F-sports', statusBarStyle: 'default' },
-  icons: { icon: '/icons/icon.svg', apple: '/icons/icon-192.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
 };
 
 export const viewport: Viewport = { themeColor: '#f6f8fb', width: 'device-width', initialScale: 1, viewportFit: 'cover' };

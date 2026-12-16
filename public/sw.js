@@ -1,5 +1,5 @@
 // Service worker mínimo: cacheia assets estáticos e dá fallback offline para navegação.
-const CACHE = 'fsports-v2'; // v2: a v1 podia guardar a tela de login no lugar da tela offline
+const CACHE = 'fsports-v3'; // v3: ícones novos (os de /icons/ saem do cache primeiro)
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (e) => {
