@@ -37,6 +37,15 @@ begin
   end if;
 end $$;
 
+-- ───────── 2. plain_text junta acento solto e acento composto ─────────
+-- Igual ao plainText de src/lib/admin-text.ts: decompõe (NFD), tira as marcas e põe em minúsculas. "Joa" + U+0303 + "o"
+-- (acento solto, comum no macOS) passa a achar "joao". Tirar a marca antes do lower() também resolve as maiúsculas
+-- acentuadas. normalize() pede Postgres 13 ou mais e banco UTF8. A assinatura é a mesma: admin_users segue igual.
+create or replace function public.plain_text(t text) returns text
+language sql immutable set search_path = '' as $$
+  select lower(regexp_replace(normalize(t, nfd), U&'[\0300-\036F]', '', 'g'));
+$$;
+
 commit;
 
 notify pgrst, 'reload schema';
