@@ -10,6 +10,7 @@ import {
   hasRatingFields,
   liveScore,
   peerSaved,
+  raterNotice,
   ratingError,
   shirtLine,
   type RatingState,
@@ -23,6 +24,8 @@ const INITIAL: RatingState = { ok: null };
 type Props = {
   teamId: string;
   teamName: string;
+  /** D-15: o dono do time abriu as notas, então quem recebe vê o nome de quem deu. */
+  ratingsOpen: boolean;
   rated: { user_id: string; name: string; number: number | null; position: string | null };
   skills: Skill[];
   initial: RatingValues;
@@ -41,6 +44,7 @@ type Props = {
 export function PeerRatingForm({
   teamId,
   teamName,
+  ratingsOpen,
   rated,
   skills,
   initial,
@@ -137,8 +141,8 @@ export function PeerRatingForm({
             legend={`Notas para ${rated.name}`}
           />
           <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
-          {/* D-07: quem avalia sabe que o admin do app vê o autor. Cor normal (não .muted), sempre, sem fechar. */}
-          <p id="quem-ve">O time não vê quem deu cada nota. O administrador do app vê.</p>
+          {/* D-07/D-15: quem avalia sabe quem vê o autor da nota. Cor normal (não .muted), sempre, sem fechar. */}
+          <p id="quem-ve">{raterNotice(ratingsOpen, first)}</p>
           {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
               esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
           <p className="sr-only" role="alert">
