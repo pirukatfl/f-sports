@@ -153,10 +153,19 @@ export default async function AdminTeamPage({
       />
     );
   } else if (view === 'time') {
-    const candidates = players
-      .filter((p) => p.user_id !== team.owner_id)
+    const others = players.filter((p) => p.user_id !== team.owner_id);
+    // Quem está bloqueado não pode receber o time: a opção sai marcada em vez de falhar só depois da confirmação.
+    const blocked = new Set(
+      (await Promise.all(others.map((p) => readUser(supabase, p.user_id)))).filter((u) => u?.blocked_at != null).map((u) => u?.id),
+    );
+    const candidates = others
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.user_id.localeCompare(b.user_id))
-      .map((p) => ({ id: p.user_id, name: p.name, label: ownerOption(p.name, p.position, p.number) }));
+      .map((p) => ({
+        id: p.user_id,
+        name: p.name,
+        label: ownerOption(p.name, p.position, p.number, blocked.has(p.user_id)),
+        blocked: blocked.has(p.user_id),
+      }));
     content = (
       <section className="section roomy">
         <div className="teams" style={{ maxWidth: 960 }}>

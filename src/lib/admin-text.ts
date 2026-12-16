@@ -239,10 +239,14 @@ export function isMissingRpc(code: string | undefined): boolean {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
-export function ownerOption(name: string, position: string | null, number: number | null): string {
+/** `blocked`: a conta está bloqueada e não pode ser dona; a opção vem marcada (o banco recusa de qualquer jeito, PT409). */
+export function ownerOption(name: string, position: string | null, number: number | null, blocked = false): string {
   const line = memberLine(null, position, number);
-  return line === '' ? name : `${name} · ${line}`;
+  const text = line === '' ? name : `${name} · ${line}`;
+  return blocked ? `${text} · acesso bloqueado` : text;
 }
+
+export const OWNER_BLOCKED_HELP = 'Quem está com o acesso bloqueado aparece marcado e não pode ser dono. Desbloqueie antes, na página da pessoa.';
 
 export function passQuestion(team: string, next: string, current: string): string {
   return `Passar o ${team} para ${next}? ${current} deixa de cuidar do time e continua no elenco como jogador.`;

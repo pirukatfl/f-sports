@@ -4,6 +4,7 @@ import {
   BLOCK_KEEPS,
   CUT_SEARCH,
   NAME_ERROR,
+  OWNER_BLOCKED_HELP,
   PAGE_EMPTY,
   PAGE_SIZE,
   PASS_EMPTY,
@@ -262,6 +263,10 @@ test('revogar todos só apaga o que a tela viu (WR-03)', () => {
 test('dono (D-05)', () => {
   assert.equal(ownerOption('Ana Souza', 'PIV', 10), 'Ana Souza · PIV · nº 10');
   assert.equal(ownerOption('Ana Souza', null, null), 'Ana Souza');
+  assert.equal(ownerOption('Ana Souza', 'PIV', 10, false), 'Ana Souza · PIV · nº 10');
+  assert.equal(ownerOption('Ana Souza', 'PIV', 10, true), 'Ana Souza · PIV · nº 10 · acesso bloqueado');
+  assert.equal(ownerOption('Ana Souza', null, null, true), 'Ana Souza · acesso bloqueado');
+  assert.match(OWNER_BLOCKED_HELP, /bloqueado/);
   assert.equal(
     passQuestion('Pelada de Quinta', 'Caio Lima', 'Ana Souza'),
     'Passar o Pelada de Quinta para Caio Lima? Ana Souza deixa de cuidar do time e continua no elenco como jogador.',
