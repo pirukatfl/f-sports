@@ -210,7 +210,7 @@ export function DrawBoard({
               />
               <span className="stack-xs">
                 <span style={{ fontWeight: 500 }}>{m.name}</span>
-                <span className="muted">{m.help(config.starters)}</span>
+                <span className="muted">{m.help(config.starters, config.goalkeeper)}</span>
               </span>
             </label>
           ))}

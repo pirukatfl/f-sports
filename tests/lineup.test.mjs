@@ -232,3 +232,32 @@ test('canRemove e removeNote: o dono do time nunca sai; quem administra só remo
   // Admin do app não joga: meId ausente.
   assert.equal(canRemove(mgr, undefined, true), true);
 });
+
+test('goalBlock: a vaga do gol é do goleiro', () => {
+  const squad = [
+    { user_id: 'g', name: 'Gil Souza', position: 'GOL', slot: null },
+    { user_id: 'a', name: 'Ana', position: 'ALA', slot: null },
+    { user_id: 'b', name: 'Bia', position: null, slot: 2 },
+  ];
+  const put = (who, slot, list = null, players = squad) =>
+    lineup.goalBlock(players, players.map((p) => (p.user_id === who ? { ...p, slot } : p)), 'GOL', list);
+  assert.match(put('a', 1), /Gil está disponível/);
+  assert.match(put('a', 101), /do goleiro/);
+  assert.equal(put('g', 1), null);
+  assert.equal(put('a', 3), null);
+  // Jogo aberto e o goleiro não confirmou: qualquer um pode ir para o gol.
+  assert.equal(put('a', 1, []), null);
+  assert.equal(put('a', 1, [{ user_id: 'g', answer: 'out', wait: null }]), null);
+  assert.equal(put('a', 1, [{ user_id: 'g', answer: 'line', wait: 0 }]), null);
+  assert.match(put('a', 1, [{ user_id: 'g', answer: 'goal', wait: 0 }]), /Gil/);
+  // Confirmou no gol sem ter a posição: é o goleiro do jogo.
+  assert.equal(put('a', 1, [{ user_id: 'a', answer: 'goal', wait: 0 }]), null);
+  assert.match(put('b', 1, [{ user_id: 'a', answer: 'goal', wait: 0 }]), /Ana/);
+  // O goleiro já está num gol: o outro gol aceita quem vier.
+  const inGoal = squad.map((p) => (p.user_id === 'g' ? { ...p, slot: 1 } : p));
+  assert.equal(put('a', 101, null, inGoal), null);
+  // Tirar o goleiro do gol é livre; trocar com um de linha, não.
+  assert.equal(put('g', null, null, inGoal), null);
+  const swapped = inGoal.map((p) => (p.user_id === 'g' ? { ...p, slot: 2 } : p.user_id === 'b' ? { ...p, slot: 1 } : p));
+  assert.match(lineup.goalBlock(inGoal, swapped, 'GOL', null), /Gil/);
+});

@@ -112,9 +112,11 @@ export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: Draw
     pos: p.position,
   }));
   if (mode === 'melhores') {
-    // Limitação mantida de propósito: só as notas contam, então o time pode sair sem goleiro.
     const sorted = shuffle(ps, rng).sort((x, y) => y.s - x.s);
-    const slots = placeSide(sorted.slice(0, T), setup); // os T de nota mais alta, sem exceção (UI-SPEC)
+    // O gol é do goleiro: o de nota mais alta entra no time, e as outras vagas saem só por nota.
+    const keeper = sorted.find((p) => p.gk);
+    const team = keeper ? [keeper, ...sorted.filter((p) => p !== keeper)] : sorted;
+    const slots = placeSide(team.slice(0, T), setup);
     return ps.map((p) => (slots.has(p.id) ? { user_id: p.id, side: 1, slot: slots.get(p.id)! } : { user_id: p.id, side: null, slot: null }));
   }
   // Dois times: quem joga (até 2T) é sorteado antes, mantendo até 2 goleiros (UI-SPEC: as reservas não são sempre os piores).
@@ -149,15 +151,17 @@ export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: Draw
   );
 }
 
-export const DRAW_MODES: readonly { key: DrawMode; name: string; help: (starters: number) => string }[] = [
+export const DRAW_MODES: readonly { key: DrawMode; name: string; help: (starters: number, goalkeeper?: boolean) => string }[] = [
   { key: 'equilibrado', name: '2 times equilibrados', help: () => 'Divide pelas notas para os dois times ficarem parecidos.' },
   {
     key: 'melhores',
     name: '1 time com os melhores',
-    help: (t) =>
+    help: (t, goalkeeper) =>
       t === 1
         ? 'O jogador de nota mais alta forma o time; os outros ficam nas reservas.'
-        : `Os ${t} de nota mais alta formam o time; os outros ficam nas reservas.`,
+        : goalkeeper
+          ? `O melhor goleiro e os de nota mais alta formam o time de ${t}; os outros ficam nas reservas.`
+          : `Os ${t} de nota mais alta formam o time; os outros ficam nas reservas.`,
   },
   { key: 'aleatorio', name: 'Aleatório', help: () => '2 times na sorte, sem olhar as notas.' },
 ];

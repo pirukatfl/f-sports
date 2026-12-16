@@ -175,3 +175,40 @@ export function ownerHint(players: Player[], selected: Player | undefined, who: 
   if (!players.some((p) => p.slot)) return 'Nenhum titular ainda. Escolha um jogador e mande para um slot.';
   return 'Arraste um jogador para uma vaga, ou toque nele para escalar.';
 }
+
+// ───────── A vaga do gol ─────────
+
+/** A vaga 1 de cada lado é o gol; dentro da tela o Time B é vaga + 100 (lib/sides). */
+const isGoal = (slot: number | null) => slot === 1 || slot === 101;
+
+type Keeper = { user_id: string; name: string; position: string | null; slot: number | null };
+
+/**
+ * Jogada que põe no gol quem não é goleiro, havendo goleiro disponível fora do gol: devolve o aviso; senão, null.
+ * Goleiro = a posição do esporte ou, com jogo aberto, quem confirmou no gol (quem confirmou na linha não conta). Com
+ * jogo, só quem tem vaga confirmada está disponível. `before` e `after` = o elenco antes e depois da jogada.
+ */
+export function goalBlock(
+  before: readonly Keeper[],
+  after: readonly Keeper[],
+  gkKey: string | null,
+  list: readonly { user_id: string; answer: string; wait: number | null }[] | null,
+): string | null {
+  const answers = new Map((list ?? []).map((p) => [p.user_id, p]));
+  const keeps = (p: Keeper) => {
+    const a = answers.get(p.user_id);
+    return a?.answer === 'goal' || (gkKey !== null && p.position === gkKey && a?.answer !== 'line');
+  };
+  const available = (p: Keeper) => {
+    if (!keeps(p)) return false;
+    if (list === null) return true;
+    const a = answers.get(p.user_id);
+    return a !== undefined && a.answer !== 'out' && a.wait === 0;
+  };
+  const was = new Map(before.map((p) => [p.user_id, p.slot]));
+  const intruder = after.find((p) => isGoal(p.slot) && was.get(p.user_id) !== p.slot && !keeps(p));
+  if (!intruder) return null;
+  const free = after.find((p) => !isGoal(p.slot) && available(p));
+  return free ? `A vaga do gol é do goleiro. ${firstName(free.name)} está disponível para o gol.` : null;
+}
+

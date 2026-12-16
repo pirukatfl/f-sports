@@ -11,13 +11,14 @@ import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
 import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
-import { teamPreviewLabel } from '@/lib/formation';
+import { goalkeeperKey, teamPreviewLabel } from '@/lib/formation';
 import {
   benchLabel,
   canRemove,
   describeMove,
   destLabel,
   firstName,
+  goalBlock,
   LINEUP_TWO_BENCH,
   lineupError,
   managerDone,
@@ -228,9 +229,17 @@ export function LineupBoard({
     });
   }
 
+  /** A vaga do gol é do goleiro: aviso quando a jogada não pode, null quando pode. */
+  function refused(userId: string, target: number | null): string | null {
+    if (!sport.goalkeeper) return null;
+    return goalBlock(players, applyMove(players, userId, target), goalkeeperKey(sport), game?.list ?? null);
+  }
+
   function move(target: number | null) {
     if (!sel || isPending || target === sel.slot) return;
     const userId = sel.user_id;
+    const why = refused(userId, target);
+    if (why) return void toast.warning(why);
     const to = target === null ? null : decSlot(target);
     save(() => actions.move(teamId, userId, to?.slot ?? null, to?.side ?? 1), describeMove(players, userId, target));
   }
@@ -239,6 +248,8 @@ export function LineupBoard({
     disabled: isPending || editing,
     onStart: clear,
     onDrop(userId, slot) {
+      const why = refused(userId, slot);
+      if (why) return void toast.warning(why);
       const okText = describeMove(players, userId, slot);
       startTransition(async () => {
         setMoving({ id: userId, slot });

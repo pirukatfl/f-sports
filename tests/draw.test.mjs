@@ -164,19 +164,21 @@ test('melhores: só o lado 1, com as T notas mais altas', () => {
     const picks = draw(players, 'melhores', FUTSAL, rng);
     assert.equal(onSide(picks, 2).length, 0);
     assert.equal(onSide(picks, 1).length, Math.min(n, 5));
-    const lowestIn = Math.min(...onSide(picks, 1).map((p) => score.get(p.user_id)));
+    // O melhor goleiro entra no gol qualquer que seja a nota; a regra das notas vale para os outros.
+    const lowestIn = Math.min(...onSide(picks, 1).filter((p) => !(p.slot === 1 && players.find((q) => q.id === p.user_id).position === 'GOL')).map((p) => score.get(p.user_id)));
     const highestOut = Math.max(0, ...onSide(picks, null).map((p) => score.get(p.user_id)));
     assert.ok(lowestIn >= highestOut);
   }
 });
 
-test('melhores: goleiro de nota baixa pode ficar de fora e empate é sorteado', () => {
+test('melhores: o goleiro entra no gol mesmo com nota baixa, e empate é sorteado', () => {
   const players = [
     { id: id(1), score: 40, position: 'GOL' },
     ...[90, 88, 86, 84, 82].map((score, i) => ({ id: id(i + 2), score, position: 'ALA' })),
   ];
   const picks = draw(players, 'melhores', FUTSAL, mulberry32(7));
-  assert.deepEqual(picks[0], { user_id: id(1), side: null, slot: null });
+  assert.deepEqual(picks[0], { user_id: id(1), side: 1, slot: 1 });
+  assert.deepEqual(picks[5], { user_id: id(6), side: null, slot: null });
 
   const tied = Array.from({ length: 8 }, (_, i) => ({ id: id(i + 1), score: 80, position: null }));
   const results = new Set();
