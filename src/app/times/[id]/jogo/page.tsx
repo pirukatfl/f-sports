@@ -17,7 +17,7 @@ export default async function PresenceLinkPage({ params }: { params: Promise<{ i
   // A RLS só mostra o time a quem é dele.
   const { data, error } = await supabase.from('teams').select('id').eq('id', id).maybeSingle();
   if (error) throw new Error('time: leitura falhou');
-  if (data) redirect(`/times/${id}?ver=jogo`);
+  if (data) redirect(`/times/${id}?ver=jogo#jogo`);
 
   return (
     <div className="frame">

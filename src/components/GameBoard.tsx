@@ -37,7 +37,6 @@ import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { ConfirmInline } from './ConfirmInline';
 import { GameForm } from './GameForm';
-import { ShareButton } from './ShareButton';
 import { PresenceButtons } from './PresenceButtons';
 
 type Mark = (gameId: string, userId: string, answer: Answer | null) => Promise<PresenceResult>;
@@ -65,7 +64,6 @@ export function GameBoard({
   meId,
   answer,
   manage,
-  shareText,
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -80,8 +78,6 @@ export function GameBoard({
   meId?: string;
   answer?: Mark;
   manage?: Manage;
-  /** Texto pronto com o link fixo da presença; ausente no painel do admin. */
-  shareText?: string;
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -140,6 +136,7 @@ export function GameBoard({
   });
 
   const names = new Map(players.map((p) => [p.user_id, p.name]));
+  const answerOf = new Map(list.map((p) => [p.user_id, p.answer]));
   function refused(msg: string) {
     setStatus('');
     toast.error(msg);
@@ -300,7 +297,6 @@ export function GameBoard({
               )}
             </>
           )}
-          {shareText && <ShareButton text={shareText} label="Compartilhar link da presença" className="btn btn-block" />}
           {manage && (
             <div className="row">
               <button ref={editRef} type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => edit(live.game_id)}>
@@ -407,6 +403,7 @@ export function GameBoard({
                     >
                       <span className="dot face">
                         <Avatar src={p.avatar_url} name={p.name} className="" />
+                        <AnswerMark answer={answerOf.get(p.user_id)} corner />
                       </span>
                       <span className="name">{p.name.split(' ')[0]}</span>
                     </div>
@@ -433,6 +430,7 @@ export function GameBoard({
                         </span>
                       )}
                       <Avatar src={p.avatar_url} name={p.name} size="sm" />
+                      <AnswerMark answer={answerOf.get(p.user_id)} />
                       <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                         {p.name}
                         {p.user_id === meId && <span className="muted"> (você)</span>}
@@ -509,6 +507,17 @@ export function GameBoard({
         </section>
       )}
     </div>
+  );
+}
+
+/** Marca da resposta ao lado do nome: ✓ verde vai, ✗ vermelho não vai, ? ainda não respondeu. */
+function AnswerMark({ answer, corner }: { answer?: Answer; corner?: boolean }) {
+  const [kind, sign, text] =
+    answer === undefined ? ['pending', '?', 'Sem resposta'] : answer === 'out' ? ['declined', '✗', 'Não vai'] : ['going', '✓', 'Confirmado'];
+  return (
+    <span className={`answer ${kind}${corner ? ' corner' : ''}`} role="img" aria-label={text} title={text}>
+      {sign}
+    </span>
   );
 }
 

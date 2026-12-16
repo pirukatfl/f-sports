@@ -172,14 +172,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Cada passo some na aba que já faz aquilo.
   const onScreen =
     (step === 1 && view === 'jogo') ||
-    // A aba Jogo tem o seu botão de compartilhar o link e o de ir ao sorteio.
+    // A aba Jogo já tem o link da presença e o botão do sorteio no topo.
     ((step === 2 || step === 3) && view === 'jogo') ||
     // Nas duas abas os botões de presença já estão logo abaixo.
     (step === 2 && live?.phase === 'open' && live.my_answer === null);
   const nextStep = onScreen ? null : step;
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
-  const callText = live ? presenceText(team.name, live, `${await siteUrl()}${base}/jogo`) : '';
+  const presenceUrl = `${await siteUrl()}${base}/jogo`;
+  const callText = live ? presenceText(team.name, live, presenceUrl) : '';
   // Jogo encerrado há pouco: hora de dar nota.
   // No jogo semanal o próximo já está aberto: o que acabou de ser jogado é o último encerrado.
   let playedId = game?.phase === 'past' && until < 0 && until > -7 * DAY ? game.game_id : null;
@@ -255,6 +256,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {view === 'jogo' ? (
             <>
+              <div className="section" style={{ gap: 'var(--gs)' }}>
+                <span className="label accent">Link direto da presença</span>
+                <p className="muted" style={{ overflowWrap: 'anywhere' }}>{presenceUrl}</p>
+                <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
+              </div>
               {hasDraw && (
                 <div className="section">
                   <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
@@ -270,7 +276,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   sport={config}
                   now={now}
                   meId={user?.id}
-                  shareText={callText}
                   answer={markPresence.bind(null, team.id)}
                   manage={
                     past
