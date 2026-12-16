@@ -4,17 +4,20 @@ import { useEffect, useId, useRef, useState, useTransition, type Ref } from 'rea
 import {
   checkGame,
   dayOptions,
-  everyWeek,
+  gameDay,
   gameError,
   gameSpots,
   hourGroups,
   lineShift,
+  nextOnWeekday,
   nextWhen,
   placesTotal,
   reserveOptions,
   reservesNote,
   shiftText,
   toLocal,
+  weekdayOf,
+  WEEKDAYS,
   type GameField,
   type GameForm as GameValues,
   type GameResult,
@@ -144,6 +147,18 @@ export function GameForm({
     if (!isPending) editing?.onCancel();
   }
 
+  const weekly = form.weekly ?? false;
+
+  /** Dia da semana do jogo que repete: a data é a próxima nele. */
+  function chooseWeekday(value: string) {
+    set('dia', { day: value === '' ? '' : nextOnWeekday(Number(value), form.time, now) });
+  }
+
+  /** No jogo que repete, mudar a hora também acerta a data: hoje só vale se a hora ainda não passou. */
+  function atTime(time: string) {
+    return weekly && form.day ? { time, day: nextOnWeekday(weekdayOf(form.day), time, now) } : { time };
+  }
+
   const moved = current !== null && form.day !== '' && form.time !== '' && `${form.day}T${form.time}` !== current;
   const spots = gameSpots(sport.starters, sport.goalkeeper, Number(form.reserves));
   const shift = editing && shiftText(lineShift(editing.list, spots.line), editing.names);
@@ -177,6 +192,36 @@ export function GameForm({
           {note}
         </div>
 
+        <label className="check" style={{ minHeight: 44 }}>
+          <input
+            type="checkbox"
+            checked={weekly}
+            aria-disabled={isPending || undefined}
+            onChange={(e) => !isPending && setForm((f) => ({ ...f, weekly: e.target.checked }))}
+          />
+          <span>Repetir toda semana</span>
+        </label>
+
+        {weekly ? (
+          <>
+            <label className="field">
+              <span>Dia da semana</span>
+              <select
+                {...field('dia')}
+                value={form.day ? weekdayOf(form.day) : ''}
+                aria-disabled={isPending || undefined}
+                onChange={(e) => chooseWeekday(e.target.value)}
+              >
+                {!form.day && <option value="">Escolha o dia</option>}
+                {WEEKDAYS.map((name, i) => <option key={name} value={i}>{name}</option>)}
+              </select>
+            </label>
+            <p className="muted num" aria-live="polite">
+              {form.day && `Próximo jogo: ${gameDay(`${form.day}T00:00`)}. `}
+              Passado o jogo, o da semana seguinte abre sozinho com a lista vazia.
+            </p>
+          </>
+        ) : (
         <label className="field">
           <span>Dia</span>
           <select
@@ -190,7 +235,8 @@ export function GameForm({
             <option value={OTHER}>Outra data</option>
           </select>
         </label>
-        {otherDay && (
+        )}
+        {!weekly && otherDay && (
           <label className="field">
             <span>Escolha a data</span>
             <input
@@ -210,7 +256,7 @@ export function GameForm({
             {...field('hora')}
             value={otherTime ? OTHER : form.time}
             aria-disabled={isPending || undefined}
-            onChange={(e) => choose('hora', e.target.value, (time) => ({ time }))}
+            onChange={(e) => choose('hora', e.target.value, atTime)}
           >
             {form.time === '' && !otherTime && <option value="">Escolha a hora</option>}
             {hours.map((g) => (
@@ -229,7 +275,7 @@ export function GameForm({
               type="time"
               value={form.time}
               readOnly={isPending}
-              onChange={(e) => set('hora', { time: e.target.value })}
+              onChange={(e) => set('hora', atTime(e.target.value))}
             />
           </label>
         )}
@@ -275,17 +321,6 @@ export function GameForm({
             {reserveOptions(sport.starters, sport.goalkeeper).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </label>
-
-        <label className="check" style={{ minHeight: 44 }}>
-          <input
-            type="checkbox"
-            checked={form.weekly ?? false}
-            aria-disabled={isPending || undefined}
-            onChange={(e) => !isPending && setForm((f) => ({ ...f, weekly: e.target.checked }))}
-          />
-          <span>Repetir {everyWeek(form.day)}</span>
-        </label>
-        {form.weekly && <p className="muted">Passado o jogo, o próximo abre sozinho com a lista de presença vazia.</p>}
 
         <div className="stack-xs">
           <p className="num" style={{ fontWeight: 500 }} aria-live="polite">

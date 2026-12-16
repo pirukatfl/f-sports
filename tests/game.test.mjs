@@ -12,6 +12,8 @@ import {
   cancelledText,
   checkGame,
   everyWeek,
+  nextOnWeekday,
+  weekdayOf,
   presenceText,
   weeklyTag,
   closeQuestion,
@@ -846,4 +848,11 @@ test('jogo semanal: textos pelo dia da semana e checkGame só aceita true', () =
     presenceText('Os Boleiros', null, 'https://x/times/1/jogo'),
     'Jogo do Os Boleiros. Confirma presença: https://x/times/1/jogo',
   );
+});
+
+test('nextOnWeekday: próxima data no dia escolhido, hoje só antes da hora', () => {
+  assert.equal(nextOnWeekday(2, '20:00', '2026-12-16T12:00'), '2026-12-22');
+  assert.equal(nextOnWeekday(3, '20:00', '2026-12-16T12:00'), '2026-12-16');
+  assert.equal(nextOnWeekday(3, '09:00', '2026-12-16T12:00'), '2026-12-23');
+  assert.equal(weekdayOf('2026-12-22'), 2);
 });

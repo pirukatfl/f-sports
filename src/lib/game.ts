@@ -105,6 +105,17 @@ export function sameWeekday(last: string, today: string): string {
   return addDays(today, ((gap % 7) + 7) % 7);
 }
 
+export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+/** 0 = domingo. `day` é "AAAA-MM-DD". */
+export const weekdayOf = (day: string) => new Date(utc(day)).getUTCDay();
+
+/** Próxima data no dia da semana escolhido; hoje só se a hora ainda não passou. `now` é uma data local. */
+export function nextOnWeekday(week: number, time: string, now: string): string {
+  const day = sameWeekday(addDays('2026-01-04', week), now.slice(0, 10)); // 04/01/2026 é um domingo
+  return time && `${day}T${time}` <= now ? addDays(day, 7) : day;
+}
+
 /** Sugestão para o próximo jogo a partir do último. As duas datas são locais. */
 export function nextWhen(last: string, now: string): { day: string; time: string } {
   const today = now.slice(0, 10);

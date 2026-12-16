@@ -9,3 +9,5 @@ Não testado: as telas com usuário logado (o app local aponta para o Supabase d
 Pendente do usuário: colar `supabase/migrations/20261220000000_jogo_semanal.sql` no SQL Editor.
 
 Além do plano: no time semanal, o aviso de dar nota usa o último jogo encerrado (o próximo já está aberto).
+
+**Ajuste (2026-12-16):** com "Repetir toda semana" marcado, o campo "Dia" vira "Dia da semana" (a data é a próxima nele; `nextOnWeekday` em `src/lib/game.ts`). Sem mudança no banco.
