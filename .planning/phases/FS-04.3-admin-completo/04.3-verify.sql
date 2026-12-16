@@ -356,7 +356,8 @@ order by ordem;
 
 -- 12b. Conferência da 20261219000000_ajustes_admin.sql, DEPOIS dela · só lê · esperado: uma linha só, "TUDO CERTO"
 --      (toda outra linha diz o que ficou de fora: bloqueio que aceita nulo, busca que não junta acento solto,
---      revogar convite sem o limite de data ou repetido, trava de notas que falta ou está aberta demais)
+--      revogar convite sem o limite de data ou repetido, trava de notas (ao sair do time ou ao dar nota) que falta,
+--      desligada ou aberta demais)
 with problemas as (
   select 1 as ordem, 'set_user_blocked ainda aceita valor nulo' as problema
    where not coalesce((select p.prosrc ~ 'p_blocked is null' from pg_proc p
@@ -378,6 +379,15 @@ with problemas as (
   union all
   select 5, 'lock_member_ratings pode ser chamada por quem não é o banco'
    where exists (select 1 from pg_proc p where p.oid = to_regproc('public.lock_member_ratings')
+                    and (has_function_privilege('anon', p.oid, 'execute')
+                         or has_function_privilege('authenticated', p.oid, 'execute')))
+  union all
+  select 6, 'gatilho lock_rating_team ausente ou desligado em peer_ratings'
+   where not exists (select 1 from pg_trigger where tgrelid = 'public.peer_ratings'::regclass
+                        and tgname = 'lock_rating_team' and tgenabled = 'O' and not tgisinternal)
+  union all
+  select 7, 'lock_rating_team pode ser chamada por quem não é o banco'
+   where exists (select 1 from pg_proc p where p.oid = to_regproc('public.lock_rating_team')
                     and (has_function_privilege('anon', p.oid, 'execute')
                          or has_function_privilege('authenticated', p.oid, 'execute')))
 )

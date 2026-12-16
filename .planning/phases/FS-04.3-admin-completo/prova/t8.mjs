@@ -104,9 +104,11 @@ await root(c); for (const [r, d] of [[2, 3], [3, 2], [4, 2], [2, 4], [5, 6], [6,
 const ratings = async () => { await root(c); return n(c, 'select count(*)::int n from public.peer_ratings where team_id = $1', [T]); };
 log('  notas', await ratings(), '| execute da função: anon', await n(c, `select has_function_privilege('anon','public.lock_member_ratings()','execute') n`), 'authenticated', await n(c, `select has_function_privilege('authenticated','public.lock_member_ratings()','execute') n`), '| chamada direta:', await (async () => { await as(c, U(2)); return code(c.query('select public.lock_member_ratings()')); })());
 await as(c, U(2)); log('  U2 sai sozinho (3 trocas de nota): linhas', (await c.query('delete from public.team_members where team_id = $1 and user_id = $2', [T, U(2)])).rowCount, '| notas que sobram', await ratings(), '(esperado 6 = 18 - 12 que eram dele)');
+const ins = (who, r, d) => async () => { await as(c, who); return code(c.query('insert into public.peer_ratings (team_id, rater_id, rated_id, skill, score) values ($1,$2,$3,$4,80)', [T, r, d, sk[0]])); };
+log('  nota pela RLS: U3 avalia U4 (membros)', await ins(U(3), U(3), U(4))(), '| de novo (conflito)', await ins(U(3), U(3), U(4))(), '| U3 avalia o U2 que saiu', await ins(U(3), U(3), U(2))(), '| de outra pessoa', await ins(U(3), U(8), U(4))(), '| quem não é do time', await ins(U(16), U(16), U(4))());
 await as(c, U(1)); await c.query('select public.set_team_manager($1,$2,true)', [T, U(7)]);
-await as(c, U(7)); log('  administrador do time tira U5 (nota de outros, RLS só mostra as dele)', (await c.query('delete from public.team_members where team_id = $1 and user_id = $2', [T, U(5)])).rowCount, '| notas que sobram', await ratings(), '(esperado 0: eram as duas de U5 e U6)');
-await as(c, U(3)); log('  jogador comum tira outro (negado pela RLS)', (await c.query('delete from public.team_members where team_id = $1 and user_id = $2', [T, U(4)])).rowCount, '| notas', await ratings());
+await as(c, U(7)); log('  administrador do time tira U5 (nota de outros, RLS só mostra as dele)', (await c.query('delete from public.team_members where team_id = $1 and user_id = $2', [T, U(5)])).rowCount, '| notas que sobram', await ratings(), '(esperado 1: sobra a de U3 para U4; saíram as duas de U5 e U6)');
+await as(c, U(3)); log('  jogador comum tira outro (negado pela RLS)', (await c.query('delete from public.team_members where team_id = $1 and user_id = $2', [T, U(4)])).rowCount, '| notas', await ratings(), '(1)');
 await rate(3, 4); await rate(4, 3); await as(c, U(20));
 log('  admin apaga o time: ', await code(c.query('select public.admin_delete_team($1)', [T])), '| sobrou', JSON.stringify((await (async () => { await root(c); return c.query('select (select count(*) from public.peer_ratings)::int r, (select count(*) from public.team_members)::int m, (select count(*) from public.teams)::int t'); })()).rows[0]));
 
@@ -119,4 +121,6 @@ await sab('plain_text antigo', `create or replace function public.plain_text(t t
 await sab('admin_revoke_invites repetida', `create function public.admin_revoke_invites(p_team uuid) returns int language sql as 'select 1'`);
 await sab('gatilho desligado', 'alter table public.team_members disable trigger lock_member_ratings');
 await sab('função aberta', 'grant execute on function public.lock_member_ratings() to authenticated');
+await sab('gatilho de nota desligado', 'alter table public.peer_ratings disable trigger lock_rating_team');
+await sab('função de nota aberta', 'grant execute on function public.lock_rating_team() to anon');
 await c.end();

@@ -1,8 +1,10 @@
--- F-sports: ajustes da revisão da fase do admin (04.3). Quatro correções, cada uma sem mudar o que o app chama hoje:
+-- F-sports: ajustes da revisão da fase do admin (04.3). Cinco correções, cada uma sem mudar o que o app chama hoje:
 --   1. set_user_blocked recusa valor nulo (antes, nulo desbloqueava sem avisar).
 --   2. plain_text junta o acento solto ao acento composto, como o plainText do app (a busca de usuários achava só um dos dois).
 --   3. admin_revoke_invites ganha p_before: "revogar todos" só apaga os links que existiam quando o admin olhou a lista.
 --   4. Trava de notas ao tirar um jogador do time: dois jogadores que se avaliaram e saem ao mesmo tempo não se travam mais.
+--   5. Dar nota passa a pedir a trava do time primeiro, na mesma ordem das funções (time, depois elenco): o raro impasse
+--      entre uma nota nova e set_team_manager (ou outra função que trava time e elenco) deixa de existir.
 -- Vem depois de 20261217100000_admin.sql e da versão nova de 20261218000000_modo_dois_times.sql.
 -- NÃO pode ser colada de novo: ela avisa e não muda nada.
 
@@ -87,6 +89,23 @@ end $$;
 revoke execute on function public.lock_member_ratings() from public, anon, authenticated;
 create trigger lock_member_ratings before delete on public.team_members
   for each row execute function public.lock_member_ratings();
+
+-- ───────── 5. Dar nota respeita a ordem das travas ─────────
+-- As funções do app travam o time e só depois o elenco (esporte, time, jogo, elenco). Já gravar uma nota direto na tabela
+-- trava o elenco primeiro (a chave de peer_ratings para team_members) e o time depois. Se uma função que segura o time
+-- espera o elenco que a nota segura, e a nota espera o time, o Postgres derruba uma delas com 40P01 (visto 1 vez em
+-- 240 mil chamadas do estresse de 90 s). O gatilho abaixo pede o time (for key share) ANTES de tudo, na ordem das funções.
+-- for key share só espera quem trava o time por inteiro (for update); não atrapalha leitura nem outra nota.
+-- security definer pelo mesmo motivo do gatilho de cima: a RLS de teams não mostra todo time a quem avalia.
+create function public.lock_rating_team() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.teams where id = new.team_id for key share;
+  return new;
+end $$;
+revoke execute on function public.lock_rating_team() from public, anon, authenticated;
+create trigger lock_rating_team before insert on public.peer_ratings
+  for each row execute function public.lock_rating_team();
 
 commit;
 
