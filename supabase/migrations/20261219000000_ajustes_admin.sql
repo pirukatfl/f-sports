@@ -91,16 +91,19 @@ create trigger lock_member_ratings before delete on public.team_members
   for each row execute function public.lock_member_ratings();
 
 -- ───────── 5. Dar nota respeita a ordem das travas ─────────
--- As funções do app travam o time e só depois o elenco (esporte, time, jogo, elenco). Já gravar uma nota direto na tabela
--- trava o elenco primeiro (a chave de peer_ratings para team_members) e o time depois. Se uma função que segura o time
--- espera o elenco que a nota segura, e a nota espera o time, o Postgres derruba uma delas com 40P01 (visto 1 vez em
--- 240 mil chamadas do estresse de 90 s). O gatilho abaixo pede o time (for key share) ANTES de tudo, na ordem das funções.
--- for key share só espera quem trava o time por inteiro (for update); não atrapalha leitura nem outra nota.
+-- As funções do app travam o time e só depois o elenco (esporte, time, jogo, elenco). Gravar uma nota direto na tabela
+-- pode travar o elenco primeiro (a chave de peer_ratings para team_members) e o time depois, conforme a ordem em que o
+-- Postgres confere as chaves (ela segue o nome dos gatilhos internos, com o número do objeto como texto). Se uma função
+-- segura o time e espera o elenco que a nota segura, e a nota espera o time, o Postgres derruba uma delas com 40P01
+-- (visto 1 vez em 240 mil chamadas do estresse de 90 s). O gatilho abaixo pede o time ANTES de tudo, na ordem das funções.
+-- É for no key update, e não for key share: com key share, vários gatilhos seguram o mesmo time ao mesmo tempo e os
+-- impasses entre eles e as funções (for update) ficaram MAIS frequentes no estresse (8 a 12 em 90 s). Com no key update
+-- cada nota espera a sua vez no time, uma de cada vez, e o estresse deu 0. Só a nota nova espera; leitura nunca espera.
 -- security definer pelo mesmo motivo do gatilho de cima: a RLS de teams não mostra todo time a quem avalia.
 create function public.lock_rating_team() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform 1 from public.teams where id = new.team_id for key share;
+  perform 1 from public.teams where id = new.team_id for no key update;
   return new;
 end $$;
 revoke execute on function public.lock_rating_team() from public, anon, authenticated;

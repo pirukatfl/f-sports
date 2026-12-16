@@ -1,8 +1,8 @@
 // Dois ou três jogadores que se avaliaram saem do time ao mesmo tempo. Sem a trava, o apagar em cascata das notas dá 40P01.
-// Uso: node race.mjs [rodadas]. Roda duas vezes: só com a admin e a 20261218 (sem a trava) e com a 20261219 (com a trava).
+// Uso: node race.mjs [rodadas] [com]  (o segundo argumento 'com' pula a rodada sem a trava, que é lenta: cada impasse espera 1 s). Roda duas vezes: só com a admin e a 20261218 (sem a trava) e com a 20261219 (com a trava).
 import { fresh, files, as, root, client, applyBase, applyNew } from './lib.mjs'; import { seed, U, T } from './seed.mjs';
 const rounds = Number(process.argv[2] ?? 700);
-for (const [titulo, apply, db] of [['SEM a trava (admin + 20261218)', applyBase, 'race0'], ['COM a trava (+ 20261219)', applyNew, 'race1']]) {
+for (const [titulo, apply, db] of [['SEM a trava (admin + 20261218)', applyBase, 'race0'], ['COM a trava (+ 20261219)', applyNew, 'race1']].filter((x) => process.argv[3] !== 'com' || x[2] === 'race1')) {
   const c = await fresh(db, files); await seed(c); await apply(c);
   const sk = (await c.query("select key from public.skills where sport = 'futsal' and active order by sort, key")).rows.map((r) => r.key);
   const ks = await Promise.all([2, 3, 4].map(async () => client(db)));
