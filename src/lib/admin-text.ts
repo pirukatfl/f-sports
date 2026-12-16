@@ -207,6 +207,34 @@ export function revoked(n: number): string {
 
 export const REVOKE_GONE = 'Esse link já não valia mais. A lista foi atualizada.';
 
+// "Revogar todos" só apaga o que o admin viu (admin_revoke_invites com p_before): o limite é o created_at do link mais
+// novo da tela, no texto inteiro que o banco devolveu, com os microssegundos. Passar pelo Date arredondaria para baixo
+// e deixaria o link mais novo de fora.
+const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:\d{2})?)$/;
+
+/** Um timestamptz como o PostgREST devolve ("2026-12-15T10:00:00.123456+00:00"). */
+export function isStamp(v: unknown): v is string {
+  return typeof v === 'string' && STAMP.test(v) && !Number.isNaN(Date.parse(v));
+}
+
+/** O mais novo dos timestamps, no texto original; null se a lista é vazia. */
+export function newestStamp(stamps: readonly string[]): string | null {
+  const key = (s: string): [number, number] => [Date.parse(s), Number(((/\.(\d+)/.exec(s)?.[1] ?? '').padEnd(6, '0')).slice(3, 6))];
+  let best: string | null = null;
+  for (const s of stamps) {
+    if (!isStamp(s)) continue;
+    if (best === null) { best = s; continue; }
+    const [a, b] = [key(s), key(best)];
+    if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) best = s;
+  }
+  return best;
+}
+
+/** O PostgREST não achou a função com estes argumentos: a 20261219000000_ajustes_admin.sql ainda não foi aplicada. */
+export function isMissingRpc(code: string | undefined): boolean {
+  return code === 'PGRST202' || code === '42883';
+}
+
 // ───────── Dono do time [P D-05] ─────────
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
+import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, isMissingRpc, isStamp, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
@@ -191,6 +191,44 @@ export async function revokeInvites(teamId: string, ref: string | null): Promise
   // Com ou sem sucesso: a lista da tela pode estar velha.
   refresh(teamId);
   if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'convite') };
+  if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
+  return { ok: true, msg: revoked(data) };
+}
+
+/**
+ * "Revogar todos": só os links que a tela mostrava (`refs`), nunca um criado depois (`before` = o created_at do mais
+ * novo que a tela viu). Com a 20261219000000_ajustes_admin.sql, uma chamada com p_before decide tudo no banco. Sem ela
+ * (o banco responde que a função com p_before não existe), cada link da tela é revogado pelo seu final, com a chamada
+ * antiga: o resultado é o mesmo, só que em várias chamadas.
+ */
+export async function revokeAllInvites(teamId: string, refs: unknown, before: unknown): Promise<InviteResult> {
+  const supabase = await requireAdmin();
+  const shown = Array.isArray(refs) && refs.length > 0 && refs.length <= 200 && refs.every((r) => typeof r === 'string' && INVITE_REF.test(r)) ? (refs as string[]) : null;
+  if (shown === null || !isStamp(before)) return { ok: false, msg: adminFail(undefined, 'convite') };
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail(found.code, 'convite') };
+  }
+  const all = await supabase.rpc('admin_revoke_invites', { p_team: found.team.id, p_ref: null, p_before: before });
+  let data: unknown = all.data;
+  let failed: { code: string | undefined } | null = all.error;
+  if (failed && isMissingRpc(failed.code)) {
+    let total = 0;
+    failed = null;
+    for (const ref of shown) {
+      const one = await supabase.rpc('admin_revoke_invites', { p_team: found.team.id, p_ref: ref });
+      if (one.error || typeof one.data !== 'number') {
+        failed = { code: one.error?.code };
+        break;
+      }
+      total += one.data;
+    }
+    data = total;
+  }
+  // Com ou sem sucesso: a lista da tela pode estar velha.
+  refresh(teamId);
+  if (failed || typeof data !== 'number') return { ok: false, msg: adminFail(failed?.code, 'convite') };
   if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
   return { ok: true, msg: revoked(data) };
 }

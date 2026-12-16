@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { inviteBy, invitesTitle, inviteUntil, revokeAllQuestion, revokeQuestion } from '@/lib/admin-text';
-import { revokeInvites } from './actions';
+import { revokeAllInvites, revokeInvites } from './actions';
 
 export type InviteLine = {
   /** Os últimos 12 caracteres do link: o link inteiro nunca chega aqui (D-13). */
@@ -19,13 +19,25 @@ export type InviteLine = {
  * Depois de revogar, a lista nova vem do servidor (a action revalida a página), o resultado vai para uma região
  * `role="status"` sempre montada e o foco vai para o h2, porque o botão tocado some junto com o cartão.
  */
-export function InvitesTab({ teamId, teamName, invites }: { teamId: string; teamName: string; invites: InviteLine[] }) {
+export function InvitesTab({
+  teamId,
+  teamName,
+  invites,
+  before,
+}: {
+  teamId: string;
+  teamName: string;
+  invites: InviteLine[];
+  /** O created_at do link mais novo da lista, no texto do banco: "Revogar todos" não passa dele. */
+  before: string | null;
+}) {
   const title = useRef<HTMLHeadingElement>(null);
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
+  /** `ref` = um link; null = todos os da lista que a tela mostra (e só eles). */
   async function revoke(ref: string | null): Promise<string | void> {
     setResult(null);
-    const r = await revokeInvites(teamId, ref);
+    const r = ref === null ? await revokeAllInvites(teamId, invites.map((i) => i.ref), before) : await revokeInvites(teamId, ref);
     // Falha de verdade: o texto aparece junto do botão e o foco volta a ele (ConfirmInline).
     if (!r.ok && !r.gone) return r.msg;
     setResult(r);
@@ -39,7 +51,7 @@ export function InvitesTab({ teamId, teamName, invites }: { teamId: string; team
           <h2 ref={title} tabIndex={-1} className="label accent" style={{ scrollMarginTop: 'var(--section)' }}>
             {invitesTitle(invites.length)}
           </h2>
-          {invites.length >= 2 && (
+          {invites.length >= 2 && before !== null && (
             <ConfirmInline
               tall
               trigger="Revogar todos"

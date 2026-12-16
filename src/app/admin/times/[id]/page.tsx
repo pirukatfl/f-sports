@@ -5,7 +5,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
-import { ownerLine, ownerOption } from '@/lib/admin-text';
+import { newestStamp, ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
@@ -193,6 +193,7 @@ export default async function AdminTeamPage({
       <InvitesTab
         teamId={team.id}
         teamName={team.name}
+        before={newestStamp(rows.map((r) => r.created_at))}
         invites={rows.map((r) => ({
           ref: r.ref,
           by: r.created_by_name,
