@@ -252,3 +252,27 @@ export function pickTeamId(ids: readonly string[], fromUrl?: string, fromCookie?
   if (fromCookie !== undefined && ids.includes(fromCookie)) return fromCookie;
   return ids[0];
 }
+
+/** Habilidade com o estado, para a aba Notas do painel (que mostra também as desativadas). */
+export type NoteSkill = Skill & { active: boolean };
+export type NoteLine = NoteSkill & { score: number };
+
+/**
+ * As notas de um autor, na ordem da tela: habilidades ativas primeiro (na ordem do esporte), depois as desativadas,
+ * depois qualquer chave que o esporte não conhece mais (sem nome próprio: vale a chave, e conta como desativada).
+ * `scores` vem do banco como objeto de chave → nota; valor que não é número é ignorado.
+ */
+export function orderedNotes(skills: readonly NoteSkill[], scores: Record<string, unknown>): NoteLine[] {
+  const known = new Set(skills.map((k) => k.key));
+  const lines: NoteLine[] = [];
+  const take = (k: NoteSkill) => {
+    const v = Object.hasOwn(scores, k.key) ? scores[k.key] : undefined;
+    if (typeof v === 'number') lines.push({ ...k, score: v });
+  };
+  skills.filter((k) => k.active).forEach(take);
+  skills.filter((k) => !k.active).forEach(take);
+  for (const key of Object.keys(scores).sort()) {
+    if (!known.has(key)) take({ key, label: key, short: null, active: false });
+  }
+  return lines;
+}

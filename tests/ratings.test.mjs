@@ -33,6 +33,7 @@ import {
   nextPending,
   peerSaved,
   pickTeamId,
+  orderedNotes,
 } from '../src/lib/ratings.ts';
 
 const PEER_GENERIC = 'Não foi possível enviar a avaliação. Verifique a conexão e tente de novo.';
@@ -298,4 +299,25 @@ test('shownScore e countedAverages (mínimo de 2 votos)', () => {
     ]),
     [70.5],
   );
+});
+
+test('orderedNotes: ativas primeiro, desativadas depois, chave desconhecida por último', () => {
+  const skills = [
+    { key: 'passe', label: 'Passe', short: 'PAS', active: true },
+    { key: 'folego', label: 'Fôlego', short: 'FOL', active: false },
+    { key: 'chute', label: 'Chute', short: null, active: true },
+  ];
+  const lines = orderedNotes(skills, { folego: 70, chute: 60, zeta: 55, passe: 80, __proto__x: 'x' });
+  assert.deepEqual(
+    lines.map((l) => [l.key, l.score, l.active]),
+    [
+      ['passe', 80, true],
+      ['chute', 60, true],
+      ['folego', 70, false],
+      ['zeta', 55, false],
+    ],
+  );
+  assert.equal(lines[3].label, 'zeta');
+  assert.deepEqual(orderedNotes(skills, {}), []);
+  assert.deepEqual(orderedNotes(skills, { toString: 80 }).map((l) => l.key), ['toString']);
 });

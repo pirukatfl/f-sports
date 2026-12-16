@@ -19,6 +19,7 @@ import {
   cleanSearch,
   clearedText,
   countTitle,
+  deleteRatingsLabel,
   deleteRatingsQuestion,
   deleteTeamQuestion,
   deleteTeamText,
@@ -44,6 +45,8 @@ import {
   photoCopy,
   plainText,
   ratingNote,
+  ratingTag,
+  ratingsListLabel,
   ratingsDate,
   ratingsDeleted,
   ratingsTitle,
@@ -274,6 +277,12 @@ test('notas (D-07)', () => {
     'Apagar todas as notas que Caio Lima deu para Ana Souza neste time? A média muda na hora e não dá para desfazer. Caio Lima pode avaliar de novo.',
   );
   assert.equal(ratingsDeleted('Caio Lima', 'Ana Souza'), 'Notas de Caio Lima para Ana Souza apagadas.');
+  assert.deepEqual(ratingTag('Passe', 'PAS', 80), { text: 'PAS 80', read: 'Passe, 80' });
+  assert.deepEqual(ratingTag('Folego', 'FOL', 70, false), { text: 'FOL 70 · desativada', read: 'Folego, 70, desativada' });
+  assert.deepEqual(ratingTag('Passe', null, 80), { text: 'Passe 80', read: 'Passe, 80' });
+  assert.deepEqual(ratingTag('Passe', '  ', 80), { text: 'Passe 80', read: 'Passe, 80' });
+  assert.equal(deleteRatingsLabel('Caio Lima', 'Ana Souza'), 'Apagar as notas de Caio Lima para Ana Souza');
+  assert.equal(ratingsListLabel(4), 'Notas dos colegas, 4');
   assert.equal(RATINGS_GONE, 'Essas notas já tinham sido apagadas. A lista foi atualizada.');
 });
 
