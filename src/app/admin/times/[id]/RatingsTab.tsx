@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Avatar } from '@/components/Avatar';
 import { noRatings, noSelf, ratingNote, ratingTag, ratingsDate, soloRatings } from '@/lib/admin-text';
-import { RECEIVED, fmt, orderedNotes, overall, type NoteSkill, type SheetData } from '@/lib/ratings';
+import { TEAM_NOTES, fmt, orderedNotes, overall, type NoteSkill, type SheetData } from '@/lib/ratings';
 import { OpenHeading, PeerNotes, RatingTag, type NoteAuthor } from './PeerNotes';
 
 export type NotesPlayer = {
@@ -54,7 +54,7 @@ export function RatingsTab({
       <div className={open ? 'main desktop-only' : 'main'}>
         <section className="section roomy">
           <h2 className="label accent">De quem são as notas</h2>
-          <p className="muted">{ratingsOpen ? RECEIVED.tabHelp : 'Só o admin vê quem deu cada nota. O time vê só as médias.'}</p>
+          <p className="muted">{ratingsOpen ? TEAM_NOTES.tabHelp : 'Só o admin vê quem deu cada nota. O time vê só as médias.'}</p>
         </section>
         <section className="section">
           <ul className="list">

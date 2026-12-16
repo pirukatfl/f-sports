@@ -177,7 +177,7 @@ export async function markPresence(teamId: string, gameId: string, userId: strin
 }
 
 /**
- * O dono abre ou fecha as notas do time (D-15): com elas abertas, cada jogador vê quem deu as notas que recebeu.
+ * O dono abre ou fecha as notas do time (D-15): com elas abertas, o dono e os administradores do time veem quem deu cada nota.
  * Nada aqui decide quem pode: set_team_ratings_visible recusa quem não é o dono nem admin (42501, também o
  * administrador do time). O texto do erro é fixo, nunca o do banco.
  */

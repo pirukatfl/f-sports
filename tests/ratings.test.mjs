@@ -40,7 +40,7 @@ import {
   ratingsOpenError,
   receivedList,
   RATINGS_OPEN,
-  RECEIVED,
+  TEAM_NOTES,
 } from '../src/lib/ratings.ts';
 
 const PEER_GENERIC = 'Não foi possível enviar a avaliação. Verifique a conexão e tente de novo.';
@@ -333,20 +333,20 @@ test('raterNotice: o aviso da D-07 e o das notas abertas (D-15)', () => {
   assert.equal(raterNotice(false, 'Ana'), 'O time não vê quem deu cada nota. O administrador do app vê.');
   assert.equal(
     raterNotice(true, 'Ana'),
-    'Neste time, o dono deixou cada jogador ver quem deu as notas que recebeu. Ana vai ver estas notas com o seu nome. O administrador do app também vê.',
+    'Neste time, o dono e os administradores do time veem quem deu cada nota. Eles vão ver as notas que você der para Ana, com o seu nome. O administrador do app também vê.',
   );
   // O nome só entra no aviso do time aberto.
   assert.ok(!raterNotice(false, 'Ana').includes('Ana'));
 });
 
 test('ratingsOpenHelp, ratingsOpenDone e ratingsOpenError', () => {
-  assert.equal(ratingsOpenHelp(false), 'Hoje o time vê só as médias. Só o administrador do app vê quem deu cada nota.');
+  assert.equal(ratingsOpenHelp(false), 'Hoje o time vê só as médias. Marque para o dono e os administradores do time verem quem deu cada nota.');
   assert.equal(
     ratingsOpenHelp(true),
-    'Cada jogador vê quem deu as notas que recebeu neste time e os valores. Ninguém vê as notas dadas a outra pessoa.',
+    'O dono e os administradores do time veem quem deu cada nota e os valores. Os outros jogadores veem só as médias.',
   );
-  assert.equal(ratingsOpenDone(true), 'Notas abertas: cada jogador já vê quem deu as notas que recebeu.');
-  assert.equal(ratingsOpenDone(false), 'Notas fechadas: o time volta a ver só as médias.');
+  assert.equal(ratingsOpenDone(true), 'Notas abertas: o dono e os administradores do time já veem quem deu cada nota.');
+  assert.equal(ratingsOpenDone(false), 'Notas fechadas: o time vê só as médias.');
   assert.equal(ratingsOpenError('42501'), 'Só o dono pode abrir ou fechar as notas do time.');
   assert.equal(ratingsOpenError('P0002'), 'Este time não existe mais.');
   const generic = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -356,20 +356,20 @@ test('ratingsOpenHelp, ratingsOpenDone e ratingsOpenError', () => {
   assert.equal(ratingsOpenError('toString'), generic);
 });
 
-test('textos do cartão e da página Quem te avaliou', () => {
+test('textos do cartão e da página Notas do time', () => {
   assert.equal(RATINGS_OPEN.title, 'Notas abertas no time');
-  assert.equal(RATINGS_OPEN.check, 'Cada jogador vê quem deu as notas que recebeu');
+  assert.equal(RATINGS_OPEN.check, 'O dono e os administradores do time veem as notas');
   assert.equal(RATINGS_OPEN.confirm, 'Abrir as notas');
   assert.equal(RATINGS_OPEN.keep, 'Manter fechadas');
   assert.equal(RATINGS_OPEN.pending, 'Abrindo…');
   // A pergunta avisa que as notas já dadas também aparecem (T-04.3-70).
   assert.ok(RATINGS_OPEN.question.includes('também as que foram dadas antes de hoje'));
-  assert.equal(RECEIVED.title, 'Quem te avaliou');
-  assert.equal(RECEIVED.back, 'Voltar ao time');
-  assert.equal(RECEIVED.empty, 'Ninguém do time te avaliou ainda.');
-  assert.equal(RECEIVED.closed, 'As notas deste time estão fechadas: o time vê só as médias.');
-  assert.ok(RECEIVED.help.includes('Só você vê esta lista.'));
-  assert.ok(RECEIVED.tabHelp.includes('o dono abriu as notas'));
+  assert.equal(TEAM_NOTES.title, 'Notas do time');
+  assert.equal(TEAM_NOTES.back, 'Voltar ao time');
+  assert.ok(TEAM_NOTES.help.includes('dono e os administradores'));
+  assert.ok(TEAM_NOTES.closed.includes('dono e os administradores'));
+  assert.ok(RATINGS_OPEN.check.includes('administradores do time'));
+  assert.ok(TEAM_NOTES.tabHelp.includes('o dono abriu as notas'));
 });
 
 test('receivedList: um item por colega, tags ativas na ordem do esporte e desativadas por último', () => {

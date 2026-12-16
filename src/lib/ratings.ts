@@ -284,51 +284,53 @@ export function orderedNotes(skills: readonly NoteSkill[], scores: Record<string
 const NOTICE_CLOSED = 'O time não vê quem deu cada nota. O administrador do app vê.';
 
 /**
- * `p#quem-ve` de /avaliar: o que quem avalia precisa saber antes de enviar. Com as notas abertas no time o aviso
- * diz o primeiro nome de quem recebe a nota; fechado, o texto da D-07, sem nome.
+ * `p#quem-ve` de /avaliar: o que quem avalia precisa saber antes de enviar. Com as notas abertas, o dono e os
+ * administradores do time veem o nome de quem deu; fechado, o texto da D-07.
  */
 export function raterNotice(open: boolean, first: string): string {
   return open
-    ? `Neste time, o dono deixou cada jogador ver quem deu as notas que recebeu. ${first} vai ver estas notas com o seu nome. O administrador do app também vê.`
+    ? `Neste time, o dono e os administradores do time veem quem deu cada nota. Eles vão ver as notas que você der para ${first}, com o seu nome. O administrador do app também vê.`
     : NOTICE_CLOSED;
 }
 
 /** Cartão "Notas abertas no time": o mesmo para o dono e para o admin. */
 export const RATINGS_OPEN = {
   title: 'Notas abertas no time',
-  check: 'Cada jogador vê quem deu as notas que recebeu',
+  check: 'O dono e os administradores do time veem as notas',
   // Abrir mostra também as notas já dadas: a pergunta diz isso antes de gravar.
   question:
-    'Abrir as notas do time? Cada jogador passa a ver quem deu as notas que recebeu neste time e os valores, também as que foram dadas antes de hoje. Ninguém vê as notas dadas a outra pessoa.',
+    'Abrir as notas do time? O dono e os administradores do time passam a ver quem deu cada nota e os valores, também as que foram dadas antes de hoje.',
   confirm: 'Abrir as notas',
   keep: 'Manter fechadas',
   pending: 'Abrindo…',
   group: 'Confirmar a abertura das notas do time',
 } as const;
 
-/** Página "Quem te avaliou" e a ajuda da aba Notas do painel. */
-export const RECEIVED = {
-  title: 'Quem te avaliou',
-  link: 'Quem te avaliou',
+/** Página "Notas do time" e a ajuda da aba Notas do painel. */
+export const TEAM_NOTES = {
+  title: 'Notas do time',
+  link: 'Notas do time',
   back: 'Voltar ao time',
-  help: 'O dono deste time deixou cada jogador ver quem deu as notas que recebeu. Só você vê esta lista.',
-  empty: 'Ninguém do time te avaliou ainda.',
-  closed: 'As notas deste time estão fechadas: o time vê só as médias.',
-  tabHelp: 'Neste time o dono abriu as notas: cada jogador também vê quem deu as notas que recebeu. O admin vê todas.',
+  backList: 'Voltar aos jogadores',
+  help: 'Toque num jogador para ver quem deu nota a ele. Só o dono e os administradores do time veem esta página.',
+  empty: 'Ninguém do time deu nota a esta pessoa ainda.',
+  closed: 'Só o dono e os administradores do time veem as notas, e só com as notas abertas.',
+  missing: 'As notas do time ainda não foram liberadas no banco.',
+  tabHelp: 'Neste time o dono abriu as notas: o dono e os administradores do time também veem quem deu cada nota.',
 } as const;
 
 /** Ajuda embaixo da caixa, conforme o estado salvo. */
 export function ratingsOpenHelp(open: boolean): string {
   return open
-    ? 'Cada jogador vê quem deu as notas que recebeu neste time e os valores. Ninguém vê as notas dadas a outra pessoa.'
-    : 'Hoje o time vê só as médias. Só o administrador do app vê quem deu cada nota.';
+    ? 'O dono e os administradores do time veem quem deu cada nota e os valores. Os outros jogadores veem só as médias.'
+    : 'Hoje o time vê só as médias. Marque para o dono e os administradores do time verem quem deu cada nota.';
 }
 
 /** Resultado de gravar a escolha. */
 export function ratingsOpenDone(open: boolean): string {
   return open
-    ? 'Notas abertas: cada jogador já vê quem deu as notas que recebeu.'
-    : 'Notas fechadas: o time volta a ver só as médias.';
+    ? 'Notas abertas: o dono e os administradores do time já veem quem deu cada nota.'
+    : 'Notas fechadas: o time vê só as médias.';
 }
 
 const OPEN_GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -343,7 +345,7 @@ export function ratingsOpenError(code: string | undefined): string {
   return (code !== undefined && OPEN_ERRORS.get(code)) || OPEN_GENERIC;
 }
 
-/** Uma linha de my_team_ratings: quem deu, quando mudou por último e `scores` = { habilidade: nota }. */
+/** Uma linha de team_player_ratings: quem deu, quando mudou por último e `scores` = { habilidade: nota }. */
 export type ReceivedRow = { rater_id: string; rater_name: string; updated_at: string; scores: Record<string, unknown> | null };
 export type ReceivedTag = { key: string; text: string; read: string; off: boolean };
 export type ReceivedItem = { id: string; name: string; updated: string; avg: number | null; tags: ReceivedTag[] };

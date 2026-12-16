@@ -343,7 +343,7 @@ export function GameForm({
         {editing ? (
           <div className="row">
             <button type="submit" className="btn btn-dark" style={{ minHeight: 44 }} aria-disabled={isPending || undefined}>
-              {isPending ? 'Salvando…' : 'Salvar jogo'}
+              {isPending ? 'Salvando…' : weekly ? 'Salvar recorrência' : 'Salvar jogo'}
             </button>
             <button type="button" className="btn" style={{ minHeight: 44 }} aria-disabled={isPending || undefined} onClick={cancel}>
               Descartar mudanças
@@ -351,7 +351,7 @@ export function GameForm({
           </div>
         ) : (
           <button type="submit" className={submitClassName} aria-disabled={isPending || undefined}>
-            {isPending ? 'Abrindo…' : 'Abrir jogo'}
+            {weekly ? (isPending ? 'Salvando…' : 'Salvar recorrência') : isPending ? 'Abrindo…' : 'Abrir jogo'}
           </button>
         )}
       </form>

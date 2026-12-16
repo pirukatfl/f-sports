@@ -19,7 +19,7 @@ import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
-import { buildSheet, fmt, mean, RECEIVED, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
 import { formationNote, rosterTag } from '@/lib/team';
@@ -407,10 +407,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 ? 'Média das notas dos colegas neste time.'
                 : 'Sua autoavaliação, até 2 colegas te avaliarem neste time.'}
             </p>
-            {/* D-15: com as notas abertas, a página lê só o que o jogador recebeu; fechada, nem o link aparece. */}
-            {team.ratings_visible === true && (
+            {/* D-15: com as notas abertas, o dono e os administradores do time veem quem deu cada nota. */}
+            {canManage && team.ratings_visible === true && (
               <Link className="btn btn-sm" href={`${base}/notas`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
-                {RECEIVED.link}
+                {TEAM_NOTES.link}
               </Link>
             )}
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
