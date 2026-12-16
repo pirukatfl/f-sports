@@ -46,6 +46,27 @@ language sql immutable set search_path = '' as $$
   select lower(regexp_replace(normalize(t, nfd), U&'[\0300-\036F]', '', 'g'));
 $$;
 
+-- ───────── 3. admin_revoke_invites só apaga o que o admin viu ─────────
+-- p_before = o created_at do link mais novo que a tela mostrava: link criado depois disso não é apagado.
+-- Uma versão só, com o terceiro argumento opcional: a chamada de hoje (p_team, p_ref) ou só (p_team) continua valendo.
+-- Um create novo ao lado do antigo deixaria a chamada de dois argumentos ambígua, por isso o drop.
+drop function public.admin_revoke_invites(uuid, text);
+create function public.admin_revoke_invites(p_team uuid, p_ref text default null, p_before timestamptz default null)
+returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  delete from public.team_invites
+   where team_id = p_team and expires_at > now()
+     and (p_ref is null or right(token::text, 12) = p_ref)
+     and (p_before is null or created_at <= p_before);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.admin_revoke_invites(uuid, text, timestamptz) from public, anon;
+grant execute on function public.admin_revoke_invites(uuid, text, timestamptz) to authenticated;
+
 commit;
 
 notify pgrst, 'reload schema';
