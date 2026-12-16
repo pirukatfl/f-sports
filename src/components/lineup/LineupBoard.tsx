@@ -107,7 +107,14 @@ export function LineupBoard({
   // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
   const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
   // O modo vem do time (teams.lineup_two); o clique muda na hora e o banco confirma em seguida.
+  // Como em RatingsOpen: se a página chega com outro valor (o dono, outro administrador do time ou o admin mudou o modo),
+  // a tela também muda; o refresh ao voltar para o app não mantém o estado antigo.
   const [twoTeams, setTwoTeams] = useState(lineupTwo || sided.some((p) => p.slot !== null && p.side === 2));
+  const [seenTwo, setSeenTwo] = useState(lineupTwo);
+  if (lineupTwo !== seenTwo) {
+    setSeenTwo(lineupTwo);
+    setTwoTeams(lineupTwo || sided.some((p) => p.slot !== null && p.side === 2));
+  }
   function chooseTeams(two: boolean) {
     if (two === twoTeams) return;
     setTwoTeams(two);
