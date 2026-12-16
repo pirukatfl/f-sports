@@ -20,7 +20,7 @@ export type TeamList = {
 };
 
 type SportRow = { key: string; label: string; formation: string };
-type TeamRow = { sport: string; team_id: string; name: string; members: number; formation: string | null };
+type SportTeamRow = { sport: string; team_id: string; name: string; members: number; formation: string | null };
 
 /**
  * Todos os times, agrupados por esporte, com o dono. `q` vazio = todos; senão só os que têm `q` no nome do time ou
@@ -44,7 +44,7 @@ export async function readTeams(db: Db, q: string): Promise<TeamList> {
 
   const sports: SportRow[] = sportsRes.data ?? [];
   const counts: { teams: number }[] = countsRes.data ?? [];
-  const teams: TeamRow[] = teamsRes.data ?? [];
+  const teams: SportTeamRow[] = teamsRes.data ?? [];
 
   const owners = new Map<string, string>();
   for (const m of ownersRes.data ?? []) {

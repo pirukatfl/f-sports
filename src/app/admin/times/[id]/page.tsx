@@ -15,6 +15,7 @@ import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
+import type { AdminTeamRow } from '@/lib/team-write';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
@@ -25,17 +26,6 @@ import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
-
-type TeamRow = {
-  id: string;
-  name: string;
-  sport: string;
-  owner_id: string;
-  owner_name: string;
-  formation: string | null;
-  lineup_two: boolean;
-  ratings_visible: boolean;
-};
 
 /** As partes do time, na ordem da tela (UI-SPEC §6). */
 const TABS = [
@@ -73,7 +63,7 @@ export default async function AdminTeamPage({
       .order('user_id'),
   ]);
   if (teamRes.error || membersRes.error) throw new Error('admin: leitura falhou');
-  const team = teamRes.data as TeamRow | null;
+  const team = teamRes.data as AdminTeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
 
