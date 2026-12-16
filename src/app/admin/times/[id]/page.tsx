@@ -34,6 +34,7 @@ type TeamRow = {
   owner_name: string;
   formation: string | null;
   lineup_two: boolean;
+  ratings_visible: boolean;
 };
 
 /** As partes do time, na ordem da tela (UI-SPEC §6). */
@@ -175,6 +176,7 @@ export default async function AdminTeamPage({
             ownerName={team.owner_name}
             ownerBlocked={owner?.blocked_at != null}
             candidates={candidates}
+            ratingsOpen={team.ratings_visible === true}
           />
           <DeleteTeam teamId={team.id} teamName={team.name} players={players.length} />
         </div>
@@ -191,6 +193,7 @@ export default async function AdminTeamPage({
         anyNotes={anyNotes}
         skills={allSkills}
         openId={openId}
+        ratingsOpen={team.ratings_visible === true}
         raters={(ratersRes?.data ?? null) as RaterRow[] | null}
       />
     );

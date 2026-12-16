@@ -10,6 +10,7 @@ import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write'
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { cleanName } from '@/lib/profile';
+import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
 
@@ -233,6 +234,26 @@ export async function passOwner(teamId: string, userId: string): Promise<TeamAct
   }
   if (error.code === 'PT409') return { ok: false, msg: passBlocked(next) };
   return { ok: false, msg: adminFail(error.code, 'time') };
+}
+
+// ───────── Notas abertas no time (D-15) ─────────
+
+/**
+ * Abre ou fecha as notas de qualquer time (D-01, D-15). Só set_team_ratings_visible grava: aqui nada escreve em `teams`.
+ * O time vem de admin_team() e o texto do erro é o de sempre do painel, nunca o do banco. Em qualquer desfecho a
+ * página do painel, a do time, "Quem te avaliou" e /avaliar leem o valor de agora.
+ */
+export async function setRatingsVisible(teamId: string, open: boolean): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || typeof open !== 'boolean') return { ok: false, msg: adminFail('P0002', 'time') };
+  const team = await anyTeam(supabase, teamId);
+  const { error } = team
+    ? await supabase.rpc('set_team_ratings_visible', { p_team: team.id, p_visible: open })
+    : { error: { code: 'P0002' } };
+  refresh(teamId);
+  revalidatePath(`/times/${teamId}/notas`);
+  revalidatePath('/avaliar');
+  return error ? { ok: false, msg: adminFail(error.code, 'time') } : { ok: true, msg: ratingsOpenDone(open) };
 }
 
 // ───────── Apagar o time (D-06) ─────────
