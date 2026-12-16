@@ -12,7 +12,6 @@ import {
   DRAW_FEW,
   DRAW_MODES,
   DRAW_PRESENCE,
-  DRAW_SAVED,
   draw,
   drawDate,
   leftText,
@@ -51,7 +50,8 @@ const plainFieldset = { border: 0, padding: 0, margin: 0, minWidth: 0 };
 
 /**
  * Sorteio do time (D-04, D-05), igual para o dono e para o admin: cada página passa a sua action em `save`.
- * O sorteio roda aqui, no toque do botão (nunca no render nem no servidor); só "Salvar sorteio" grava.
+ * O sorteio roda aqui, no toque do botão (nunca no render nem no servidor), e já é gravado, assim como cada ajuste.
+ * Se a gravação falhar, a prévia fica na tela com "Salvar sorteio" para tentar de novo. Vale até o fim do dia do jogo.
  */
 export function DrawBoard({
   players,
@@ -134,8 +134,8 @@ export function DrawBoard({
       const why = goalBlock(placed(shown.picks), placed(picks), goalkeeperKey(sport), game?.list ?? null);
       if (why) return void toast.warning(why);
     }
-    // Mexer no sorteio salvo abre uma prévia a partir dele; quem saiu do time fica de fora.
-    setPreview(
+    // Mexer no sorteio salvo parte dele; quem saiu do time fica de fora. A prévia segura a tela enquanto grava.
+    salvar(
       preview
         ? { ...preview, picks }
         : {
@@ -146,6 +146,7 @@ export function DrawBoard({
             names: new Map(players.map((p) => [p.user_id, p.name])),
             from: game ? { id: game.id, key: presenceKey(game.list) } : null,
           },
+      false,
     );
   }
 
@@ -187,15 +188,17 @@ export function DrawBoard({
       score: p.overall,
       position: positions ? (positions.get(p.user_id) ?? null) : p.position,
     }));
-    setPreview({
-      mode,
-      formation: config.formation,
-      goalkeeper: config.goalkeeper,
-      picks: draw(people, mode, setup, Math.random),
-      names: new Map(players.map((p) => [p.user_id, p.name])),
-      from: game ? { id: game.id, key: presenceKey(game.list) } : null,
-    });
-    toast.info(DRAW_DONE);
+    salvar(
+      {
+        mode,
+        formation: config.formation,
+        goalkeeper: config.goalkeeper,
+        picks: draw(people, mode, setup, Math.random),
+        names: new Map(players.map((p) => [p.user_id, p.name])),
+        from: game ? { id: game.id, key: presenceKey(game.list) } : null,
+      },
+      true,
+    );
   }
 
   function descartar() {
@@ -206,8 +209,11 @@ export function DrawBoard({
     drawRef.current?.focus();
   }
 
-  function salvar() {
-    if (!preview || isPending || stale) return;
+  /** Grava o sorteio na hora. `fresh` = acabou de ser sorteado (o aviso muda). */
+  function salvar(next: Preview, fresh: boolean) {
+    if (isPending) return;
+    const preview = next;
+    setPreview(preview);
     startTransition(async () => {
       let r: DrawSaveResult;
       try {
@@ -224,12 +230,17 @@ export function DrawBoard({
       startTransition(() => {
         if (r.ok) {
           setPreview(null);
-          toast.success(DRAW_SAVED);
+          if (fresh) toast.success(DRAW_DONE);
         } else if (gone !== undefined) toast.error(leftText(gone));
         else toast.show(r.msg === DRAW_PRESENCE ? 'warning' : 'error', r.msg);
       });
-      if (r.ok) titleRef.current?.focus();
+      if (r.ok && fresh) titleRef.current?.focus();
     });
+  }
+
+  function tentarDeNovo() {
+    if (!preview || isPending || stale) return;
+    salvar(preview, false);
   }
 
   return (
@@ -249,7 +260,7 @@ export function DrawBoard({
         }
         status={
           preview ? (
-            <span className="tag tag-outline">Prévia · não salvo</span>
+            <span className="tag tag-outline">{isPending ? 'Salvando…' : 'Não salvo'}</span>
           ) : (
             saved && <span className="tag tag-soft num">Salvo em {drawDate(saved.createdAt)}</span>
           )
@@ -394,30 +405,30 @@ export function DrawBoard({
 
         {/* Um só botão em acento por estado. Só aria-disabled: `disabled` tiraria o foco do botão. */}
         <div className="row">
-          {preview && (
+          {preview && !isPending && (
             <button
               key="salvar"
               type="button"
               className="btn btn-accent"
               aria-disabled={isPending || stale || undefined}
               // Este botão nasce onde estava "Sortear": o segundo toque de um toque duplo não pode salvar.
-              onClick={(e) => e.detail < 2 && salvar()}
+              onClick={(e) => e.detail < 2 && tentarDeNovo()}
             >
-              {isPending ? 'Salvando…' : 'Salvar sorteio'}
+              Salvar sorteio
             </button>
           )}
           <button
             key="sortear"
             ref={drawRef}
             type="button"
-            className={preview ? 'btn' : 'btn btn-accent'}
+            className={preview && !isPending ? 'btn' : 'btn btn-accent'}
             aria-disabled={blocked || undefined}
             aria-describedby={few ? 'sorteio-pouca-gente' : undefined}
             onClick={sortear}
           >
             {shown ? 'Sortear de novo' : 'Sortear'}
           </button>
-          {preview && (
+          {preview && !isPending && (
             <button key="descartar" type="button" className="btn" aria-disabled={isPending || undefined} onClick={descartar}>
               Descartar
             </button>
@@ -425,7 +436,9 @@ export function DrawBoard({
         </div>
         {shown && (
           <p className="muted">
-            {preview ? 'Salvar troca o sorteio que o time vê. A escalação não muda.' : 'O time vê este sorteio na aba Jogo.'}
+            {preview && !isPending
+              ? 'Não deu para salvar. Salvar troca o sorteio que o time vê; a escalação não muda.'
+              : 'O time vê este sorteio na aba Jogo até o fim do dia do jogo. No dia seguinte ele some e dá para sortear de novo.'}
           </p>
         )}
       </section>

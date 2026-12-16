@@ -306,7 +306,7 @@ export function drawDate(iso: string): string {
   return `${parts.get('day')}/${parts.get('month')} às ${parts.get('hour')}:${parts.get('minute')}`;
 }
 
-export const DRAW_DONE = 'Sorteio feito. Confira e salve para o time ver.';
+export const DRAW_DONE = 'Sorteio feito e salvo. O time já vê na aba Jogo.';
 export const DRAW_SAVED = 'Sorteio salvo. O time já pode ver.';
 export const DRAW_STALE = 'A formação do time mudou. Sorteie de novo.';
 export const DRAW_PRESENCE = 'A lista de presença mudou. Sorteie de novo.';

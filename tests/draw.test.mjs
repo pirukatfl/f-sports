@@ -389,7 +389,7 @@ test('drawDate sai no horário de São Paulo', () => {
 });
 
 test('textos fixos', () => {
-  assert.equal(DRAW_DONE, 'Sorteio feito. Confira e salve para o time ver.');
+  assert.equal(DRAW_DONE, 'Sorteio feito e salvo. O time já vê na aba Jogo.');
   assert.equal(DRAW_SAVED, 'Sorteio salvo. O time já pode ver.');
   assert.equal(DRAW_STALE, 'A formação do time mudou. Sorteie de novo.');
   assert.equal(DRAW_PRESENCE, 'A lista de presença mudou. Sorteie de novo.');
