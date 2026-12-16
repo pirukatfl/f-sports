@@ -18,6 +18,14 @@ import {
 type Db = Awaited<ReturnType<typeof createClient>>;
 /** O dono lê esta linha de `teams` (RLS); o admin, de admin_team(). */
 export type TeamRow = { id: string; sport: string; formation: string | null };
+/** A linha de admin_team(): o que o painel sabe de qualquer time. É um TeamRow com mais colunas. */
+export type AdminTeamRow = TeamRow & {
+  name: string;
+  owner_id: string;
+  owner_name: string;
+  lineup_two: boolean;
+  ratings_visible: boolean;
+};
 
 const fail = (msg: string): TeamResult => ({ ok: false, msg });
 

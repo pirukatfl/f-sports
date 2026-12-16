@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { RatingsOpen } from '@/components/RatingsOpen';
-import { PASS_EMPTY, adminFail, keepOwner, passQuestion, soloOwner } from '@/lib/admin-text';
+import { OWNER_BLOCKED_HELP, PASS_EMPTY, adminFail, keepOwner, passQuestion, soloOwner } from '@/lib/admin-text';
 import { passOwner, renameTeam, setRatingsVisible, type TeamActionResult } from './actions';
 
 const GENERIC = adminFail(undefined, 'time');
 
-export type OwnerCandidate = { id: string; name: string; label: string };
+/** `blocked`: a conta está bloqueada e não pode receber o time; a opção aparece marcada e desligada. */
+export type OwnerCandidate = { id: string; name: string; label: string; blocked: boolean };
 
 /**
  * Aba Time (UI-SPEC §11, §15.4): os cartões "Nome", "Dono" e "Notas abertas no time"; "Apagar time" é o último cartão da página, ao lado.
@@ -182,7 +183,7 @@ function OwnerCard({
             >
               <option value="">Escolha o jogador</option>
               {candidates.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} disabled={c.blocked}>
                   {c.label}
                 </option>
               ))}
@@ -195,6 +196,7 @@ function OwnerCard({
           )}
           <p className="muted" id="dono-ajuda">
             O novo dono cuida da escalação, do jogo e do sorteio. Quem é dono hoje continua no elenco como jogador.
+            {candidates.some((c) => c.blocked) && ` ${OWNER_BLOCKED_HELP}`}
           </p>
 
           <p className="sr-only" role="status" aria-live="polite">

@@ -1,7 +1,7 @@
 -- F-sports · Fase 04.3 (Admin completo): SQL de conferência das migrations
--- 20261217100000_admin.sql e 20261218000000_modo_dois_times.sql.
+-- 20261217100000_admin.sql, 20261218000000_modo_dois_times.sql e 20261219000000_ajustes_admin.sql (blocos 12a e 12b, no fim).
 --
--- Você só precisa dos DOIS primeiros blocos (0 e 1). Os outros são conferência extra.
+-- Você só precisa dos blocos 0 e 1 e, para a 20261219000000, dos 12a e 12b. Os outros são conferência extra.
 --
 -- Como usar (SQL Editor do Supabase, projeto usado pelo app):
 --   * O editor mostra só o resultado da ÚLTIMA consulta: rode UM bloco por vez.
@@ -330,3 +330,68 @@ select public.set_team_manager('TEAM_ID', 'MEMBER_ID', true);
 select set_config('request.jwt.claims', json_build_object('sub', 'MEMBER_ID', 'role', 'authenticated')::text, true);
 select public.set_team_ratings_visible('TEAM_ID', true);
 rollback;
+
+
+-- ───────── Ajustes da revisão (20261219000000_ajustes_admin.sql) ─────────
+
+-- 12a. Pré-voo da 20261219000000_ajustes_admin.sql · só lê · esperado: a primeira linha diz "PODE APLICAR a 20261219000000_ajustes_admin.sql."
+--      (qualquer outra primeira linha diz o que fazer antes; a própria 20261219000000 recusa ser colada duas vezes)
+with estado as (
+  select to_regclass('public.blocked_users') is not null as admin,
+         coalesce((select p.prosrc ~ 'is_team_manager\(' and p.prosrc ~ 'for update' from pg_proc p
+                    where p.oid = to_regprocedure('public.set_lineup_two(uuid,boolean)')), false) as modo_novo,
+         exists (select 1 from pg_trigger where tgrelid = 'public.team_members'::regclass
+                    and tgname = 'lock_member_ratings' and not tgisinternal) as ajustes
+)
+select 1 as ordem, 'O que fazer agora' as item,
+       case when ajustes then 'JÁ APLICADA. Não cole de novo a 20261219000000_ajustes_admin.sql.'
+            when not admin then 'Aplique primeiro a 20261217100000_admin.sql e a 20261218000000_modo_dois_times.sql e rode este bloco de novo.'
+            when not modo_novo then 'Cole a 20261218000000_modo_dois_times.sql (a versão nova) e rode este bloco de novo.'
+            else 'PODE APLICAR a 20261219000000_ajustes_admin.sql.' end as resultado
+  from estado
+union all select 2, '20261217100000_admin.sql', case when admin then 'aplicada' else 'FALTA APLICAR' end from estado
+union all select 3, '20261218000000_modo_dois_times.sql (versão nova)', case when modo_novo then 'aplicada' else 'FALTA APLICAR' end from estado
+union all select 4, '20261219000000_ajustes_admin.sql', case when ajustes then 'aplicada' else 'ainda não aplicada' end from estado
+order by ordem;
+
+-- 12b. Conferência da 20261219000000_ajustes_admin.sql, DEPOIS dela · só lê · esperado: uma linha só, "TUDO CERTO"
+--      (toda outra linha diz o que ficou de fora: bloqueio que aceita nulo, busca que não junta acento solto,
+--      revogar convite sem o limite de data ou repetido, trava de notas (ao sair do time ou ao dar nota) que falta,
+--      desligada ou aberta demais)
+with problemas as (
+  select 1 as ordem, 'set_user_blocked ainda aceita valor nulo' as problema
+   where not coalesce((select p.prosrc ~ 'p_blocked is null' from pg_proc p
+                        where p.oid = to_regprocedure('public.set_user_blocked(uuid,boolean)')), false)
+  union all
+  select 2, 'plain_text não junta acento solto e acento composto'
+   where public.plain_text('Joa' || U&'\0303' || 'o') is distinct from 'joao'
+      or public.plain_text('JOÃO Ção') is distinct from 'joao cao'
+  union all
+  select 3, 'admin_revoke_invites sem p_before, ou com mais de uma versão'
+   where (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
+             and p.proname = 'admin_revoke_invites') <> 1
+      or not coalesce((select p.proargnames @> array['p_before'] from pg_proc p
+                        where p.oid = to_regprocedure('public.admin_revoke_invites(uuid,text,timestamptz)')), false)
+  union all
+  select 4, 'gatilho lock_member_ratings ausente ou desligado em team_members'
+   where not exists (select 1 from pg_trigger where tgrelid = 'public.team_members'::regclass
+                        and tgname = 'lock_member_ratings' and tgenabled = 'O' and not tgisinternal)
+  union all
+  select 5, 'lock_member_ratings pode ser chamada por quem não é o banco'
+   where exists (select 1 from pg_proc p where p.oid = to_regproc('public.lock_member_ratings')
+                    and (has_function_privilege('anon', p.oid, 'execute')
+                         or has_function_privilege('authenticated', p.oid, 'execute')))
+  union all
+  select 6, 'gatilho lock_rating_team ausente ou desligado em peer_ratings'
+   where not exists (select 1 from pg_trigger where tgrelid = 'public.peer_ratings'::regclass
+                        and tgname = 'lock_rating_team' and tgenabled = 'O' and not tgisinternal)
+  union all
+  select 7, 'lock_rating_team pode ser chamada por quem não é o banco'
+   where exists (select 1 from pg_proc p where p.oid = to_regproc('public.lock_rating_team')
+                    and (has_function_privilege('anon', p.oid, 'execute')
+                         or has_function_privilege('authenticated', p.oid, 'execute')))
+)
+select ordem, problema as resultado from problemas
+union all
+select 0, 'TUDO CERTO' where not exists (select 1 from problemas)
+order by ordem;

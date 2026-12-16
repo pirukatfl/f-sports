@@ -5,7 +5,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
-import { ownerLine, ownerOption } from '@/lib/admin-text';
+import { newestStamp, ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
@@ -15,6 +15,7 @@ import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
+import type { AdminTeamRow } from '@/lib/team-write';
 import { DrawSection } from './DrawSection';
 import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
@@ -25,17 +26,6 @@ import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
-
-type TeamRow = {
-  id: string;
-  name: string;
-  sport: string;
-  owner_id: string;
-  owner_name: string;
-  formation: string | null;
-  lineup_two: boolean;
-  ratings_visible: boolean;
-};
 
 /** As partes do time, na ordem da tela (UI-SPEC §6). */
 const TABS = [
@@ -73,7 +63,7 @@ export default async function AdminTeamPage({
       .order('user_id'),
   ]);
   if (teamRes.error || membersRes.error) throw new Error('admin: leitura falhou');
-  const team = teamRes.data as TeamRow | null;
+  const team = teamRes.data as AdminTeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
 
@@ -163,10 +153,19 @@ export default async function AdminTeamPage({
       />
     );
   } else if (view === 'time') {
-    const candidates = players
-      .filter((p) => p.user_id !== team.owner_id)
+    const others = players.filter((p) => p.user_id !== team.owner_id);
+    // Quem está bloqueado não pode receber o time: a opção sai marcada em vez de falhar só depois da confirmação.
+    const blocked = new Set(
+      (await Promise.all(others.map((p) => readUser(supabase, p.user_id)))).filter((u) => u?.blocked_at != null).map((u) => u?.id),
+    );
+    const candidates = others
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.user_id.localeCompare(b.user_id))
-      .map((p) => ({ id: p.user_id, name: p.name, label: ownerOption(p.name, p.position, p.number) }));
+      .map((p) => ({
+        id: p.user_id,
+        name: p.name,
+        label: ownerOption(p.name, p.position, p.number, blocked.has(p.user_id)),
+        blocked: blocked.has(p.user_id),
+      }));
     content = (
       <section className="section roomy">
         <div className="teams" style={{ maxWidth: 960 }}>
@@ -203,6 +202,7 @@ export default async function AdminTeamPage({
       <InvitesTab
         teamId={team.id}
         teamName={team.name}
+        before={newestStamp(rows.map((r) => r.created_at))}
         invites={rows.map((r) => ({
           ref: r.ref,
           by: r.created_by_name,

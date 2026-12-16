@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
@@ -14,6 +15,7 @@ export async function updateName(form: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/perfil');
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
 
   const name = cleanName(form.get('name'));
   if (!name) redirect('/perfil?erro=nome');
@@ -34,6 +36,7 @@ export async function saveAvatar(): Promise<{ ok: boolean }> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false };
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
 
   const { publicUrl } = supabase.storage.from('avatars').getPublicUrl(`${user.id}/${AVATAR_FILE}`).data;
   // ?v= força o CDN e o navegador a buscar a foto nova no mesmo caminho.
@@ -55,6 +58,7 @@ export async function removeAvatar(): Promise<{ ok: boolean }> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false };
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
 
   // Remover um arquivo que não existe (só tinha foto do Google) não é erro.
   const { error: storageError } = await supabase.storage.from('avatars').remove([`${user.id}/${AVATAR_FILE}`]);
@@ -79,6 +83,7 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: SESSION_EXPIRED };
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
   if (!isSportKey(sport)) return { ok: false, error: ratingError(undefined, 'self') };
 
   // Só as habilidades ATIVAS deste esporte: o formulário de um esporte nunca apaga notas de outro,

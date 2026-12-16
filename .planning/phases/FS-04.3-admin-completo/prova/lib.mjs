@@ -2,12 +2,15 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire('C:/Users/iagok/Documents/projetos/lupa-vagas/web/package.json');
 const pg = require('pg');
-export const MIG = 'C:/Users/iagok/Documents/projetos/f-sports/supabase/migrations/';
-export const client = async (database) => { const c = new pg.Client({ host: '127.0.0.1', port: 55961, user: 'postgres', database }); await c.connect(); return c; };
+// MIGDIR (pasta das migrations) e PGPORT vêm do ambiente; o padrão é o da prova original.
+export const MIG = (process.env.MIGDIR ?? 'C:/Users/iagok/Documents/projetos/f-sports/supabase/migrations').replace(/\/?$/, '/');
+export const AJ = '20261219000000_ajustes_admin.sql';
+export const client = async (database) => { const c = new pg.Client({ host: '127.0.0.1', port: Number(process.env.PGPORT ?? 55961), user: 'postgres', database }); await c.connect(); return c; };
 // Os arquivos que vêm antes da admin (até 20261217000000_convite_preview.sql). A admin e a nova 20261218000000 vêm de prova/.
 export const files = fs.readdirSync(MIG).filter((f) => f.endsWith('.sql') && f < '20261217100000').sort();
-export const NEW = () => read('04.3-admin.sql') + '\n' + read('04.3-modo_dois_times.sql');
-export const applyNew = async (c) => { await c.query(read('04.3-admin.sql')); await c.query(read('04.3-modo_dois_times.sql')); };
+export const applyBase = async (c) => { await c.query(read('04.3-admin.sql')); await c.query(read('04.3-modo_dois_times.sql')); };
+// Tudo o que é novo na fase: a admin, a 20261218 nova e a 20261219 (ajustes da revisão).
+export const applyNew = async (c) => { await applyBase(c); await c.query(read(MIG + AJ)); };
 export const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 export async function fresh(name, migs) {
   const r = await client('postgres');

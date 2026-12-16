@@ -4,6 +4,7 @@ import {
   BLOCK_KEEPS,
   CUT_SEARCH,
   NAME_ERROR,
+  OWNER_BLOCKED_HELP,
   PAGE_EMPTY,
   PAGE_SIZE,
   PASS_EMPTY,
@@ -38,6 +39,9 @@ import {
   pageCount,
   pageText,
   parsePage,
+  isMissingRpc,
+  isStamp,
+  newestStamp,
   passBlocked,
   passLeft,
   passQuestion,
@@ -233,9 +237,36 @@ test('convites (D-08)', () => {
   assert.equal(REVOKE_GONE, 'Esse link já não valia mais. A lista foi atualizada.');
 });
 
+test('revogar todos só apaga o que a tela viu (WR-03)', () => {
+  assert.equal(isStamp('2026-12-15T10:00:00.123456+00:00'), true);
+  assert.equal(isStamp('2026-12-15T10:00:00Z'), true);
+  assert.equal(isStamp('2026-12-15 10:00:00'), false);
+  assert.equal(isStamp('2026-13-45T10:00:00Z'), false);
+  assert.equal(isStamp("2026-12-15T10:00:00Z'; drop table x"), false);
+  assert.equal(isStamp(null), false);
+  assert.equal(isStamp(20261215), false);
+  assert.equal(newestStamp([]), null);
+  assert.equal(newestStamp(['2026-12-15T10:00:00.5+00:00']), '2026-12-15T10:00:00.5+00:00');
+  // O texto original volta, com os microssegundos: arredondar para o milissegundo deixaria o link mais novo de fora.
+  assert.equal(
+    newestStamp(['2026-12-15T10:00:00.123456+00:00', '2026-12-15T09:00:00+00:00', '2026-12-15T10:00:00.123999+00:00', '2026-12-15T10:00:00.123+00:00']),
+    '2026-12-15T10:00:00.123999+00:00',
+  );
+  assert.equal(newestStamp(['2026-12-15T10:00:00-03:00', '2026-12-15T12:00:00+00:00']), '2026-12-15T10:00:00-03:00');
+  assert.equal(newestStamp(['lixo', '2026-12-15T10:00:00Z']), '2026-12-15T10:00:00Z');
+  assert.equal(isMissingRpc('PGRST202'), true);
+  assert.equal(isMissingRpc('42883'), true);
+  assert.equal(isMissingRpc('42501'), false);
+  assert.equal(isMissingRpc(undefined), false);
+});
+
 test('dono (D-05)', () => {
   assert.equal(ownerOption('Ana Souza', 'PIV', 10), 'Ana Souza · PIV · nº 10');
   assert.equal(ownerOption('Ana Souza', null, null), 'Ana Souza');
+  assert.equal(ownerOption('Ana Souza', 'PIV', 10, false), 'Ana Souza · PIV · nº 10');
+  assert.equal(ownerOption('Ana Souza', 'PIV', 10, true), 'Ana Souza · PIV · nº 10 · acesso bloqueado');
+  assert.equal(ownerOption('Ana Souza', null, null, true), 'Ana Souza · acesso bloqueado');
+  assert.match(OWNER_BLOCKED_HELP, /bloqueado/);
   assert.equal(
     passQuestion('Pelada de Quinta', 'Caio Lima', 'Ana Souza'),
     'Passar o Pelada de Quinta para Caio Lima? Ana Souza deixa de cuidar do time e continua no elenco como jogador.',

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
+import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, isMissingRpc, isStamp, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
@@ -12,18 +12,25 @@ import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval,
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
-import { writeDraw, writeFormation, type TeamRow } from '@/lib/team-write';
+import { writeDraw, writeFormation, type AdminTeamRow } from '@/lib/team-write';
 
 // Toda action exportada começa com requireAdmin(): Server Actions são endpoints POST públicos.
 // A barreira real está nas funções do banco, que conferem is_admin() de novo.
 
 type Db = Awaited<ReturnType<typeof requireAdmin>>;
 
-/** Qualquer time, por admin_team(): a RLS de `teams` só mostra os times de quem está logado. */
-async function anyTeam(supabase: Db, teamId: string): Promise<TeamRow | null> {
-  if (!isUuid(teamId)) return null;
-  const { data } = await supabase.rpc('admin_team', { p_team: teamId }).maybeSingle();
-  return data as TeamRow | null;
+/**
+ * Qualquer time, por admin_team(): a RLS de `teams` só mostra os times de quem está logado. Ou o time, ou o código que
+ * explica por que não veio: 'P0002' = o time não existe (ou o id é inválido); undefined = a leitura falhou (conexão,
+ * 5xx), que cai no texto genérico "verifique a conexão" e nunca diz que o time sumiu.
+ */
+type Found = { team: AdminTeamRow } | { team?: undefined; code: 'P0002' | undefined };
+
+async function anyTeam(supabase: Db, teamId: string): Promise<Found> {
+  if (!isUuid(teamId)) return { code: 'P0002' };
+  const { data, error } = await supabase.rpc('admin_team', { p_team: teamId }).maybeSingle();
+  if (error) return { code: undefined };
+  return data ? { team: data as AdminTeamRow } : { code: 'P0002' };
 }
 
 /** Depois de cada escrita, com ou sem sucesso: o painel, a página do admin, a do time e "Seus times" leem os dados de agora. */
@@ -39,10 +46,10 @@ function refresh(teamId: string) {
 /** Formação de qualquer time (D-07), com as mesmas regras e textos do dono. */
 export async function saveTeamFormation(teamId: string, form: FormData): Promise<TeamResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
-  const result = team
-    ? await writeFormation(supabase, team, form, 'admin')
-    : { ok: false, msg: teamError('P0002', 'admin', 'time') };
+  const found = await anyTeam(supabase, teamId);
+  const result = found.team
+    ? await writeFormation(supabase, found.team, form, 'admin')
+    : { ok: false, msg: teamError(found.code, 'admin', 'time') };
   refresh(teamId);
   return result;
 }
@@ -50,10 +57,10 @@ export async function saveTeamFormation(teamId: string, form: FormData): Promise
 /** Salva o sorteio de qualquer time (D-07). Não muda a escalação. */
 export async function saveDraw(teamId: string, mode: unknown, picks: unknown, drawn: unknown): Promise<DrawSaveResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
-  const result = team
-    ? await writeDraw(supabase, team, mode, picks, drawn, 'admin')
-    : { ok: false, msg: teamError('P0002', 'admin', 'sorteio') };
+  const found = await anyTeam(supabase, teamId);
+  const result = found.team
+    ? await writeDraw(supabase, found.team, mode, picks, drawn, 'admin')
+    : { ok: false, msg: teamError(found.code, 'admin', 'sorteio') };
   refresh(teamId);
   return result;
 }
@@ -61,9 +68,9 @@ export async function saveDraw(teamId: string, mode: unknown, picks: unknown, dr
 /** Apaga o último sorteio: o jogador perde a aba Sorteio. Só o painel tem este botão. */
 export async function clearDraw(teamId: string): Promise<TeamResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
+  const found = await anyTeam(supabase, teamId);
   // clear_team_draw não reclama de time que não existe: quem confere é a leitura acima.
-  const { error } = team ? await supabase.rpc('clear_team_draw', { p_team: team.id }) : { error: { code: 'P0002' } };
+  const { error } = found.team ? await supabase.rpc('clear_team_draw', { p_team: found.team.id }) : { error: { code: found.code } };
   refresh(teamId);
   return error ? { ok: false, msg: teamError(error.code, 'admin', 'sorteio') } : { ok: true, msg: DRAW_CLEARED };
 }
@@ -71,7 +78,7 @@ export async function clearDraw(teamId: string): Promise<TeamResult> {
 /** Abre o próximo jogo de qualquer time (`gameId` null) ou edita o atual (D-08), com as mesmas regras e textos do dono. */
 export async function saveGame(teamId: string, gameId: string | null, form: unknown): Promise<GameResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
+  const { team } = await anyTeam(supabase, teamId);
   const result: GameResult =
     team && (gameId === null || isUuid(gameId))
       ? await writeGame(supabase, team.id, gameId, form, 'admin')
@@ -83,7 +90,7 @@ export async function saveGame(teamId: string, gameId: string | null, form: unkn
 /** Cancela ou encerra o jogo atual de qualquer time (D-08). */
 export async function endGame(teamId: string, gameId: string, how: unknown): Promise<GameResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
+  const { team } = await anyTeam(supabase, teamId);
   const result: GameResult =
     team && isUuid(gameId)
       ? await writeEnd(supabase, gameId, how, 'admin')
@@ -95,7 +102,7 @@ export async function endGame(teamId: string, gameId: string, how: unknown): Pro
 /** Marca a presença de qualquer jogador (D-03, D-08), também depois do começo; `answer` null tira a resposta. */
 export async function markPresence(teamId: string, gameId: string, userId: string, answer: unknown): Promise<PresenceResult> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
+  const { team } = await anyTeam(supabase, teamId);
   const result: PresenceResult =
     team && isUuid(gameId) && isUuid(userId)
       ? await writePresence(supabase, gameId, userId, answer, 'admin')
@@ -110,8 +117,8 @@ async function lineupWrite(
   teamId: string,
   write: () => Promise<LineupResult>,
 ): Promise<LineupResult> {
-  const team = await anyTeam(supabase, teamId);
-  const result: LineupResult = team ? await write() : { ok: false, error: teamError('P0002', 'admin', 'time') };
+  const found = await anyTeam(supabase, teamId);
+  const result: LineupResult = found.team ? await write() : { ok: false, error: teamError(found.code, 'admin', 'time') };
   refresh(teamId);
   return result;
 }
@@ -143,7 +150,7 @@ export async function setNumber(teamId: string, userId: string, raw: string): Pr
 /** Tira um jogador do time. O dono nunca sai por aqui (o filtro de role e a policy); passar o time é de outra aba. */
 export async function removeMember(teamId: string, userId: string): Promise<{ ok: boolean }> {
   const supabase = await requireAdmin();
-  const team = await anyTeam(supabase, teamId);
+  const { team } = await anyTeam(supabase, teamId);
   const result = team ? await writeRemoval(supabase, teamId, userId) : { ok: false };
   refresh(teamId);
   return result;
@@ -174,15 +181,54 @@ const INVITE_REF = /^[0-9a-f]{12}$/;
 export async function revokeInvites(teamId: string, ref: string | null): Promise<InviteResult> {
   const supabase = await requireAdmin();
   if (ref !== null && !(typeof ref === 'string' && INVITE_REF.test(ref))) return { ok: false, msg: adminFail(undefined, 'convite') };
-  const team = await anyTeam(supabase, teamId);
-  if (!team) {
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
     refresh(teamId);
-    return { ok: false, msg: adminFail('P0002', 'convite') };
+    return { ok: false, msg: adminFail(found.code, 'convite') };
   }
+  const team = found.team;
   const { data, error } = await supabase.rpc('admin_revoke_invites', { p_team: team.id, p_ref: ref });
   // Com ou sem sucesso: a lista da tela pode estar velha.
   refresh(teamId);
   if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'convite') };
+  if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
+  return { ok: true, msg: revoked(data) };
+}
+
+/**
+ * "Revogar todos": só os links que a tela mostrava (`refs`), nunca um criado depois (`before` = o created_at do mais
+ * novo que a tela viu). Com a 20261219000000_ajustes_admin.sql, uma chamada com p_before decide tudo no banco. Sem ela
+ * (o banco responde que a função com p_before não existe), cada link da tela é revogado pelo seu final, com a chamada
+ * antiga: o resultado é o mesmo, só que em várias chamadas.
+ */
+export async function revokeAllInvites(teamId: string, refs: unknown, before: unknown): Promise<InviteResult> {
+  const supabase = await requireAdmin();
+  const shown = Array.isArray(refs) && refs.length > 0 && refs.length <= 200 && refs.every((r) => typeof r === 'string' && INVITE_REF.test(r)) ? (refs as string[]) : null;
+  if (shown === null || !isStamp(before)) return { ok: false, msg: adminFail(undefined, 'convite') };
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail(found.code, 'convite') };
+  }
+  const all = await supabase.rpc('admin_revoke_invites', { p_team: found.team.id, p_ref: null, p_before: before });
+  let data: unknown = all.data;
+  let failed: { code: string | undefined } | null = all.error;
+  if (failed && isMissingRpc(failed.code)) {
+    let total = 0;
+    failed = null;
+    for (const ref of shown) {
+      const one = await supabase.rpc('admin_revoke_invites', { p_team: found.team.id, p_ref: ref });
+      if (one.error || typeof one.data !== 'number') {
+        failed = { code: one.error?.code };
+        break;
+      }
+      total += one.data;
+    }
+    data = total;
+  }
+  // Com ou sem sucesso: a lista da tela pode estar velha.
+  refresh(teamId);
+  if (failed || typeof data !== 'number') return { ok: false, msg: adminFail(failed?.code, 'convite') };
   if (data === 0) return { ok: false, gone: true, msg: REVOKE_GONE };
   return { ok: true, msg: revoked(data) };
 }
@@ -202,13 +248,6 @@ export async function renameTeam(teamId: string, form: FormData): Promise<TeamAc
   return error ? { ok: false, msg: adminFail(error.code, 'time') } : { ok: true, msg: nameSaved(name) };
 }
 
-type TeamHead = { id: string; name: string };
-
-async function teamHead(supabase: Db, teamId: string): Promise<TeamHead | null> {
-  const { data } = await supabase.rpc('admin_team', { p_team: teamId }).maybeSingle();
-  return data as TeamHead | null;
-}
-
 /**
  * Passa o time para outro jogador do elenco (D-05). Só admin_set_team_owner troca `owner_id` e o papel juntos: aqui
  * nada escreve em `teams` nem em `team_members`. P0002 vale para o time e para a pessoa; quem diz qual é a leitura
@@ -217,11 +256,12 @@ async function teamHead(supabase: Db, teamId: string): Promise<TeamHead | null> 
 export async function passOwner(teamId: string, userId: string): Promise<TeamActionResult> {
   const supabase = await requireAdmin();
   if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, msg: adminFail('P0002', 'time') };
-  const team = await teamHead(supabase, teamId);
-  if (!team) {
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
     refresh(teamId);
-    return { ok: false, msg: adminFail('P0002', 'time') };
+    return { ok: false, msg: adminFail(found.code, 'time') };
   }
+  const team = found.team;
   // O nome vem do servidor, nunca da tela: é ele que entra na frase.
   const { data: person } = await supabase.from('profiles').select('name').eq('id', userId).maybeSingle();
   const next = (person as { name: string } | null)?.name ?? 'Esta pessoa';
@@ -230,7 +270,8 @@ export async function passOwner(teamId: string, userId: string): Promise<TeamAct
   refresh(teamId);
   if (!error) return { ok: true, msg: passed(team.name, next) };
   if (error.code === 'P0002') {
-    return { ok: false, msg: (await teamHead(supabase, teamId)) ? passLeft(next) : adminFail('P0002', 'time') };
+    const again = await anyTeam(supabase, teamId);
+    return { ok: false, msg: again.team ? passLeft(next) : adminFail(again.code, 'time') };
   }
   if (error.code === 'PT409') return { ok: false, msg: passBlocked(next) };
   return { ok: false, msg: adminFail(error.code, 'time') };
@@ -246,10 +287,10 @@ export async function passOwner(teamId: string, userId: string): Promise<TeamAct
 export async function setRatingsVisible(teamId: string, open: boolean): Promise<TeamResult> {
   const supabase = await requireAdmin();
   if (!isUuid(teamId) || typeof open !== 'boolean') return { ok: false, msg: adminFail('P0002', 'time') };
-  const team = await anyTeam(supabase, teamId);
-  const { error } = team
-    ? await supabase.rpc('set_team_ratings_visible', { p_team: team.id, p_visible: open })
-    : { error: { code: 'P0002' } };
+  const found = await anyTeam(supabase, teamId);
+  const { error } = found.team
+    ? await supabase.rpc('set_team_ratings_visible', { p_team: found.team.id, p_visible: open })
+    : { error: { code: found.code } };
   refresh(teamId);
   revalidatePath(`/times/${teamId}/notas`);
   revalidatePath('/avaliar');
@@ -289,11 +330,12 @@ export type RatingsResult = { ok: boolean; msg: string; /** As notas já não ex
 export async function deleteRatings(teamId: string, raterId: string, ratedId: string): Promise<RatingsResult> {
   const supabase = await requireAdmin();
   if (!isUuid(teamId) || !isUuid(raterId) || !isUuid(ratedId)) return { ok: false, msg: adminFail(undefined, 'notas') };
-  const team = await anyTeam(supabase, teamId);
-  if (!team) {
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
     refresh(teamId);
-    return { ok: false, msg: adminFail('P0002', 'notas') };
+    return { ok: false, msg: adminFail(found.code, 'notas') };
   }
+  const team = found.team;
   const { data: people } = await supabase.from('profiles').select('id, name').in('id', [raterId, ratedId]);
   const nameOf = (id: string) => (people as { id: string; name: string }[] | null)?.find((p) => p.id === id)?.name ?? 'Esta pessoa';
 

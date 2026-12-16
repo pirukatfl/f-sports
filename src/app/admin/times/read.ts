@@ -20,7 +20,15 @@ export type TeamList = {
 };
 
 type SportRow = { key: string; label: string; formation: string };
-type TeamRow = { sport: string; team_id: string; name: string; members: number; formation: string | null };
+type SportTeamRow = { sport: string; team_id: string; name: string; members: number; formation: string | null };
+
+const OWNER_CHUNK = 100;
+
+function chunks<T>(list: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
 
 /**
  * Todos os times, agrupados por esporte, com o dono. `q` vazio = todos; senão só os que têm `q` no nome do time ou
@@ -28,28 +36,37 @@ type TeamRow = { sport: string; team_id: string; name: string; members: number; 
  * falha faria o admin achar que não há times.
  */
 export async function readTeams(db: Db, q: string): Promise<TeamList> {
-  const [sportsRes, countsRes, teamsRes, ownersRes] = await Promise.all([
+  const [sportsRes, countsRes, teamsRes] = await Promise.all([
     db.from('sports').select('key, label, formation').order('sort').order('label'),
     // Contagens de todos os times: a RLS só mostraria os times do admin.
     db.rpc('sport_team_counts'),
     // Limite explícito: sem ele o max-rows do PostgREST corta em silêncio.
     db.rpc('teams_by_sport').limit(TEAM_LIST_LIMIT),
-    db
-      .from('team_members')
-      .select('team_id, profiles!team_members_user_id_fkey(name)')
-      .eq('role', 'owner')
-      .limit(TEAM_LIST_LIMIT),
   ]);
-  if (sportsRes.error || countsRes.error || teamsRes.error || ownersRes.error) throw new Error('admin: leitura falhou');
+  if (sportsRes.error || countsRes.error || teamsRes.error) throw new Error('admin: leitura falhou');
 
   const sports: SportRow[] = sportsRes.data ?? [];
   const counts: { teams: number }[] = countsRes.data ?? [];
-  const teams: TeamRow[] = teamsRes.data ?? [];
+  const teams: SportTeamRow[] = teamsRes.data ?? [];
 
+  // Os donos só dos times que entram na lista: dois cortes soltos (times e donos) não casariam além do limite. Em
+  // pedaços, para o endereço de cada chamada não ficar grande.
+  const ownerReads = await Promise.all(
+    chunks(teams.map((t) => t.team_id), OWNER_CHUNK).map((ids) =>
+      db
+        .from('team_members')
+        .select('team_id, profiles!team_members_user_id_fkey(name)')
+        .eq('role', 'owner')
+        .in('team_id', ids),
+    ),
+  );
+  if (ownerReads.some((r) => r.error)) throw new Error('admin: leitura falhou');
   const owners = new Map<string, string>();
-  for (const m of ownersRes.data ?? []) {
-    const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string } | null;
-    if (prof?.name) owners.set(m.team_id, prof.name);
+  for (const read of ownerReads) {
+    for (const m of read.data ?? []) {
+      const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string } | null;
+      if (prof?.name) owners.set(m.team_id, prof.name);
+    }
   }
 
   const needle = plainText(q);
