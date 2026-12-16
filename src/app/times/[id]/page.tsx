@@ -9,6 +9,7 @@ import { InviteButton } from '@/components/InviteButton';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
+import { RatingsOpen } from '@/components/RatingsOpen';
 import { RememberTeam } from '@/components/RememberTeam';
 import { ShareButton } from '@/components/ShareButton';
 import { TopBar } from '@/components/TopBar';
@@ -18,7 +19,7 @@ import { gameTitle, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
-import { buildSheet, fmt, mean, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
+import { buildSheet, fmt, mean, RECEIVED, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
 import { formationNote, rosterTag } from '@/lib/team';
@@ -35,6 +36,7 @@ import {
   setManager,
   setNumber,
   setPosition,
+  setRatingsVisible,
 } from './actions';
 import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
@@ -52,7 +54,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -389,8 +391,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 ? 'Média das notas dos colegas neste time.'
                 : 'Sua autoavaliação, até 2 colegas te avaliarem neste time.'}
             </p>
+            {/* D-15: com as notas abertas, a página lê só o que o jogador recebeu; fechada, nem o link aparece. */}
+            {team.ratings_visible === true && (
+              <Link className="btn btn-sm" href={`${base}/notas`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+                {RECEIVED.link}
+              </Link>
+            )}
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
+
+          {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
+          {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
 
           <section className="stack" style={{ gap: 'var(--gs)' }}>
             <span className="label accent">Convite</span>

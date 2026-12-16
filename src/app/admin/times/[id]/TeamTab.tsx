@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
+import { RatingsOpen } from '@/components/RatingsOpen';
 import { PASS_EMPTY, adminFail, keepOwner, passQuestion, soloOwner } from '@/lib/admin-text';
-import { passOwner, renameTeam, type TeamActionResult } from './actions';
+import { passOwner, renameTeam, setRatingsVisible, type TeamActionResult } from './actions';
 
 const GENERIC = adminFail(undefined, 'time');
 
 export type OwnerCandidate = { id: string; name: string; label: string };
 
 /**
- * Aba Time (UI-SPEC §11): os cartões "Nome" e "Dono"; "Apagar time" é o último cartão da página, ao lado.
+ * Aba Time (UI-SPEC §11, §15.4): os cartões "Nome", "Dono" e "Notas abertas no time"; "Apagar time" é o último cartão da página, ao lado.
  * Quem escreve é o banco (admin_rename_team e admin_set_team_owner); aqui só há o formulário e o resultado.
  */
 export function TeamTab({
@@ -19,6 +20,7 @@ export function TeamTab({
   ownerName,
   ownerBlocked,
   candidates,
+  ratingsOpen,
 }: {
   teamId: string;
   teamName: string;
@@ -27,11 +29,14 @@ export function TeamTab({
   ownerBlocked: boolean;
   /** O resto do elenco, em ordem alfabética, já com o texto da opção (nome, posição e número, para separar nomes iguais). */
   candidates: OwnerCandidate[];
+  /** D-15: o valor salvo de teams.ratings_visible, lido por admin_team. */
+  ratingsOpen: boolean;
 }) {
   return (
     <>
       <NameCard teamId={teamId} name={teamName} />
       <OwnerCard teamId={teamId} teamName={teamName} ownerName={ownerName} ownerBlocked={ownerBlocked} candidates={candidates} />
+      <RatingsOpen teamId={teamId} open={ratingsOpen} action={setRatingsVisible} variant="admin" />
     </>
   );
 }

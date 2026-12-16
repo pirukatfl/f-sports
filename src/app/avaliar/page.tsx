@@ -37,8 +37,8 @@ export default async function AvaliarPage({ searchParams }: Props) {
   const colega = one(params.colega);
 
   // RLS devolve só os times do usuário; URL e cookie só escolhem entre eles (a página não grava o cookie).
-  const { data: teamRows } = await supabase.from('teams').select('id, name, sport').order('created_at');
-  const teams: { id: string; name: string; sport: string }[] = teamRows ?? [];
+  const { data: teamRows } = await supabase.from('teams').select('id, name, sport, ratings_visible').order('created_at');
+  const teams: { id: string; name: string; sport: string; ratings_visible: boolean }[] = teamRows ?? [];
   const teamId = pickTeamId(
     teams.map((t) => t.id),
     time,
@@ -212,6 +212,8 @@ export default async function AvaliarPage({ searchParams }: Props) {
               <PeerRatingForm key={`${team.id}:${open.user_id}`}
                 teamId={team.id}
                 teamName={team.name}
+                // D-15: lido a cada carga junto com o time; o aviso diz a verdade nos dois estados.
+                ratingsOpen={team.ratings_visible === true}
                 rated={{ user_id: open.user_id, name: open.name, number: open.number, position: open.position }}
                 skills={skills}
                 initial={initialValues(keys, openRows)}

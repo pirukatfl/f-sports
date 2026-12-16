@@ -34,6 +34,13 @@ import {
   peerSaved,
   pickTeamId,
   orderedNotes,
+  raterNotice,
+  ratingsOpenHelp,
+  ratingsOpenDone,
+  ratingsOpenError,
+  receivedList,
+  RATINGS_OPEN,
+  RECEIVED,
 } from '../src/lib/ratings.ts';
 
 const PEER_GENERIC = 'Não foi possível enviar a avaliação. Verifique a conexão e tente de novo.';
@@ -320,4 +327,89 @@ test('orderedNotes: ativas primeiro, desativadas depois, chave desconhecida por 
   assert.equal(lines[3].label, 'zeta');
   assert.deepEqual(orderedNotes(skills, {}), []);
   assert.deepEqual(orderedNotes(skills, { toString: 80 }).map((l) => l.key), ['toString']);
+});
+
+test('raterNotice: o aviso da D-07 e o das notas abertas (D-15)', () => {
+  assert.equal(raterNotice(false, 'Ana'), 'O time não vê quem deu cada nota. O administrador do app vê.');
+  assert.equal(
+    raterNotice(true, 'Ana'),
+    'Neste time, o dono deixou cada jogador ver quem deu as notas que recebeu. Ana vai ver estas notas com o seu nome. O administrador do app também vê.',
+  );
+  // O nome só entra no aviso do time aberto.
+  assert.ok(!raterNotice(false, 'Ana').includes('Ana'));
+});
+
+test('ratingsOpenHelp, ratingsOpenDone e ratingsOpenError', () => {
+  assert.equal(ratingsOpenHelp(false), 'Hoje o time vê só as médias. Só o administrador do app vê quem deu cada nota.');
+  assert.equal(
+    ratingsOpenHelp(true),
+    'Cada jogador vê quem deu as notas que recebeu neste time e os valores. Ninguém vê as notas dadas a outra pessoa.',
+  );
+  assert.equal(ratingsOpenDone(true), 'Notas abertas: cada jogador já vê quem deu as notas que recebeu.');
+  assert.equal(ratingsOpenDone(false), 'Notas fechadas: o time volta a ver só as médias.');
+  assert.equal(ratingsOpenError('42501'), 'Só o dono pode abrir ou fechar as notas do time.');
+  assert.equal(ratingsOpenError('P0002'), 'Este time não existe mais.');
+  const generic = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
+  assert.equal(ratingsOpenError('22023'), generic);
+  assert.equal(ratingsOpenError(undefined), generic);
+  assert.equal(ratingsOpenError('__proto__'), generic);
+  assert.equal(ratingsOpenError('toString'), generic);
+});
+
+test('textos do cartão e da página Quem te avaliou', () => {
+  assert.equal(RATINGS_OPEN.title, 'Notas abertas no time');
+  assert.equal(RATINGS_OPEN.check, 'Cada jogador vê quem deu as notas que recebeu');
+  assert.equal(RATINGS_OPEN.confirm, 'Abrir as notas');
+  assert.equal(RATINGS_OPEN.keep, 'Manter fechadas');
+  assert.equal(RATINGS_OPEN.pending, 'Abrindo…');
+  // A pergunta avisa que as notas já dadas também aparecem (T-04.3-70).
+  assert.ok(RATINGS_OPEN.question.includes('também as que foram dadas antes de hoje'));
+  assert.equal(RECEIVED.title, 'Quem te avaliou');
+  assert.equal(RECEIVED.back, 'Voltar ao time');
+  assert.equal(RECEIVED.empty, 'Ninguém do time te avaliou ainda.');
+  assert.equal(RECEIVED.closed, 'As notas deste time estão fechadas: o time vê só as médias.');
+  assert.ok(RECEIVED.help.includes('Só você vê esta lista.'));
+  assert.ok(RECEIVED.tabHelp.includes('o dono abriu as notas'));
+});
+
+test('receivedList: um item por colega, tags ativas na ordem do esporte e desativadas por último', () => {
+  const skills = [
+    { key: 'passe', label: 'Passe', short: 'PAS', active: true },
+    { key: 'folego', label: 'Fôlego', short: 'FOL', active: false },
+    { key: 'chute', label: 'Chute', short: null, active: true },
+  ];
+  const rows = [
+    { rater_id: 'b', rater_name: 'Bia', updated_at: '2026-12-14T23:15:00Z', scores: { chute: 60, folego: 90, passe: 80 } },
+    { rater_id: 'c', rater_name: 'Caio', updated_at: '2026-12-10T10:00:00Z', scores: {} },
+    { rater_id: 'd', rater_name: 'Davi', updated_at: '2026-12-11T10:00:00Z', scores: null },
+    { rater_id: 'e', rater_name: 'Eva', updated_at: '2026-12-12T10:00:00Z', scores: { zeta: 55, passe: 71 } },
+  ];
+  const list = receivedList(rows, skills);
+  assert.deepEqual(list.map((i) => i.id), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(list[0].tags, [
+    { key: 'passe', text: 'PAS 80', read: 'Passe, 80', off: false },
+    { key: 'chute', text: 'Chute 60', read: 'Chute, 60', off: false },
+    { key: 'folego', text: 'FOL 90 · desativada', read: 'Fôlego, 90, desativada', off: true },
+  ]);
+  // Média só das habilidades ativas, arredondada uma vez: (80 + 60) / 2.
+  assert.equal(list[0].avg, 70);
+  assert.equal(list[0].name, 'Bia');
+  assert.equal(list[0].updated, '2026-12-14T23:15:00Z');
+  // Sem notas: nenhuma tag e média nula (scores nulo vale como vazio).
+  assert.deepEqual(list[1].tags, []);
+  assert.equal(list[1].avg, null);
+  assert.deepEqual(list[2].tags, []);
+  assert.equal(list[2].avg, null);
+  // Habilidade que o esporte não conhece mais vai por último, com a chave como nome.
+  assert.deepEqual(list[3].tags.map((t) => [t.text, t.off]), [['PAS 71', false], ['zeta 55 · desativada', true]]);
+  assert.deepEqual(receivedList([], skills), []);
+});
+
+test('receivedList: o texto do tag usa o nome quando a sigla é vazia e não se perde com só desativadas', () => {
+  const skills = [{ key: 'passe', label: 'Passe', short: '  ', active: true }, { key: 'folego', label: 'Fôlego', short: 'FOL', active: false }];
+  const [only] = receivedList([{ rater_id: 'x', rater_name: 'X', updated_at: '2026-12-01T00:00:00Z', scores: { folego: 70 } }], skills);
+  assert.deepEqual(only.tags.map((t) => t.text), ['FOL 70 · desativada']);
+  assert.equal(only.avg, null);
+  const [named] = receivedList([{ rater_id: 'x', rater_name: 'X', updated_at: '2026-12-01T00:00:00Z', scores: { passe: 70 } }], skills);
+  assert.equal(named.tags[0].text, 'Passe 70');
 });

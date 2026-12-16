@@ -276,3 +276,101 @@ export function orderedNotes(skills: readonly NoteSkill[], scores: Record<string
   }
   return lines;
 }
+
+// ───────── Notas abertas no time (D-15) ─────────
+// Todos os textos ficam aqui para o dono, o jogador e o aviso de /avaliar dizerem as mesmas palavras.
+
+/** Aviso de /avaliar com o time fechado (D-07). Mesma frase de sempre. */
+const NOTICE_CLOSED = 'O time não vê quem deu cada nota. O administrador do app vê.';
+
+/**
+ * `p#quem-ve` de /avaliar: o que quem avalia precisa saber antes de enviar. Com as notas abertas no time o aviso
+ * diz o primeiro nome de quem recebe a nota; fechado, o texto da D-07, sem nome.
+ */
+export function raterNotice(open: boolean, first: string): string {
+  return open
+    ? `Neste time, o dono deixou cada jogador ver quem deu as notas que recebeu. ${first} vai ver estas notas com o seu nome. O administrador do app também vê.`
+    : NOTICE_CLOSED;
+}
+
+/** Cartão "Notas abertas no time": o mesmo para o dono e para o admin. */
+export const RATINGS_OPEN = {
+  title: 'Notas abertas no time',
+  check: 'Cada jogador vê quem deu as notas que recebeu',
+  // Abrir mostra também as notas já dadas: a pergunta diz isso antes de gravar.
+  question:
+    'Abrir as notas do time? Cada jogador passa a ver quem deu as notas que recebeu neste time e os valores, também as que foram dadas antes de hoje. Ninguém vê as notas dadas a outra pessoa.',
+  confirm: 'Abrir as notas',
+  keep: 'Manter fechadas',
+  pending: 'Abrindo…',
+  group: 'Confirmar a abertura das notas do time',
+} as const;
+
+/** Página "Quem te avaliou" e a ajuda da aba Notas do painel. */
+export const RECEIVED = {
+  title: 'Quem te avaliou',
+  link: 'Quem te avaliou',
+  back: 'Voltar ao time',
+  help: 'O dono deste time deixou cada jogador ver quem deu as notas que recebeu. Só você vê esta lista.',
+  empty: 'Ninguém do time te avaliou ainda.',
+  closed: 'As notas deste time estão fechadas: o time vê só as médias.',
+  tabHelp: 'Neste time o dono abriu as notas: cada jogador também vê quem deu as notas que recebeu. O admin vê todas.',
+} as const;
+
+/** Ajuda embaixo da caixa, conforme o estado salvo. */
+export function ratingsOpenHelp(open: boolean): string {
+  return open
+    ? 'Cada jogador vê quem deu as notas que recebeu neste time e os valores. Ninguém vê as notas dadas a outra pessoa.'
+    : 'Hoje o time vê só as médias. Só o administrador do app vê quem deu cada nota.';
+}
+
+/** Resultado de gravar a escolha. */
+export function ratingsOpenDone(open: boolean): string {
+  return open
+    ? 'Notas abertas: cada jogador já vê quem deu as notas que recebeu.'
+    : 'Notas fechadas: o time volta a ver só as médias.';
+}
+
+const OPEN_GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
+// Map (e não objeto) para que chaves como '__proto__' nunca encontrem nada.
+const OPEN_ERRORS = new Map<string, string>([
+  ['42501', 'Só o dono pode abrir ou fechar as notas do time.'],
+  ['P0002', 'Este time não existe mais.'],
+]);
+
+/** Texto fixo para o erro do dono; nunca devolve texto do banco. O painel usa `adminFail(code, 'time')`. */
+export function ratingsOpenError(code: string | undefined): string {
+  return (code !== undefined && OPEN_ERRORS.get(code)) || OPEN_GENERIC;
+}
+
+/** Uma linha de my_team_ratings: quem deu, quando mudou por último e `scores` = { habilidade: nota }. */
+export type ReceivedRow = { rater_id: string; rater_name: string; updated_at: string; scores: Record<string, unknown> | null };
+export type ReceivedTag = { key: string; text: string; read: string; off: boolean };
+export type ReceivedItem = { id: string; name: string; updated: string; avg: number | null; tags: ReceivedTag[] };
+
+/**
+ * "Quem te avaliou": um item por quem deu nota, na ordem recebida (o banco ordena por nome). As tags seguem
+ * `orderedNotes` (ativas na ordem do esporte, depois as desativadas e as que o esporte não conhece mais, com
+ * `off`). A média é a da aba Notas do painel: só das habilidades ativas, a mesma conta da média do time.
+ * `updated` é o instante cru; quem mostra formata (ratingsDate, de admin-text).
+ */
+export function receivedList(rows: readonly ReceivedRow[], skills: readonly NoteSkill[]): ReceivedItem[] {
+  return rows.map((r) => {
+    const lines = orderedNotes(skills, r.scores ?? {});
+    return {
+      id: r.rater_id,
+      name: r.rater_name,
+      updated: r.updated_at,
+      avg: overall(lines.filter((l) => l.active).map((l) => l.score)),
+      tags: lines.map((l) => {
+        const code = l.short && l.short.trim() !== '' ? l.short : l.label;
+        return {
+          key: l.key,
+          text: l.active ? `${code} ${l.score}` : `${code} ${l.score} · desativada`,
+          read: l.active ? `${l.label}, ${l.score}` : `${l.label}, ${l.score}, desativada`,
+          off: !l.active,
+        };
+      }),
+    };
+  });
+}

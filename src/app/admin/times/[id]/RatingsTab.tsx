@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Avatar } from '@/components/Avatar';
 import { noRatings, noSelf, ratingNote, ratingTag, ratingsDate, soloRatings } from '@/lib/admin-text';
-import { fmt, orderedNotes, overall, type NoteSkill, type SheetData } from '@/lib/ratings';
+import { RECEIVED, fmt, orderedNotes, overall, type NoteSkill, type SheetData } from '@/lib/ratings';
 import { OpenHeading, PeerNotes, RatingTag, type NoteAuthor } from './PeerNotes';
 
 export type NotesPlayer = {
@@ -27,6 +27,7 @@ export function RatingsTab({
   anyNotes,
   skills,
   openId,
+  ratingsOpen,
   raters,
 }: {
   teamId: string;
@@ -39,6 +40,8 @@ export function RatingsTab({
   skills: NoteSkill[];
   /** Pessoa aberta: já conferida como do elenco; null = só a lista. */
   openId: string | null;
+  /** D-15: o dono abriu as notas deste time; só muda a ajuda da lista. */
+  ratingsOpen: boolean;
   raters: RaterRow[] | null;
 }) {
   const base = `/admin/times/${teamId}`;
@@ -51,7 +54,7 @@ export function RatingsTab({
       <div className={open ? 'main desktop-only' : 'main'}>
         <section className="section roomy">
           <h2 className="label accent">De quem são as notas</h2>
-          <p className="muted">Só o admin vê quem deu cada nota. O time vê só as médias.</p>
+          <p className="muted">{ratingsOpen ? RECEIVED.tabHelp : 'Só o admin vê quem deu cada nota. O time vê só as médias.'}</p>
         </section>
         <section className="section">
           <ul className="list">
