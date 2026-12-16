@@ -24,7 +24,7 @@ export function NextStep({ step, base, answered, callText, drawText }: {
       <h2 className="headline-md">{STEPS[step - 1]}</h2>
       {step === 1 && link('jogo', 'Abrir jogo')}
       {step === 2 && (answered ? <ShareButton text={callText} label="Chamar a galera" /> : link('jogo', 'Confirmar presença'))}
-      {step === 3 && link('sorteio', 'Sortear times')}
+      {step === 3 && link('jogo#sorteio', 'Sortear times')}
       {step === 4 && <ShareButton text={drawText} label="Compartilhar times" />}
     </section>
   );

@@ -83,9 +83,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const isOwner = user != null && team.owner_id === user.id;
   // Dono ou administrador do time (D-14, role no elenco): recebe o editor e as ferramentas do dia a dia. A regra real está no banco.
   const canManage = isOwner || (user != null && members.some((m) => m.user_id === user.id && m.role === 'manager'));
-  // Qualquer outro valor de ?ver= cai na Escalação, e o Sorteio também, para o membro sem sorteio salvo.
+  // O sorteio mora na aba Jogo: quem administra sempre sorteia ali; o jogador vê o último sorteio salvo.
   const hasDraw = canManage || saved !== null;
-  const view = ver === 'jogo' ? 'jogo' : ver === 'sorteio' && hasDraw ? 'sorteio' : 'escalacao';
+  // ?ver=sorteio é o endereço antigo do sorteio. Qualquer outro valor cai na Escalação.
+  const view = ver === 'jogo' || ver === 'sorteio' ? 'jogo' : 'escalacao';
 
   const now = localValue(new Date());
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
@@ -171,11 +172,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Cada passo some na aba que já faz aquilo.
   const onScreen =
     (step === 1 && view === 'jogo') ||
-    // A aba Jogo tem o seu botão de compartilhar o link.
-    (step === 2 && view === 'jogo') ||
-    // Nas abas Jogo e Escalação os botões de presença já estão logo abaixo.
-    (step === 2 && view !== 'sorteio' && live?.phase === 'open' && live.my_answer === null) ||
-    (step === 3 && view === 'sorteio');
+    // A aba Jogo tem o seu botão de compartilhar o link e o de ir ao sorteio.
+    ((step === 2 || step === 3) && view === 'jogo') ||
+    // Nas duas abas os botões de presença já estão logo abaixo.
+    (step === 2 && live?.phase === 'open' && live.my_answer === null);
   const nextStep = onScreen ? null : step;
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
@@ -242,9 +242,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <nav className="tabs label-lg" aria-label="Ver">
               <Link href={`/times/${team.id}?ver=escalacao`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
               <Link href={`/times/${team.id}?ver=jogo`} aria-current={view === 'jogo' ? 'page' : undefined}>Jogo</Link>
-              {hasDraw && (
-                <Link href={`/times/${team.id}?ver=sorteio`} aria-current={view === 'sorteio' ? 'page' : undefined}>Sorteio</Link>
-              )}
             </nav>
           </div>
 
@@ -257,64 +254,79 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
           {view === 'jogo' ? (
-            <GameBoard
-              game={game}
-              list={list}
-              players={players}
-              sport={config}
-              now={now}
-              meId={user?.id}
-              shareText={callText}
-              answer={markPresence.bind(null, team.id)}
-              manage={
-                past
-                  ? {
-                      ...past,
-                      save: saveGame.bind(null, team.id),
-                      end: endGame.bind(null, team.id),
-                      mark: markPresence.bind(null, team.id),
-                    }
-                  : undefined
-              }
-            />
-          ) : view === 'sorteio' ? (
             <>
-            {saved && step !== 4 && (
-              <div className="section">
-                <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
+              {hasDraw && (
+                <div className="section">
+                  <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
+                    {canManage ? 'Sortear os times' : 'Ver times sorteados'}
+                  </a>
+                </div>
+              )}
+              <div id="jogo">
+                <GameBoard
+                  game={game}
+                  list={list}
+                  players={players}
+                  sport={config}
+                  now={now}
+                  meId={user?.id}
+                  shareText={callText}
+                  answer={markPresence.bind(null, team.id)}
+                  manage={
+                    past
+                      ? {
+                          ...past,
+                          save: saveGame.bind(null, team.id),
+                          end: endGame.bind(null, team.id),
+                          mark: markPresence.bind(null, team.id),
+                        }
+                      : undefined
+                  }
+                />
               </div>
-            )}
-            {canManage ? (
-              <DrawBoard
-                players={players}
-                sport={sport}
-                config={config}
-                saved={saved}
-                save={saveDraw.bind(null, team.id)}
-                game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '?ver=jogo' } : undefined}
-              />
-            ) : (
-              saved && (
-                <>
-                  <DrawPitch
-                    picks={saved.picks}
-                    mode={saved.mode}
-                    formation={saved.formation}
-                    goalkeeper={saved.goalkeeper}
-                    shape={sport.shape}
-                    players={players}
-                    status={
-                      <span className="tag tag-soft num">
-                        Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
-                      </span>
-                    }
-                  >
-                    <p className="muted">Times do último sorteio. A escalação oficial está na aba Escalação.</p>
-                  </DrawPitch>
-                  <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
-                </>
-              )
-            )}
+              {hasDraw && (
+                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)' }}>
+                  <div className="section">
+                    <h2 className="headline-md">Sorteio dos times</h2>
+                  </div>
+                  {saved && step !== 4 && (
+                    <div className="section">
+                      <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
+                    </div>
+                  )}
+                  {canManage ? (
+                    <DrawBoard
+                      players={players}
+                      sport={sport}
+                      config={config}
+                      saved={saved}
+                      save={saveDraw.bind(null, team.id)}
+                      game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '#jogo' } : undefined}
+                    />
+                  ) : (
+                    saved && (
+                      <>
+                        <DrawPitch
+                          picks={saved.picks}
+                          mode={saved.mode}
+                          formation={saved.formation}
+                          goalkeeper={saved.goalkeeper}
+                          shape={sport.shape}
+                          players={players}
+                          status={
+                            <span className="tag tag-soft num">
+                              Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
+                            </span>
+                          }
+                        >
+                          <p className="muted">Times do último sorteio. A escalação oficial está na aba Escalação.</p>
+                        </DrawPitch>
+                        <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
+                      </>
+                    )
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>

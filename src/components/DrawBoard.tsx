@@ -84,13 +84,15 @@ export function DrawBoard({
   const roster = [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const answers = new Map(game?.list.map((p) => [p.user_id, p]));
   const byHand: Marks['by'] = marks.game === game?.id ? marks.by : new Map();
-  const starts = (id: string) => !game || answers.get(id)?.wait === 0;
+  const confirmed = game ? players.filter((p) => answers.get(p.user_id)?.wait === 0).length : 0;
+  // Com jogo e gente confirmada, o sorteio começa por quem confirmou; com menos de 2, por todo o elenco.
+  const byList = confirmed >= 2;
+  const starts = (id: string) => !byList || answers.get(id)?.wait === 0;
   const comes = (id: string) => byHand.get(id) ?? starts(id);
   // A prévia segue na tela, mas não pode ser salva se a lista de confirmados de que saiu já não é a de agora. Marcas à mão
   // não entram: `presenceKey` olha só a lista do jogo.
   const stale = preview !== null && presenceStale(preview.from, game ? { id: game.id, list: game.list } : null);
   const present = players.filter((p) => comes(p.user_id));
-  const confirmed = game ? players.filter((p) => starts(p.user_id)).length : 0;
   const few = players.length < 2;
   const blocked = isPending || (few && mode !== 'melhores');
 
@@ -220,14 +222,14 @@ export function DrawBoard({
           </summary>
           <div className="stack" style={{ gap: 'var(--gs)' }}>
             <p className="muted">
-              {game
+              {byList
                 ? 'Começa com quem confirmou. Mudar aqui vale só para este sorteio, não muda a lista do jogo.'
                 : 'Desmarque quem não vem hoje.'}{' '}
               Sem nota conta como {START}.
             </p>
             <div className="row">
               <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), starts)}>
-                {game ? 'Só os confirmados' : 'Marcar todos'}
+                {byList ? 'Só os confirmados' : 'Marcar todos'}
               </button>
               <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), () => false)}>
                 Desmarcar todos
@@ -245,7 +247,7 @@ export function DrawBoard({
                   />
                   <Avatar src={p.avatar_url} name={p.name} size="sm" />
                   <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
-                  {game && !starts(p.user_id) && (
+                  {!starts(p.user_id) && (
                     <span className="tag tag-outline">{absence(answers.get(p.user_id))}</span>
                   )}
                   {p.source && <span className="tag tag-outline">{SOURCE_LABEL[p.source]}</span>}
@@ -257,9 +259,9 @@ export function DrawBoard({
         </details>
 
         {few && <p className="muted" id="sorteio-pouca-gente">{DRAW_FEW}</p>}
-        {game && !few && confirmed < 2 && (
+        {game && !few && !byList && (
           <p className="muted">
-            Ainda há menos de 2 confirmados. Espere mais gente responder ou marque os jogadores em Quem vai jogar.
+            Ainda há menos de 2 confirmados, então o elenco todo entra no sorteio. Desmarque quem não vem em Quem vai jogar.
           </p>
         )}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
@@ -300,7 +302,7 @@ export function DrawBoard({
         </div>
         {shown && (
           <p className="muted">
-            {preview ? 'Salvar troca o sorteio que o time vê. A escalação não muda.' : 'O time vê este sorteio na aba Sorteio.'}
+            {preview ? 'Salvar troca o sorteio que o time vê. A escalação não muda.' : 'O time vê este sorteio na aba Jogo.'}
           </p>
         )}
       </section>
