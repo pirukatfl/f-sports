@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Flash } from '@/components/Flash';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
@@ -111,11 +112,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
               <span className="tag tag-soft num">{plural(teamCount, 'time', 'times')}</span>
               <span className="label muted">{`Chave: ${key}`}</span>
             </div>
-            {createdMsg && (
-              <p className="alert ok" role="status">
-                {createdMsg}
-              </p>
-            )}
+            {createdMsg && <Flash kind="success" text={createdMsg} />}
           </div>
         </section>
 
@@ -156,16 +153,8 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
                 </ul>
               )}
               {onlyActive && <p className="muted">Este é o único esporte ativo. Desativado, ninguém consegue criar time novo.</p>}
-              {statusOk && (
-                <p className="alert ok" role="status">
-                  {statusOk}
-                </p>
-              )}
-              {statusErro && (
-                <p className="alert" role="alert">
-                  {statusErro}
-                </p>
-              )}
+              {statusOk && <Flash kind="success" text={statusOk} />}
+              {statusErro && <Flash kind="error" text={statusErro} />}
               <div>
                 <SubmitButton className="btn btn-dark" pendingText="Salvando…">
                   Salvar nome e status

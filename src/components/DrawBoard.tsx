@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import {
@@ -74,9 +75,7 @@ export function DrawBoard({
   const [marks, setMarks] = useState<Marks>({ game: game?.id, by: new Map() });
   // Guarda a formação do momento do sorteio: dados novos da página não redesenham a prévia.
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // `n` troca o parágrafo a cada aviso: sortear de novo repete o texto e o leitor de tela precisa ler outra vez.
-  const [status, setStatus] = useState({ text: '', n: 0 });
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const drawRef = useRef<HTMLButtonElement>(null);
@@ -94,9 +93,6 @@ export function DrawBoard({
   const confirmed = game ? players.filter((p) => starts(p.user_id)).length : 0;
   const few = players.length < 2;
   const blocked = isPending || (few && mode !== 'melhores');
-  // No /admin o sorteio salvo pode ser apagado em seguida: o aviso de salvo não vale mais.
-  const said = status.text === DRAW_SAVED && !saved ? '' : status.text;
-  const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
 
   function mark(ids: string[], coming: (id: string) => boolean) {
     const by = new Map(byHand);
@@ -105,14 +101,12 @@ export function DrawBoard({
       else by.set(id, coming(id));
     }
     setMarks({ game: game?.id, by });
-    setError(null);
   }
 
   function sortear() {
     if (blocked) return;
     const issue = presenceIssue(present.length, mode);
-    setError(issue);
-    if (issue) return say('');
+    if (issue) return toast.warning(issue);
     // Com jogo, é goleiro quem confirmou no gol, mesmo que o esporte não diga qual é a posição de goleiro.
     const gkKey = goalkeeperKey(sport) ?? (game && sport.goalkeeper ? GOAL_ANSWER : null);
     const positions = game && drawPositions(present, game.list, gkKey);
@@ -135,22 +129,18 @@ export function DrawBoard({
       names: new Map(players.map((p) => [p.user_id, p.name])),
       from: game ? { id: game.id, key: presenceKey(game.list) } : null,
     });
-    say(DRAW_DONE);
+    toast.info(DRAW_DONE);
   }
 
   function descartar() {
     if (isPending) return;
     setPreview(null);
-    setError(null);
-    say('');
     // O botão "Descartar" some: sem isto o foco cairia no body.
     drawRef.current?.focus();
   }
 
   function salvar() {
     if (!preview || isPending || stale) return;
-    setError(null);
-    say('');
     startTransition(async () => {
       let r: DrawSaveResult;
       try {
@@ -167,8 +157,9 @@ export function DrawBoard({
       startTransition(() => {
         if (r.ok) {
           setPreview(null);
-          say(DRAW_SAVED);
-        } else setError(gone === undefined ? r.msg : leftText(gone));
+          toast.success(DRAW_SAVED);
+        } else if (gone !== undefined) toast.error(leftText(gone));
+        else toast.show(r.msg === DRAW_PRESENCE ? 'warning' : 'error', r.msg);
       });
       if (r.ok) titleRef.current?.focus();
     });
@@ -213,10 +204,7 @@ export function DrawBoard({
                 name="modo"
                 style={{ flex: 'none' }}
                 checked={mode === m.key}
-                onChange={() => {
-                  setMode(m.key);
-                  setError(null);
-                }}
+                onChange={() => setMode(m.key)}
               />
               <span className="stack-xs">
                 <span style={{ fontWeight: 500 }}>{m.name}</span>
@@ -276,9 +264,8 @@ export function DrawBoard({
         )}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
         <div role="status" aria-live="polite">
-          {stale ? <p className="alert">{DRAW_PRESENCE}</p> : said && <p key={status.n}>{said}</p>}
+          {stale && <p className="alert warn">{DRAW_PRESENCE}</p>}
         </div>
-        {error && !(stale && error === DRAW_PRESENCE) && <p className="alert" role="alert">{error}</p>}
 
         {/* Um só botão em acento por estado. Só aria-disabled: `disabled` tiraria o foco do botão. */}
         <div className="row">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormationSelect } from '@/components/FormationSelect';
@@ -7,7 +8,7 @@ import { ShapeSelect } from '@/components/ShapeSelect';
 import { DEFAULT_SHAPE, type PitchShape } from '@/lib/courts';
 import { FORMATION_COPY, formationIssue } from '@/lib/formation';
 import { adminError } from '@/lib/sports';
-import { createSport, type AdminResult } from './actions';
+import { createSport } from './actions';
 
 const GENERIC = adminError(undefined);
 
@@ -23,17 +24,19 @@ export function NewSportForm() {
   const [formation, setFormation] = useState('');
   const [gk, setGk] = useState(true);
   const [shape, setShape] = useState<PitchShape>(DEFAULT_SHAPE);
-  const [result, setResult] = useState<AdminResult | null>(null);
+  const toast = useToast();
+  // Só a conferência da formação fica no formulário; a falha do servidor é toast.
+  const [problem, setProblem] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // O erro na tela é o da formação enquanto ela tiver problema: nada é enviado antes de ela passar.
-  const badFormation = result !== null && !result.ok && formationIssue(formation, gk) !== null;
+  const badFormation = problem !== null && formationIssue(formation, gk) !== null;
 
   /** Com goleiro é um titular a mais: a formação já escolhida pode passar do limite na hora. */
   function toggleGoalkeeper(next: boolean) {
     setGk(next);
     const issue = formation === '' ? null : formationIssue(formation, next);
-    setResult(issue ? { ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC } : null);
+    setProblem(issue ? (FORMATION_COPY.get(issue) ?? GENERIC) : null);
   }
 
   return (
@@ -46,11 +49,11 @@ export function NewSportForm() {
         const fd = new FormData(e.currentTarget);
         const issue = formationIssue(fd.get('formation'), fd.get('goalkeeper') === 'on');
         if (issue) {
-          setResult({ ok: false, msg: FORMATION_COPY.get(issue) ?? GENERIC });
+          setProblem(FORMATION_COPY.get(issue) ?? GENERIC);
           (typedRef.current ?? formationRef.current)?.focus();
           return;
         }
-        setResult(null);
+        setProblem(null);
         startTransition(async () => {
           let r: Awaited<ReturnType<typeof createSport>>;
           try {
@@ -63,7 +66,7 @@ export function NewSportForm() {
             router.push(`/admin/esportes/${r.key}?ok=criado`);
             return;
           }
-          startTransition(() => setResult(r));
+          toast.show(r.ok ? 'success' : 'error', r.msg);
         });
       }}
     >
@@ -89,7 +92,7 @@ export function NewSportForm() {
           value={formation}
           onChange={(v) => {
             setFormation(v);
-            setResult(null);
+            setProblem(null);
           }}
           goalkeeper={gk}
           selectRef={formationRef}
@@ -110,16 +113,12 @@ export function NewSportForm() {
         value={shape}
         onChange={(v) => {
           setShape(v);
-          setResult(null);
+          setProblem(null);
         }}
       />
-      {/* Região sempre montada anuncia o erro; o .alert visível repete o texto (padrão do EntryList). */}
-      <p className="sr-only" id="novo-erro" role="status" aria-live="polite">
-        {isPending ? '' : (result?.msg ?? '')}
-      </p>
-      {!isPending && result && !result.ok && (
-        <p className="alert" aria-hidden="true">
-          {result.msg}
+      {!isPending && problem && (
+        <p className="alert" id="novo-erro" role="alert">
+          {problem}
         </p>
       )}
       <button

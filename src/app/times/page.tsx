@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Flash } from '@/components/Flash';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { GameStrip } from '@/components/GameStrip';
@@ -108,8 +109,8 @@ export default async function TeamsPage({ searchParams }: Props) {
               />
             ))}
           <section className="section roomy">
-            {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
-            {errMsg && <p className="alert" role="alert">{errMsg}</p>}
+            {okMsg && <Flash kind="success" text={okMsg} keys={['ok', 'erro', 'time']} />}
+            {errMsg && <Flash kind="error" text={errMsg} />}
             {gamesFailed && Boolean(teams?.length) && <p className="muted" role="status">Não foi possível carregar os jogos agora.</p>}
             {teams?.length ? (
               <ul className="list cards">
@@ -165,7 +166,7 @@ export default async function TeamsPage({ searchParams }: Props) {
                 <p className="muted">O esporte não muda depois.</p>
               </div>
             ) : (
-              <p className="alert" role="alert">Nenhum esporte disponível agora. Tente mais tarde.</p>
+              <p className="alert warn">Nenhum esporte disponível agora. Tente mais tarde.</p>
             )}
             <label className="field">
               <span>Nome do time</span>

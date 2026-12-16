@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { shapeOf } from '@/lib/courts';
 import {
@@ -79,9 +80,9 @@ export function GameBoard({
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
-  // `n` troca o parágrafo a cada aviso: um texto repetido precisa ser lido outra vez.
-  const [status, setStatus] = useState({ text: '', n: 0 });
-  const [problem, setProblem] = useState<string | null>(null);
+  const toast = useToast();
+  // Só o "Salvando…": o resultado é toast.
+  const [status, setStatus] = useState('');
   // Estado, e não ref: definido na transição da página revalidada, o efeito só roda com a tela nova no lugar.
   const [focus, setFocus] = useState<{ to: 'topo' | 'perdido' | 'editar' } | { row: string } | null>(null);
   // Jogo em edição e jogador com o painel aberto, por id: a atualização da página não fecha nenhum dos dois.
@@ -105,15 +106,6 @@ export function GameBoard({
     if (focus.to === 'perdido' && document.activeElement !== document.body) return;
     headRef.current?.focus();
   }, [focus, id]);
-
-  // Quem sai do app encerra o aviso: na volta a lista é outra, e "Você está em 2º" poderia não valer mais.
-  useEffect(() => {
-    function onChange() {
-      if (document.visibilityState === 'hidden') begin();
-    }
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
 
   const live = game && (game.phase === 'open' || game.phase === 'started') ? game : null;
   const selected = pick && live && pick.game === live.game_id ? pick.user : null;
@@ -143,35 +135,28 @@ export function GameBoard({
   });
 
   const names = new Map(players.map((p) => [p.user_id, p.name]));
-  const say = (text: string) => setStatus((s) => ({ text, n: s.n + 1 }));
-
-  function begin(text = '') {
-    setProblem(null);
-    say(text);
-  }
-
   function refused(msg: string) {
-    setProblem(msg);
-    say('');
+    setStatus('');
+    toast.error(msg);
     setFocus({ to: 'perdido' });
   }
 
   function answered(r: PresenceResult, next: Answer, seen: GameSummary) {
     if (!r.ok) return refused(r.msg);
-    say(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])));
+    setStatus('');
+    toast.success(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])));
     setFocus({ to: 'perdido' });
   }
 
   function closePanel() {
     if (selected === null) return;
     setSelected(null);
-    setProblem(null);
     setFocus({ row: selected });
   }
 
   function openPanel(userId: string) {
     if (userId === selected) return closePanel();
-    begin();
+    setStatus('');
     setSelected(userId);
   }
 
@@ -180,7 +165,7 @@ export function GameBoard({
     if (!manage || !live || !sel || isPending || (person?.answer ?? null) === next) return;
     const { user_id, name } = sel;
     const goalkeeper = live.goal_spots > 0;
-    begin('Salvando…');
+    setStatus('Salvando…');
     startTransition(async () => {
       let r: PresenceResult;
       try {
@@ -193,22 +178,23 @@ export function GameBoard({
         if (!r.ok && !r.gone) return refused(r.msg);
         setSelected(null);
         setFocus({ row: user_id });
-        if (r.ok) return say(theirStatus(name, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? []), goalkeeper));
-        setProblem(goneText(name));
-        say('');
+        setStatus('');
+        if (r.ok) return toast.success(theirStatus(name, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? []), goalkeeper));
+        toast.warning(goneText(name));
       });
     });
   }
 
   function edit(gameId: string) {
-    begin();
+    setStatus('');
     setSelected(null);
     setEditing(gameId);
     setFocus({ to: 'topo' });
   }
 
-  function stopEditing(text = '') {
-    begin(text);
+  function stopEditing(text?: string) {
+    setStatus('');
+    if (text) toast.success(text);
     setEditing(null);
     setFocus({ to: 'editar' });
   }
@@ -216,7 +202,7 @@ export function GameBoard({
   /** Cancela ou encerra. Com erro devolve '': a pergunta fecha e o aviso fica no quadro, que continua na tela. */
   function finish(gameId: string, how: 'cancelar' | 'encerrar'): Promise<string | void> {
     if (!manage) return Promise.resolve('');
-    begin();
+    setStatus('');
     setSelected(null);
     return new Promise((resolve) => {
       startTransition(async () => {
@@ -228,7 +214,7 @@ export function GameBoard({
         }
         startTransition(() => {
           if (!r.ok) return refused(r.msg);
-          say(how === 'cancelar' ? 'Jogo cancelado.' : 'Jogo encerrado.');
+          toast.success(how === 'cancelar' ? 'Jogo cancelado.' : 'Jogo encerrado.');
           setFocus({ to: 'topo' });
         });
         resolve(r.ok ? undefined : '');
@@ -242,7 +228,6 @@ export function GameBoard({
     return savedText(what, local, line + goal);
   }
 
-  const alert = problem && <p className="alert" role="alert">{problem}</p>;
   const full = live && fullTag(live);
 
   return (
@@ -259,14 +244,13 @@ export function GameBoard({
             now={now}
             save={(form) => manage.save(live.game_id, form)}
             onStart={() => {
-              begin();
+              setStatus('');
               setSelected(null);
             }}
             onSaved={({ local, reserves }) => stopEditing(saved('atualizado', local, reserves))}
             onFail={refused}
             heading={Heading}
             titleRef={headRef}
-            alert={alert}
             submitClassName="btn btn-dark"
           />
         </div>
@@ -288,7 +272,7 @@ export function GameBoard({
             <>
               <div className="stack-xs">
                 <p style={{ fontWeight: 500 }}>{mySituation(live)}</p>
-                {live.phase === 'started' && problem !== GAME_STARTED && <p className="muted">{GAME_STARTED}</p>}
+                {live.phase === 'started' && <p className="muted">{GAME_STARTED}</p>}
                 {live.phase === 'open' && live.my_answer === null && fullNotice(live) && <p className="muted">{fullNotice(live)}</p>}
                 {live.phase === 'open' && Boolean(live.my_wait) && (
                   <p className="muted">Se abrir vaga, sua presença é confirmada sozinha.</p>
@@ -302,7 +286,7 @@ export function GameBoard({
                   meId={meId}
                   save={(next) => answer(live.game_id, meId, next)}
                   onStart={() => {
-                    begin('Salvando…');
+                    setStatus('Salvando…');
                     setSelected(null);
                   }}
                   onDone={answered}
@@ -342,7 +326,6 @@ export function GameBoard({
               )}
             </div>
           )}
-          {!open && alert}
         </section>
       ) : manage ? (
         <GameForm
@@ -352,13 +335,13 @@ export function GameBoard({
           sport={sport}
           now={now}
           save={(form) => manage.save(null, form)}
-          onStart={() => begin()}
+          onStart={() => setStatus('')}
           onSaved={({ local, reserves }) => {
-            say(saved('aberto', local, reserves));
+            toast.success(saved('aberto', local, reserves));
             setFocus({ to: 'topo' });
           }}
           onFail={(msg) => {
-            setProblem(msg);
+            toast.error(msg);
             setFocus({ to: 'topo' });
           }}
           heading={Heading}
@@ -372,7 +355,6 @@ export function GameBoard({
               )
             )
           }
-          alert={alert}
           submitClassName={submitClassName}
         />
       ) : (
@@ -381,18 +363,17 @@ export function GameBoard({
             {game?.phase === 'cancelled' ? cancelledText(game.starts_at) : 'Nenhum jogo aberto'}
           </Heading>
           <p className="muted">Quando o próximo jogo for aberto, você confirma sua presença aqui.</p>
-          {alert}
         </section>
       )}
 
       {/* Uma região só, sempre montada: "Jogo aberto: …" continua aqui quando o formulário dá lugar ao jogo.
           Com o formulário, aparece acima dele; com o jogo, entre os botões e as listas. */}
       <div role="status" aria-live="polite" style={{ order: live ? undefined : -1 }}>
-        {status.text && <p key={status.n} className="num" style={{ padding: 'var(--gm)' }}>{status.text}</p>}
+        {status && <p className="num" style={{ padding: 'var(--gm)' }}>{status}</p>}
       </div>
 
       {live && (
-        <section className="section" style={status.text ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
+        <section className="section" style={status ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
           <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
           {manage && <p className="muted">Toque num jogador para marcar a presença dele.</p>}
           {(() => {
@@ -501,7 +482,6 @@ export function GameBoard({
             <p className="muted">{theirSituation(person, live.goal_spots > 0)}</p>
             {leaveNote(list, sel.user_id, names) && <p className="muted">{leaveNote(list, sel.user_id, names)}</p>}
           </div>
-          {alert}
 
           <div className="rsvp" role="group" aria-label={`Marcar presença de ${sel.name}`}>
             {marks(live, person).map(({ next, label, note }) => (

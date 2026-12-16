@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useRef, useState } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { inviteBy, invitesTitle, inviteUntil, revokeAllQuestion, revokeQuestion } from '@/lib/admin-text';
@@ -16,8 +17,7 @@ export type InviteLine = {
 
 /**
  * Aba Convites (D-08, ADM-03). O painel só vê e revoga: não há botão de copiar nem de criar link (D-13).
- * Depois de revogar, a lista nova vem do servidor (a action revalida a página), o resultado vai para uma região
- * `role="status"` sempre montada e o foco vai para o h2, porque o botão tocado some junto com o cartão.
+ * Depois de revogar, a lista nova vem do servidor (a action revalida a página), o resultado vira toast e o foco vai para o h2, porque o botão tocado some junto com o cartão.
  */
 export function InvitesTab({
   teamId,
@@ -32,15 +32,14 @@ export function InvitesTab({
   before: string | null;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
-  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const toast = useToast();
 
   /** `ref` = um link; null = todos os da lista que a tela mostra (e só eles). */
   async function revoke(ref: string | null): Promise<string | void> {
-    setResult(null);
     const r = ref === null ? await revokeAllInvites(teamId, invites.map((i) => i.ref), before) : await revokeInvites(teamId, ref);
     // Falha de verdade: o texto aparece junto do botão e o foco volta a ele (ConfirmInline).
     if (!r.ok && !r.gone) return r.msg;
-    setResult(r);
+    toast.show(r.ok ? 'success' : 'error', r.msg);
     title.current?.focus();
   }
 
@@ -65,16 +64,6 @@ export function InvitesTab({
           )}
         </div>
         <p className="muted">Só os links que ainda valem. O painel mostra o final de cada um; o link inteiro fica com quem criou.</p>
-
-        {/* Sempre montada: o leitor de tela anuncia o resultado; o aviso visível repete o texto. */}
-        <p className="sr-only" role="status" aria-live="polite">
-          {result?.msg ?? ''}
-        </p>
-        {result && (
-          <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-            {result.msg}
-          </p>
-        )}
 
         {invites.length === 0 ? (
           <p className="muted">Nenhum link valendo. Quem é do time cria um novo na página do time.</p>

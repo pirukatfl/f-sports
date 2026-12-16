@@ -44,7 +44,6 @@ export function GameForm({
   heading: Heading,
   titleRef,
   note,
-  alert,
   submitClassName,
 }: {
   /** Último jogo do time, de onde vêm os valores iniciais; na edição, o próprio jogo. */
@@ -63,8 +62,6 @@ export function GameForm({
   heading: 'h2' | 'h3';
   titleRef: Ref<HTMLHeadingElement>;
   note?: React.ReactNode;
-  /** Erro que não é de um campo; fica com quem usa, porque este formulário pode sair da tela junto com ele. */
-  alert?: React.ReactNode;
   submitClassName: string;
 }) {
   const id = useId();
@@ -295,7 +292,6 @@ export function GameForm({
         </div>
 
         {issue && <p className="alert" role="alert" id={`${id}-erro`}>{issue.msg}</p>}
-        {alert}
         {/* Só aria-disabled: `disabled` tiraria o foco do botão durante o envio. */}
         {editing ? (
           <div className="row">

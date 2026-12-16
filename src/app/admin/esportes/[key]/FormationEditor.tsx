@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { FormationSelect } from '@/components/FormationSelect';
@@ -50,7 +51,7 @@ export function FormationEditor({
   const [keeper, setKeeper] = useState<string | null>(null);
   const [lastValid, setLastValid] = useState<number[]>(() => checkFormation(formation, goalkeeper)?.lines ?? [1]);
   const [showError, setShowError] = useState(false);
-  const [result, setResult] = useState<AdminResult | null>(null);
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   const parsed = checkFormation(text, gk);
@@ -81,13 +82,8 @@ export function FormationEditor({
     }
   }, [shrinking]);
 
-  function edited() {
-    setResult(null);
-  }
-
   function changeText(v: string) {
     setText(v);
-    edited();
     const next = checkFormation(v, gk);
     if (next) {
       setShowError(false);
@@ -97,7 +93,6 @@ export function FormationEditor({
 
   function toggleGoalkeeper(next: boolean) {
     setGk(next);
-    edited();
     const now = checkFormation(text, next);
     if (now) {
       setLastValid(now.lines);
@@ -140,7 +135,7 @@ export function FormationEditor({
         const fd = new FormData(e.currentTarget);
         startTransition(async () => {
           const r = await send(fd);
-          startTransition(() => setResult(r));
+          toast.show(r.ok ? 'success' : r.saved ? 'warning' : 'error', r.msg);
         });
       }}
     >
@@ -198,7 +193,6 @@ export function FormationEditor({
           describedBy="desenho-ajuda"
           onChange={(v) => {
             setPitchShape(v);
-            edited();
           }}
         />
         <p className="muted" id="desenho-ajuda">
@@ -250,7 +244,6 @@ export function FormationEditor({
                   onChange={(e) => {
                     const v = e.target.value;
                     setPicked((cur) => ({ ...cur, [n]: v === '' ? null : v }));
-                    edited();
                   }}
                 >
                   <option value="">Sem sugestão</option>
@@ -262,16 +255,6 @@ export function FormationEditor({
             );
           })}
         </div>
-      )}
-
-      {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido (IN-04). */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {isPending ? '' : (result?.msg ?? '')}
-      </p>
-      {!isPending && result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
       )}
 
       {shrinking && parsed ? (
@@ -298,8 +281,8 @@ export function FormationEditor({
                 return r.msg;
               }
               // Formação salva (com ou sem as sugestões): a página revalidada traz os novos titulares e a
-              // confirmação sai da tela; o resultado fica na região de status do editor.
-              setResult(r);
+              // confirmação sai da tela; o resultado sai em toast.
+              toast.show(r.ok ? 'success' : 'warning', r.msg);
               return null;
             }}
           />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { FormationSelect } from '@/components/FormationSelect';
@@ -49,6 +50,8 @@ export function TeamFormationForm({
   const [text, setText] = useState(current);
   const [lastValid, setLastValid] = useState<number[]>(() => checkFormation(current, goalkeeper)?.lines ?? [1]);
   const [showIssue, setShowIssue] = useState(false);
+  const toast = useToast();
+  // Só a formação que mudou por fora fica no formulário; as outras falhas são toast.
   const [failure, setFailure] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLSelectElement>(null);
@@ -67,7 +70,8 @@ export function TeamFormationForm({
     } else setFailure(mine === current ? null : formationMoved(current));
   }
   const issue = formationIssue(text, goalkeeper);
-  const error = (showIssue && issue && FORMATION_COPY.get(issue)) || failure;
+  const invalidText = showIssue && issue ? FORMATION_COPY.get(issue) : undefined;
+  const error = invalidText || failure;
   const benched = parsed
     ? benchedBy(players.map((p) => ({ name: firstName(p.name), slot: p.slot })), parsed.starters)
     : [];
@@ -139,7 +143,8 @@ export function TeamFormationForm({
     setFailure(null);
     const r = await send(false);
     if (r.ok) return;
-    setFailure(r.msg);
+    if (r.moved) setFailure(r.msg);
+    else toast.error(r.msg);
     // Alguém entrou numa vaga que some, ou a formação mudou: a página atualizada pode trocar este botão pela
     // confirmação e o foco se perderia.
     if (r.moved || r.msg === CONFIRM_SHRINK) inputRef.current?.focus();
@@ -209,7 +214,7 @@ export function TeamFormationForm({
       )}
 
       <p className="num" aria-live="polite">{benchText(benched)}</p>
-      {error && <p className="alert" role="alert" id={`${id}-erro`}>{error}</p>}
+      {error && <p className={invalidText ? 'alert' : 'alert warn'} role="alert" id={`${id}-erro`}>{error}</p>}
 
       <div className="row">
         {shrinking && parsed ? (

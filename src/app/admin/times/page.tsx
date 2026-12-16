@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Flash } from '@/components/Flash';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
@@ -30,7 +31,8 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
           <section className="section roomy">
             <div className="stack">
               {/* Só este código fixo vale: qualquer outro valor de ?ok= é ignorado (T-04.3-45). */}
-              <TeamSearch initial={list} deleted={ok === 'apagado'} />
+              {ok === 'apagado' && <Flash kind="success" text="Time apagado." />}
+              <TeamSearch initial={list} />
             </div>
           </section>
         </div>

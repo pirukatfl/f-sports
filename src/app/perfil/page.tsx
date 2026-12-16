@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Flash } from '@/components/Flash';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
@@ -127,8 +128,8 @@ export default async function PerfilPage({ searchParams }: Props) {
         <section className="section roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <span className="label accent">Seu nome</span>
-            {erroMsg && <p className="alert" role="alert">{erroMsg}</p>}
-            {okMsg && <p className="alert ok" role="status">{okMsg}</p>}
+            {erroMsg && <Flash kind="error" text={erroMsg} />}
+            {okMsg && <Flash kind="success" text={okMsg} />}
             <form action={updateName} className="stack">
               <label className="field">
                 <span>Nome de exibição</span>

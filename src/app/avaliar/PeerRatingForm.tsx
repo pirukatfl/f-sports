@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { SkillRatings } from '@/components/SkillRatings';
@@ -55,22 +56,27 @@ export function PeerRatingForm({
   next,
 }: Props) {
   const [values, setValues] = useState<RatingValues>(initial);
-  const [guard, setGuard] = useState<string | null>(null);
+  const toast = useToast();
   // Mexeu depois do último envio: o sucesso anterior não vale mais para os valores na tela (IN-06).
   const [dirty, setDirty] = useState(false);
   const [state, dispatch, isPending] = useActionState(async (prev: RatingState, fd: FormData): Promise<RatingState> => {
+    // O aviso sai daqui, e não de um efeito, para o StrictMode não repetir.
+    let r: RatingState;
     try {
-      return await savePeerRatings(teamId, rated.user_id, prev, fd);
+      r = await savePeerRatings(teamId, rated.user_id, prev, fd);
     } catch {
       // Falha de rede ou 5xx: a action rejeita; mostra o texto fixo.
-      return { ok: false, error: ratingError(undefined, 'peer') };
+      r = { ok: false, error: ratingError(undefined, 'peer') };
     }
+    if (r.ok === true) toast.success(peerSaved(firstName(rated.name), r.cleared));
+    else if (r.ok === false) toast.error(r.error);
+    return r;
   }, INITIAL);
   const heading = useRef<HTMLHeadingElement>(null);
   const keys = skills.map((s) => s.key);
   const first = firstName(rated.name);
-  const error = guard ?? (state.ok === false ? state.error : null);
-  const saved = !guard && !dirty && state.ok === true ? peerSaved(first, state.cleared) : null;
+  // Só decide o link "Avaliar {próximo}": o aviso em si é o toast.
+  const saved = !dirty && state.ok === true;
 
   // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
   useEffect(() => {
@@ -115,13 +121,12 @@ export function PeerRatingForm({
           onSubmit={(e) => {
             e.preventDefault();
             if (isPending) return;
-            setGuard(null);
             setDirty(false);
             // Lido antes do fieldset ficar disabled (campos desabilitados não entram no FormData).
             const fd = new FormData(e.currentTarget);
             // Nenhuma nota e nenhum "Não sei" sobre nota salva: não há o que enviar (sem chamada ao servidor).
             if (!hasRatingFields(fd)) {
-              setGuard(NOTHING_RATED);
+              toast.warning(NOTHING_RATED);
               return;
             }
             startTransition(() => dispatch(fd));
@@ -133,7 +138,6 @@ export function PeerRatingForm({
             onChange={(k, v) => {
               setValues((cur) => ({ ...cur, [k]: v }));
               setDirty(true);
-              setGuard(null);
             }}
             hints={hints}
             disabled={isPending}
@@ -143,30 +147,10 @@ export function PeerRatingForm({
           <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
           {/* D-07/D-15: quem avalia sabe quem vê o autor da nota. Cor normal (não .muted), sempre, sem fechar. */}
           <p id="quem-ve">{raterNotice(ratingsOpen, first)}</p>
-          {/* Regiões vivas sempre montadas (só o texto muda) para o leitor de tela anunciar (IN-05);
-              esvaziam durante o envio, para o mesmo texto ser anunciado de novo. Os .alert visíveis repetem o texto. */}
-          <p className="sr-only" role="alert">
-            {isPending ? '' : error}
-          </p>
-          <p className="sr-only" role="status" aria-live="polite">
-            {isPending ? '' : saved}
-          </p>
-          {error && (
-            <p className="alert" aria-hidden="true">
-              {error}
-            </p>
-          )}
-          {saved && (
-            <>
-              <p className="alert ok" aria-hidden="true">
-                {saved}
-              </p>
-              {next && (
-                <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
-                  {`Avaliar ${next.first}`}
-                </Link>
-              )}
-            </>
+          {saved && next && (
+            <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+              {`Avaliar ${next.first}`}
+            </Link>
           )}
           <button
             type="submit"

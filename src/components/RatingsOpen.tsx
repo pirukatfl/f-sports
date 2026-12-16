@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { RATINGS_OPEN, ratingsOpenError, ratingsOpenHelp } from '@/lib/ratings';
@@ -36,7 +37,7 @@ export function RatingsOpen({
   }
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<TeamResult | null>(null);
+  const toast = useToast();
   const [focusBox, setFocusBox] = useState(false);
 
   // A confirmação some da tela (desistiu, deu certo ou falhou): o foco volta para a caixa, nunca para o body.
@@ -48,7 +49,6 @@ export function RatingsOpen({
 
   async function save(next: boolean) {
     setBusy(true);
-    setResult(null);
     let r: TeamResult;
     try {
       r = await action(teamId, next);
@@ -56,7 +56,7 @@ export function RatingsOpen({
       r = { ok: false, msg: ratingsOpenError(undefined) };
     }
     setBusy(false);
-    setResult(r);
+    toast.show(r.ok ? 'success' : 'error', r.msg);
     // Erro: a caixa volta para o valor salvo.
     const now = r.ok ? next : saved;
     setSaved(now);
@@ -82,7 +82,6 @@ export function RatingsOpen({
           onChange={(e) => {
             // Salvando: a caixa não muda de novo (aria-disabled não impede o clique, então o clique é ignorado aqui).
             if (busy) return;
-            setResult(null);
             if (e.target.checked) {
               // Abrir não grava: a pergunta vem primeiro.
               setChecked(true);
@@ -120,21 +119,12 @@ export function RatingsOpen({
             // Desistiu (null) ou a action rejeitou (texto do ConfirmInline): nada foi gravado, a caixa volta ao salvo.
             setConfirming(false);
             setChecked(saved);
-            if (error !== null) setResult({ ok: false, msg: ratingsOpenError(undefined) });
+            if (error !== null) toast.error(ratingsOpenError(undefined));
             setFocusBox(true);
           }}
         />
       )}
 
-      {/* Região viva sempre montada; o aviso visível repete o texto (o leitor de tela já o anunciou). */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {busy ? '' : (result?.msg ?? '')}
-      </p>
-      {!busy && result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
-      )}
     </div>
   );
 }

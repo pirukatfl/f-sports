@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState } from 'react';
 
 type Props = {
@@ -54,7 +55,7 @@ export function ConfirmInline({
 }: Props) {
   const [open, setOpen] = useState(onClose !== undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   // Quando a confirmação fecha (cancelar, Esc ou erro), o foco volta ao gatilho.
@@ -72,7 +73,7 @@ export function ConfirmInline({
 
   function close(message: string | null = null) {
     if (onClose) return onClose(message);
-    if (message !== null) setError(message);
+    if (message) toast.error(message);
     returnFocus.current = true;
     setOpen(false);
   }
@@ -94,23 +95,17 @@ export function ConfirmInline({
 
   if (!open) {
     return (
-      <>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={triggerClassName}
-          style={style}
-          aria-label={triggerLabel}
-          disabled={disabled}
-          onClick={() => {
-            setError(null);
-            setOpen(true);
-          }}
-        >
-          {trigger}
-        </button>
-        {error && <p className="alert" role="alert">{error}</p>}
-      </>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={triggerClassName}
+        style={style}
+        aria-label={triggerLabel}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        {trigger}
+      </button>
     );
   }
 

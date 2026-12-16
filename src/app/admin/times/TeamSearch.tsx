@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import { CUT_SEARCH, clearedText, countTitle, emptyHelp, ownerLine, teamPlayers } from '@/lib/admin-text';
 import { SearchBox } from '../SearchBox';
 import { searchTeams } from './actions';
@@ -11,21 +10,9 @@ import type { TeamList } from './read';
  * Busca e lista de times (D-12, UI-SPEC §5). A lista sem busca vem pronta da página; a busca a troca, só na memória
  * desta tela. Não há páginas: a lista vem inteira (até 1000 times).
  */
-export function TeamSearch({ initial, deleted = false }: { initial: TeamList; deleted?: boolean }) {
-  // "Time apagado." (04.3-09, D-06): com o foco ao abrir, até a primeira busca.
-  const [showDeleted, setShowDeleted] = useState(deleted);
-  const notice = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (deleted) notice.current?.focus();
-  }, [deleted]);
-
+export function TeamSearch({ initial }: { initial: TeamList }) {
   return (
-    <div className="stack" onSubmitCapture={() => setShowDeleted(false)}>
-      {showDeleted && (
-        <p ref={notice} tabIndex={-1} className="alert ok">
-          Time apagado.
-        </p>
-      )}
+    <div className="stack">
       <SearchBox
         label="Nome do time ou do dono"
         submitLabel="Buscar times"

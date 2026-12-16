@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { SEARCH_FAILED, SEARCH_MAX, cleanSearch } from '@/lib/admin-text';
 
@@ -20,7 +21,7 @@ export type View<L> = {
   action: (form: FormData) => void;
 };
 
-type State<L> = { found: Found<L> | null; failed: boolean; focus: 'title' | 'field' | null; status: string };
+type State<L> = { found: Found<L> | null; focus: 'title' | 'field' | null; status: string };
 
 /**
  * Busca das listas do painel (D-12): o texto digitado só viaja no corpo de um POST (Server Action) e só existe na
@@ -46,6 +47,7 @@ export function SearchBox<L>({
   search: (form: FormData) => Promise<Found<L> | null>;
   children: (view: View<L>) => ReactNode;
 }) {
+  const toast = useToast();
   const [text, setText] = useState('');
   const busy = useRef(false);
   const field = useRef<HTMLInputElement>(null);
@@ -56,19 +58,20 @@ export function SearchBox<L>({
       try {
         // "Limpar busca" (null) ou campo vazio: volta à lista da página, sem ir ao servidor.
         if (form === null || cleanSearch(form.get('q')) === '') {
-          return { found: null, failed: false, focus: 'field', status: cleared };
+          return { found: null, focus: 'field', status: cleared };
         }
         const found = await search(form);
-        if (found) return { found, failed: false, focus: 'title', status: '' };
+        if (found) return { found, focus: 'title', status: '' };
       } catch {
         // Rede ou 5xx: a action rejeita. Cai na falha abaixo, sem derrubar a página em error.tsx.
       } finally {
         busy.current = false;
       }
       // Falha: a lista e o texto anteriores ficam.
-      return { ...prev, failed: true, focus: null, status: '' };
+      toast.error(SEARCH_FAILED);
+      return { ...prev, focus: null, status: '' };
     },
-    { found: null, failed: false, focus: null, status: '' },
+    { found: null, focus: null, status: '' },
   );
 
   // Envio repetido durante a busca é ignorado.
@@ -141,11 +144,6 @@ export function SearchBox<L>({
       <p className="sr-only" role="status">
         {pending ? 'Buscando…' : state.status}
       </p>
-      {state.failed && !pending && (
-        <p className="alert" role="alert">
-          {SEARCH_FAILED}
-        </p>
-      )}
       {children({
         list: found ? found.list : initial,
         q: found ? found.q : '',

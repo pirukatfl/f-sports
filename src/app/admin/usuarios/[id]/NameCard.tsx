@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useRef, useState, useTransition } from 'react';
 import { adminFail } from '@/lib/admin-text';
 import { renameUser, type RenameResult } from './actions';
@@ -13,10 +14,9 @@ const GENERIC = adminFail(undefined, 'usuario');
  */
 export function NameCard({ userId, name }: { userId: string; name: string }) {
   const field = useRef<HTMLInputElement>(null);
-  const [result, setResult] = useState<RenameResult | null>(null);
+  const toast = useToast();
+  const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
-
-  const failed = result !== null && !result.ok;
 
   return (
     <form
@@ -26,7 +26,7 @@ export function NameCard({ userId, name }: { userId: string; name: string }) {
         e.preventDefault();
         if (isPending) return;
         const fd = new FormData(e.currentTarget);
-        setResult(null);
+        setFailed(false);
         startTransition(async () => {
           let r: RenameResult;
           try {
@@ -35,7 +35,8 @@ export function NameCard({ userId, name }: { userId: string; name: string }) {
             r = { ok: false, msg: GENERIC };
           }
           startTransition(() => {
-            setResult(r);
+            toast.show(r.ok ? 'success' : 'error', r.msg);
+            setFailed(!r.ok);
             if (!r.ok) field.current?.focus();
           });
         });
@@ -55,22 +56,13 @@ export function NameCard({ userId, name }: { userId: string; name: string }) {
           defaultValue={name}
           readOnly={isPending}
           aria-invalid={failed || undefined}
-          aria-describedby={failed ? 'nome-ajuda nome-erro' : 'nome-ajuda'}
+          aria-describedby="nome-ajuda"
           style={{ minHeight: 44 }}
         />
       </label>
       <p className="muted" id="nome-ajuda">
         De 2 a 40 caracteres. É assim que os times veem esta pessoa.
       </p>
-      {/* Região sempre montada anuncia o resultado; o .alert visível repete o texto (padrão do EntryList). */}
-      <p className="sr-only" id="nome-erro" role="status" aria-live="polite">
-        {isPending ? '' : (result?.msg ?? '')}
-      </p>
-      {!isPending && result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
-      )}
       <button
         type="submit"
         className="btn btn-dark"

@@ -16,7 +16,7 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 | Superfícies | `--surface #F6F8FB`, `--surface-lowest #FFF`, `--surface-low #EDF2F7`, `--surface-container #E2E8F0` |
 | Texto | `--on-surface #0F172A`, `--on-surface-variant #475569`, `--outline #64748B`, `--outline-variant #CBD5E1` |
 | Campinho/times | `--pitch #0F6B3E`, `--pitch-line #A7F3D0` (verde do campo; cada quadra troca os dois, ver Quadras), `--pitch-ring` (anel dos jogadores), `--team-home #DC2626`, `--team-away #1D4ED8` |
-| Estado | `--success #047857`, `--error #DC2626` |
+| Estado | `--success #047857` / `--success-container #D1FAE5`, `--error #DC2626` / `--error-container #FEF2F2` / `--on-error-container #B91C1C`, `--warning #D97706` / `--warning-container #FEF3C7` / `--on-warning-container #92400E`, `--info #1D4ED8` / `--info-container #DBEAFE` |
 | Espaço | `--gx 4` `--gs 8` `--gm 16` `--gl 24` `--gxl 32` `--section 48` (px) |
 | Cantos | `--r-sm 6` `--r 10` `--r-md 12` `--r-lg 16` `--r-xl 24` (px) |
 
@@ -34,7 +34,7 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 ## Componentes CSS
 - Botões: `.btn` (secundário), `.btn-accent` (CTA), `.btn-dark`, `.btn-white` (Google), `.btn-sm`, `.btn-block`.
 - Campos: `.field > span + .input` (sublinhado), `.input.boxed` (caixa, ex.: link de convite), `.divider`.
-- `.tabs` (segmentado, `aria-selected`), `.alert` / `.alert.ok`, `.tag` (`-outline`, `-dark`, `-soft`, `-home`).
+- `.tabs` (segmentado, `aria-selected`), `.tag` (`-outline`, `-dark`, `-soft`, `-home`).
 - `.card` (+ `.strong`), `.list` (lista com divisórias), `.spec` (ficha chave/valor), `.avatar` (+ `.sm`).
 - `.table-wrap > .table` (elenco: `.r`, `.score`, `tr.me`, `tr.sep`).
 - `.pitch` com os traços do desenho (`.line.mid/.circle/.box.l/.box.r`, `.goal`, `.net`, `.atk`, `.key`, `.arc`, `.hoop`, `.six`, `.nine`) e `.spot > .dot + .name` (componente `Pitch`). Traços por desenho em `src/lib/courts.ts`; cor e traço em `.pitch.<desenho>` no CSS.
@@ -69,3 +69,8 @@ Oito desenhos, só CSS: a classe do `.pitch` é a chave. `--pitch-line` (traços
 | 03 Meu perfil e autoavaliação | — | a fazer (usar `.field`, `.card`, sliders) |
 | 05 Avaliar colegas | — | a fazer |
 | Barra inferior mobile (Campinho/Times/Avaliar/Perfil) | — | entra junto com Perfil e Avaliar |
+
+## Mensagens
+
+- Resultado de uma ação é **toast** (`ToastProvider`/`useToast` em `src/components/Toaster.tsx`; `Flash` para `?ok=`/`?erro=`): verde `success` (feito), vermelho `error` (servidor ou rede falhou), amarelo `warning` (conferência barrou, fez só em parte ou pede atenção), azul `info` (neutro, nada salvo ainda).
+- `.alert` / `.alert.warn` ficam só no que é permanente: erro de um campo, falha de carregamento e aviso de estado.

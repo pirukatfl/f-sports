@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { MAX_ACTIVE, adminError, limitMsg, type EntryKind } from '@/lib/sports';
 import { addEntry, moveEntry, saveEntry, setEntryActive, type AdminResult } from '../../actions';
@@ -15,10 +16,11 @@ const EMPTY: Record<EntryKind, string> = {
 /**
  * Lista editável das seções 03 (posições) e 04 (habilidades): adicionar, renomear, desativar/reativar.
  * Envio manual (onSubmit + transição): um `<form action>` limparia o que foi digitado também no erro.
- * Os anúncios saem da região sr-only sempre montada; o .alert visível repete o texto com aria-hidden.
  */
 export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKind; items: Entry[] }) {
-  const [message, setMessage] = useState<AdminResult | null>(null);
+  const toast = useToast();
+  // Conta os resultados: o foco é reposto também quando a lista não muda (falha).
+  const [done, setDone] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   // Qual envio está em andamento ('add', 'edit', 'active'), para o texto pendente certo.
@@ -53,7 +55,7 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
     moved.current = null;
     const which = m.dir === -1 ? (i === 0 ? 'down' : 'up') : i === items.length - 1 ? 'up' : 'down';
     orderButtons.current.get(`${m.key}:${which}`)?.focus();
-  }, [items, message]);
+  }, [items, done]);
 
   function move(key: string, index: number, dir: -1 | 1) {
     const place = index + dir;
@@ -83,7 +85,6 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
   /** Roda uma action na transição e anuncia o resultado; devolve-o para o chamador. */
   function run(what: string, action: () => Promise<AdminResult>, after?: (r: AdminResult) => void) {
     if (isPending) return;
-    setMessage(null);
     setDoing(what);
     startTransition(async () => {
       let r: AdminResult;
@@ -93,7 +94,8 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
         r = { ok: false, msg: GENERIC };
       }
       startTransition(() => {
-        setMessage(r);
+        toast.show(r.ok ? 'success' : 'error', r.msg);
+        setDone((n) => n + 1);
         after?.(r);
       });
     });
@@ -103,15 +105,6 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
 
   return (
     <div className="stack">
-      <p className="sr-only" role="status" aria-live="polite">
-        {isPending ? '' : (message?.msg ?? '')}
-      </p>
-      {!isPending && message && (
-        <p className={message.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {message.msg}
-        </p>
-      )}
-
       {items.length === 0 ? (
         <p className="muted">{EMPTY[kind]}</p>
       ) : (
@@ -267,7 +260,6 @@ export function EntryList({ sport, kind, items }: { sport: string; kind: EntryKi
                     aria-label={`Editar ${name}`}
                     onClick={() => {
                       if (isPending) return;
-                      setMessage(null);
                       setEditing(item.key);
                     }}
                   >

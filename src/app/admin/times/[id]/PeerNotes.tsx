@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
@@ -43,8 +44,7 @@ export type NoteAuthor = {
 
 /**
  * Notas dos colegas de uma pessoa, uma por autor (D-07). Só o painel chega aqui: o autor da nota nunca vai para o time.
- * Depois de apagar, a lista nova vem do servidor (a action revalida a página), o resultado vai para a região
- * `role="status"` sempre montada e o foco vai para o título da lista, porque o botão tocado some junto com o cartão.
+ * Depois de apagar, a lista nova vem do servidor (a action revalida a página), o resultado vira toast e o foco vai para o título da lista, porque o botão tocado some junto com o cartão.
  */
 export function PeerNotes({
   teamId,
@@ -61,14 +61,13 @@ export function PeerNotes({
   empty: string;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
-  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const toast = useToast();
 
   async function remove(raterId: string): Promise<string | void> {
-    setResult(null);
     const r = await deleteRatings(teamId, raterId, ratedId);
     // Falha de verdade: o texto aparece junto do botão e o foco volta a ele (ConfirmInline).
     if (!r.ok && !r.gone) return r.msg;
-    setResult(r);
+    toast.show(r.ok ? 'success' : 'error', r.msg);
     title.current?.focus();
   }
 
@@ -77,16 +76,6 @@ export function PeerNotes({
       <h3 ref={title} tabIndex={-1} className="label accent" style={{ scrollMarginTop: 'var(--section)' }}>
         {ratingsTitle(authors.length)}
       </h3>
-
-      {/* Sempre montada: o leitor de tela anuncia o resultado; o aviso visível repete o texto. */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {result?.msg ?? ''}
-      </p>
-      {result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
-      )}
 
       {authors.length === 0 ? (
         <p className="muted">{empty}</p>

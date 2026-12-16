@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useState } from 'react';
 import { getInvite } from '@/app/times/actions';
 import { inviteText, shareOrCopy } from '@/lib/share';
@@ -25,27 +26,26 @@ export function InviteButton({
 }) {
   const [link, setLink] = useState(url);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('');
+  const toast = useToast();
   const [manual, setManual] = useState(false);
 
   async function invite() {
     if (busy) return;
     setBusy(true);
-    setNote('');
     try {
       let to = link;
       if (!to) {
         const made = await getInvite(teamId);
-        if (!made.ok) return setNote('Não foi possível gerar o convite. Tente de novo.');
+        if (!made.ok) return toast.error('Não foi possível gerar o convite. Tente de novo.');
         to = made.url;
         setLink(to);
       }
       const result = await shareOrCopy(inviteText(sport, teamName, to));
-      if (result === 'copied') setNote('Convite copiado. É só colar na conversa.');
-      if (result === 'retry') setNote('Link pronto. Toque de novo para enviar.');
+      if (result === 'copied') toast.success('Convite copiado. É só colar na conversa.');
+      if (result === 'retry') toast.info('Link pronto. Toque de novo para enviar.');
       setManual(result === 'failed');
     } catch {
-      setNote('Não foi possível gerar o convite. Tente de novo.');
+      toast.error('Não foi possível gerar o convite. Tente de novo.');
     } finally {
       setBusy(false);
     }
@@ -57,7 +57,6 @@ export function InviteButton({
         {busy ? 'Abrindo…' : label}
       </button>
       {manual && link && <input className="input boxed" readOnly value={link} aria-label="Link de convite do time" />}
-      <span className={note ? 'small muted' : 'sr-only'} role="status" aria-live="polite">{note}</span>
     </div>
   );
 }

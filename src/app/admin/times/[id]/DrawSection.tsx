@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useToast } from '@/components/Toaster';
+import { useRef } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { DrawBoard, type DrawGame } from '@/components/DrawBoard';
 import { DRAW_CLEARED, type SavedDraw } from '@/lib/draw';
@@ -26,29 +27,20 @@ export function DrawSection({
   /** Jogo aberto ou começado: o sorteio parte de quem confirmou (D-07). */
   game?: Omit<DrawGame, 'href'>;
 }) {
-  const [cleared, setCleared] = useState(false);
+  const toast = useToast();
   const statusRef = useRef<HTMLDivElement>(null);
 
   return (
     <>
-      {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. Recebe o foco ao apagar. */}
-      <div role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>
-        {cleared && !saved && (
-          <div className="section" style={{ borderBottom: 0 }}>
-            <p className="alert ok">{DRAW_CLEARED}</p>
-          </div>
-        )}
-      </div>
+      {/* Recebe o foco ao apagar o sorteio. */}
+      <div tabIndex={-1} ref={statusRef} />
       <div className="draw-panel">
         <DrawBoard
           players={players}
           sport={sport}
           config={config}
           saved={saved}
-          save={(mode, picks, drawn) => {
-            setCleared(false);
-            return saveDraw(teamId, mode, picks, drawn);
-          }}
+          save={(mode, picks, drawn) => saveDraw(teamId, mode, picks, drawn)}
           emptyNote="Nenhum sorteio salvo."
           game={game && { ...game, href: '?ver=jogo' }}
         />
@@ -67,8 +59,8 @@ export function DrawSection({
                 onConfirm={async () => {
                   const r = await clearDraw(teamId);
                   if (!r.ok) return r.msg;
-                  setCleared(true);
-                  statusRef.current?.focus(); // o botão some com o sorteio; a região fica
+                  toast.success(DRAW_CLEARED);
+                  statusRef.current?.focus(); // o botão some com o sorteio; o alvo fica
                   return null;
                 }}
               />

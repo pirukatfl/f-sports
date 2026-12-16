@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { ConfirmInline } from '@/components/ConfirmInline';
@@ -19,7 +20,7 @@ export type AccessMode = 'common' | 'admin' | 'self';
  * Cartão "Acesso" da página de uma pessoa (D-02, D-10, D-11). `mode` vem do servidor: para admin e para a própria
  * conta o botão nem existe no HTML (o banco também recusa, PT409). O estado vem do servidor (`blockedAt`); depois de bloquear ou
  * desbloquear a página é revalidada e o cartão troca de estado. O botão que abriu a confirmação deixa de existir, então
- * o foco vai para o h2 "Acesso". A região de status fica sempre montada para o leitor de tela anunciar o resultado.
+ * o foco vai para o h2 "Acesso". O resultado é um toast.
  */
 export function AccessCard({
   userId,
@@ -36,7 +37,7 @@ export function AccessCard({
   owned: { id: string; name: string }[];
 }) {
   const title = useRef<HTMLHeadingElement>(null);
-  const [result, setResult] = useState<AccessResult | null>(null);
+  const toast = useToast();
   // Conta cada resultado de sucesso: o foco vai para o título depois que o cartão já trocou de estado.
   const [done, setDone] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -97,11 +98,10 @@ export function AccessCard({
           style={{ minHeight: 44, ...(isPending ? { cursor: 'progress' } : {}) }}
           onClick={() => {
             if (isPending) return;
-            setResult(null);
             startTransition(async () => {
               const r = await run(false);
               startTransition(() => {
-                setResult(r);
+                toast.show(r.ok ? 'success' : 'error', r.msg);
                 if (r.ok) setDone((n) => n + 1);
               });
             });
@@ -119,24 +119,14 @@ export function AccessCard({
           pendingLabel="Bloqueando…"
           groupLabel={`Bloquear o acesso de ${name}`}
           onConfirm={async () => {
-            setResult(null);
             const r = await run(true);
             if (!r.ok) return r.msg;
-            setResult(r);
+            toast.show(r.ok ? 'success' : 'error', r.msg);
             setDone((n) => n + 1);
           }}
         />
       )}
 
-      {/* Região sempre montada anuncia o resultado; o .alert visível repete o texto (padrão do NameCard). */}
-      <p className="sr-only" role="status" aria-live="polite">
-        {isPending ? '' : (result?.msg ?? '')}
-      </p>
-      {!isPending && result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
-      )}
     </section>
   );
 }

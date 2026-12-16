@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
@@ -8,8 +9,6 @@ import { createClient } from '@/lib/supabase/client';
 
 /** Alvo de toque de 44px (UI-SPEC, "Exceções" da escala de espaçamento). */
 const TALL = { minHeight: 44 } as const;
-
-type Message = { kind: 'ok' | 'erro'; text: string } | null;
 
 type Props = {
   /** Dono da foto: o caminho no bucket é `${userId}/avatar`. Em /perfil é o próprio; no /admin, a pessoa que o admin edita. */
@@ -37,7 +36,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
   const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<'idle' | 'upload' | 'remove'>('idle');
-  const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
 
   const [confirming, setConfirming] = useState(false);
   const removeRef = useRef<HTMLButtonElement>(null);
@@ -57,17 +56,16 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
 
   async function onRemove() {
     setBusy('remove');
-    setMessage(null);
     try {
       const { ok } = await remove();
       if (!ok) {
-        setMessage({ kind: 'erro', text: 'Não foi possível remover a foto. Tente de novo.' });
+        toast.error('Não foi possível remover a foto. Tente de novo.');
         return;
       }
-      setMessage({ kind: 'ok', text: copy.removed });
+      toast.success(copy.removed);
       router.refresh();
     } catch {
-      setMessage({ kind: 'erro', text: 'Não foi possível remover a foto. Tente de novo.' });
+      toast.error('Não foi possível remover a foto. Tente de novo.');
     } finally {
       setConfirming(false);
       setBusy('idle');
@@ -79,15 +77,14 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
     // Zera o input para poder escolher o mesmo arquivo de novo.
     e.target.value = '';
     if (!file) return;
-    setMessage(null);
 
     const problem = checkFile(file);
     if (problem === 'tipo') {
-      setMessage({ kind: 'erro', text: 'Formato não aceito. Escolha uma foto JPG, PNG ou WebP.' });
+      toast.warning('Formato não aceito. Escolha uma foto JPG, PNG ou WebP.');
       return;
     }
     if (problem === 'tamanho') {
-      setMessage({ kind: 'erro', text: 'A foto passa de 5 MB. Escolha uma imagem menor.' });
+      toast.warning('A foto passa de 5 MB. Escolha uma imagem menor.');
       return;
     }
 
@@ -95,7 +92,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
     try {
       blob = await toAvatarBlob(file);
     } catch {
-      setMessage({ kind: 'erro', text: 'Não deu para ler essa imagem. Tente outra foto.' });
+      toast.warning('Não deu para ler essa imagem. Tente outra foto.');
       return;
     }
 
@@ -108,13 +105,13 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
         .upload(`${userId}/${AVATAR_FILE}`, blob, { upsert: true, contentType: blob.type, cacheControl: '3600' });
       const saved = error ? { ok: false } : await save();
       if (!saved.ok) {
-        setMessage({ kind: 'erro', text: 'Não foi possível enviar a foto. Verifique a conexão e tente de novo.' });
+        toast.error('Não foi possível enviar a foto. Verifique a conexão e tente de novo.');
         return;
       }
-      setMessage({ kind: 'ok', text: 'Foto atualizada.' });
+      toast.success('Foto atualizada.');
       router.refresh();
     } catch {
-      setMessage({ kind: 'erro', text: 'Não foi possível enviar a foto. Verifique a conexão e tente de novo.' });
+      toast.error('Não foi possível enviar a foto. Verifique a conexão e tente de novo.');
     } finally {
       URL.revokeObjectURL(previewUrl);
       setPreview(null);
@@ -181,12 +178,6 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       <p role="status" aria-live="polite" className="muted">
         {busy === 'upload' ? 'Enviando foto…' : ''}
       </p>
-      {message &&
-        (message.kind === 'erro' ? (
-          <p className="alert" role="alert">{message.text}</p>
-        ) : (
-          <p className="alert ok" role="status">{message.text}</p>
-        ))}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Flash } from '@/components/Flash';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
@@ -96,9 +97,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
             <Link className="btn btn-block" href="/times">Ir para meus times</Link>
           ) : user ? (
             <>
-              {erro === 'entrar' && (
-                <p className="alert" role="alert">Não foi possível entrar no time. Verifique a conexão e tente de novo.</p>
-              )}
+              {erro === 'entrar' && <Flash kind="error" text="Não foi possível entrar no time. Verifique a conexão e tente de novo." />}
               <form action={accept.bind(null, token)}>
                 <button className="btn btn-accent btn-block">Aceitar e entrar no time</button>
               </form>

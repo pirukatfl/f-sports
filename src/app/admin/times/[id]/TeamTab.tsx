@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { RatingsOpen } from '@/components/RatingsOpen';
@@ -48,9 +49,9 @@ export function TeamTab({
  */
 function NameCard({ teamId, name }: { teamId: string; name: string }) {
   const field = useRef<HTMLInputElement>(null);
-  const [result, setResult] = useState<TeamActionResult | null>(null);
+  const toast = useToast();
+  const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const failed = result !== null && !result.ok;
 
   return (
     <form
@@ -60,7 +61,7 @@ function NameCard({ teamId, name }: { teamId: string; name: string }) {
         e.preventDefault();
         if (isPending) return;
         const fd = new FormData(e.currentTarget);
-        setResult(null);
+        setFailed(false);
         startTransition(async () => {
           let r: TeamActionResult;
           try {
@@ -69,7 +70,8 @@ function NameCard({ teamId, name }: { teamId: string; name: string }) {
             r = { ok: false, msg: GENERIC };
           }
           startTransition(() => {
-            setResult(r);
+            toast.show(r.ok ? 'success' : 'error', r.msg);
+            setFailed(!r.ok);
             if (!r.ok) field.current?.focus();
           });
         });
@@ -89,21 +91,13 @@ function NameCard({ teamId, name }: { teamId: string; name: string }) {
           defaultValue={name}
           readOnly={isPending}
           aria-invalid={failed || undefined}
-          aria-describedby={failed ? 'time-nome-ajuda time-nome-erro' : 'time-nome-ajuda'}
+          aria-describedby="time-nome-ajuda"
           style={{ minHeight: 44 }}
         />
       </label>
       <p className="muted" id="time-nome-ajuda">
         De 2 a 40 caracteres.
       </p>
-      <p className="sr-only" id="time-nome-erro" role="status" aria-live="polite">
-        {isPending ? '' : (result?.msg ?? '')}
-      </p>
-      {!isPending && result && (
-        <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-          {result.msg}
-        </p>
-      )}
       <button
         type="submit"
         className="btn btn-dark"
@@ -138,7 +132,7 @@ function OwnerCard({
   const button = useRef<HTMLButtonElement>(null);
   const [choice, setChoice] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const [result, setResult] = useState<TeamActionResult | null>(null);
+  const toast = useToast();
   // Quem pede o foco depois que a confirmação sai da tela: o botão (desistiu ou falhou) ou o título (deu certo).
   const [focusAfter, setFocusAfter] = useState<'button' | 'title' | null>(null);
   const [emptyPick, setEmptyPick] = useState(false);
@@ -199,15 +193,6 @@ function OwnerCard({
             {candidates.some((c) => c.blocked) && ` ${OWNER_BLOCKED_HELP}`}
           </p>
 
-          <p className="sr-only" role="status" aria-live="polite">
-            {result?.msg ?? ''}
-          </p>
-          {result && (
-            <p className={result.ok ? 'alert ok' : 'alert'} aria-hidden="true">
-              {result.msg}
-            </p>
-          )}
-
           {confirming && next ? (
             <ConfirmInline
               tall
@@ -225,7 +210,7 @@ function OwnerCard({
                 }
                 // A tela de agora vem do servidor, e a escolha pode já não existir nela.
                 setChoice('');
-                setResult(r);
+                toast.show(r.ok ? 'success' : 'error', r.msg);
                 setConfirming(false);
                 setFocusAfter(r.ok ? 'title' : 'button');
               }}
@@ -242,7 +227,6 @@ function OwnerCard({
               className="btn btn-dark"
               style={{ minHeight: 44 }}
               onClick={() => {
-                setResult(null);
                 if (!next) {
                   setEmptyPick(true);
                   select.current?.focus();

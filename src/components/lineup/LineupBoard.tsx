@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { shapeOf } from '@/lib/courts';
@@ -52,8 +53,6 @@ export type LineupActions = {
    */
   manager?: (teamId: string, userId: string, on: boolean) => Promise<LineupResult>;
 };
-
-type Message = { kind: 'ok' | 'erro'; text: string };
 
 /** A action rejeita, em vez de devolver { ok: false }, quando há falha de rede ou 5xx. */
 async function attempt(call: () => Promise<LineupResult>, who: Who): Promise<LineupResult> {
@@ -122,16 +121,13 @@ export function LineupBoard({
       const res = await attempt(() => actions.two(teamId, two), who);
       if (!res.ok) {
         setTwoTeams(!two);
-        setDropped({ kind: 'erro', text: res.error });
+        toast.error(res.error);
       }
     });
   }
   const secondHasPlayers = players.some((p) => p.slot !== null && p.slot > SIDE_STEP);
   const [selected, setSelected] = useState<string | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
-  const [notice, setNotice] = useState<Message | null>(null);
-  // Resultado do último arraste, sob o campinho (o painel fica fechado e tem a mensagem dele).
-  const [dropped, setDropped] = useState<Message | null>(null);
+  const toast = useToast();
   // Formação sendo digitada; null = formulário fechado. Aberto, ninguém é movido: o campinho é só a prévia.
   const [draft, setDraft] = useState<FormationDraft | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -192,9 +188,6 @@ export function LineupBoard({
   function clear() {
     openerRef.current = null;
     setSelected(null);
-    setMessage(null);
-    setNotice(null);
-    setDropped(null);
   }
 
   function editFormation() {
@@ -205,16 +198,13 @@ export function LineupBoard({
 
   function closeFormation(saved?: string) {
     setDraft(null);
-    if (saved !== undefined) setDropped({ kind: 'ok', text: saved });
+    if (saved !== undefined) toast.success(saved);
     changeRef.current?.focus();
   }
 
   function select(userId: string) {
     openerRef.current = document.activeElement;
     setSelected(userId);
-    setMessage(null);
-    setNotice(null);
-    setDropped(null);
   }
 
   function toggle(userId: string) {
@@ -228,13 +218,12 @@ export function LineupBoard({
     startTransition(async () => {
       const res = await attempt(call, who);
       if (res.ok) {
-        setMessage({ kind: 'ok', text: okText });
+        toast.success(okText);
       } else if (res.gone) {
         setSelected(null);
-        setMessage(null);
-        setNotice({ kind: 'erro', text: res.error });
+        toast.warning(res.error);
       } else {
-        setMessage({ kind: 'erro', text: res.error });
+        toast.error(res.error);
       }
     });
   }
@@ -255,7 +244,8 @@ export function LineupBoard({
         setMoving({ id: userId, slot });
         const to = slot === null ? null : decSlot(slot);
         const res = await attempt(() => actions.move(teamId, userId, to?.slot ?? null, to?.side ?? 1), who);
-        setDropped(res.ok ? { kind: 'ok', text: okText } : { kind: 'erro', text: res.error });
+        if (res.ok) toast.success(okText);
+        else toast.error(res.error);
       });
     },
   });
@@ -279,7 +269,7 @@ export function LineupBoard({
         occupant: over !== null && occupant ? firstName(occupant.name) : null,
       });
     }
-    return dropped?.kind === 'ok' ? dropped.text : ownerHint(players, sel, who);
+    return ownerHint(players, sel, who);
   }
 
   function changePosition(pos: string) {
@@ -307,9 +297,8 @@ export function LineupBoard({
     const res = await actions.remove(teamId, id);
     if (!res.ok) return `Não foi possível remover ${name}. Tente de novo.`;
     setSelected(null);
-    setMessage(null);
     openerRef.current = null;
-    setNotice({ kind: 'ok', text: `${name} saiu do elenco.` });
+    toast.success(`${name} saiu do elenco.`);
     // O painel e seus botões desmontam: sem isto o foco cairia no body.
     rosterHeadRef.current?.focus();
     return null;
@@ -333,7 +322,7 @@ export function LineupBoard({
     const value = String(new FormData(e.currentTarget).get('number') ?? '');
     const n = parseNumber(value);
     if (n === undefined) {
-      setMessage({ kind: 'erro', text: lineupError('23514', who) });
+      toast.warning(lineupError('23514', who));
       return;
     }
     const userId = sel.user_id;
@@ -459,15 +448,11 @@ export function LineupBoard({
             </div>
           </div>
         )}
-        {dropped?.kind === 'erro' && <p className="alert" role="alert">{dropped.text}</p>}
         <p className="muted" aria-live="polite">{hint()}</p>
       </section>
 
       <section className="section" {...boardProps}>
         <div ref={rosterHeadRef} tabIndex={-1}>{rosterHead}</div>
-        <div role="status" aria-live="polite">
-          {notice && <p className={notice.kind === 'ok' ? 'alert ok' : 'alert'}>{notice.text}</p>}
-        </div>
         <RosterPanel
           players={shown}
           meId={meId}
@@ -495,9 +480,8 @@ export function LineupBoard({
           <p className="muted">{nowLine(sel)}</p>
 
           <p role="status" aria-live="polite">
-            {isPending ? 'Salvando…' : message?.kind === 'ok' ? message.text : ''}
+            {isPending ? 'Salvando…' : ''}
           </p>
-          {message?.kind === 'erro' && <p className="alert" role="alert">{message.text}</p>}
 
           <div className="picker-body">
             <div className="stack-xs">
