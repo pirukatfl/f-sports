@@ -236,7 +236,7 @@ Plans:
   2. Sem internet, o app abre uma tela offline em português
   3. A URL de produção na Vercel faz login com Google e email, e um link de convite gerado lá funciona em outro aparelho
   4. E-mail de confirmação de cadastro chega a qualquer endereço (SMTP próprio no Supabase, ex.: Resend), com link apontando para o domínio de produção
-**Status (2026-12-16):** o usuário confirmou que o aviso de instalar aparece no celular e que o site está no ar na Vercel em https://www.f-sports.app.br (f-sports.app.br redireciona para www). Manifest, service worker e tela offline já existiam no código; a tela offline passava pelo login e foi corrigida (cbd8813, service worker v2). Falta: e-mails pelo Resend (critério 4), conferir no Supabase as URLs de produção (Site URL e Redirect URLs com www) e o login Google em produção, e testar convite, tela offline e instalação no iOS (critérios 1 a 3).
+**Status (2026-12-16):** o usuário confirmou que o aviso de instalar aparece no celular e que o site está no ar na Vercel em https://www.f-sports.app.br (f-sports.app.br redireciona para www). Manifest, service worker e tela offline já existiam no código; a tela offline passava pelo login e foi corrigida (cbd8813, service worker v2). E-mails pelo Resend funcionando em 2026-12-16 (domínio verificado, SMTP no Supabase; critério 4). Falta: conferir no Supabase as URLs de produção (Site URL e Redirect URLs com www) e o login Google em produção, e testar convite, tela offline e instalação no iOS (critérios 1 a 3).
 **Plans**: sem plano GSD: passos de configuração do usuário e checagem final
 **UI hint**: no
 
