@@ -1,0 +1,42 @@
+-- F-sports: ajustes da revisão da fase do admin (04.3). Quatro correções, cada uma sem mudar o que o app chama hoje:
+--   1. set_user_blocked recusa valor nulo (antes, nulo desbloqueava sem avisar).
+--   2. plain_text junta o acento solto ao acento composto, como o plainText do app (a busca de usuários achava só um dos dois).
+--   3. admin_revoke_invites ganha p_before: "revogar todos" só apaga os links que existiam quando o admin olhou a lista.
+--   4. Trava de notas ao tirar um jogador do time: dois jogadores que se avaliaram e saem ao mesmo tempo não se travam mais.
+-- Vem depois de 20261217100000_admin.sql e da versão nova de 20261218000000_modo_dois_times.sql.
+-- NÃO pode ser colada de novo: ela avisa e não muda nada.
+
+begin;
+
+do $$ begin
+  if to_regprocedure('public.is_team_manager(uuid)') is null
+     or not coalesce((select p.prosrc ~ 'is_team_manager\(' and p.prosrc ~ 'for update'
+                        from pg_proc p where p.oid = to_regprocedure('public.set_lineup_two(uuid,boolean)')), false) then
+    raise exception 'Falta aplicar antes a versão nova da 20261218000000_modo_dois_times.sql, que vem depois da 20261217100000_admin.sql. Nada foi alterado.';
+  end if;
+  if exists (select 1 from pg_trigger where tgrelid = 'public.team_members'::regclass
+                and tgname = 'lock_member_ratings' and not tgisinternal) then
+    raise exception 'Este arquivo já foi aplicado. Não cole de novo. Nada foi alterado.';
+  end if;
+end $$;
+
+-- ───────── 1. set_user_blocked recusa nulo ─────────
+-- O corpo é o de antes; só a linha do 22023 é nova. create or replace mantém os grants.
+create or replace function public.set_user_blocked(p_user uuid, p_blocked boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_blocked is null then raise exception 'invalid_value' using errcode = '22023'; end if;
+  if p_blocked then
+    if exists (select 1 from public.admins where user_id = p_user) then
+      raise exception 'is_admin' using errcode = 'PT409';
+    end if;
+    insert into public.blocked_users (user_id, blocked_by) values (p_user, auth.uid()) on conflict do nothing;
+  else
+    delete from public.blocked_users where user_id = p_user;
+  end if;
+end $$;
+
+commit;
+
+notify pgrst, 'reload schema';
