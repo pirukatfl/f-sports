@@ -18,9 +18,11 @@ export type GameSummary = {
   goal_in: number;
   my_answer: Answer | null;
   my_wait: number | null;
+  /** Toda semana. Falta no banco sem a migration 20261220: conta como não. */
+  weekly?: boolean;
 };
 export type GameWho = 'jogador' | 'dono' | 'admin';
-export type GameForm = { day: string; time: string; place: string; reserves: string };
+export type GameForm = { day: string; time: string; place: string; reserves: string; weekly?: boolean };
 export type GameField = 'dia' | 'hora' | 'local' | 'reservas';
 export type GameResult = { ok: true } | { ok: false; msg: string; field?: GameField };
 /** `promoted` = ids de quem subiu da espera; `gone` = a pessoa saiu do time (a tela põe o nome com goneText). */
@@ -175,7 +177,7 @@ export function checkGame(
   form: unknown,
   now: string,
   current: string | null,
-): { value: { local: string; place: string; reserves: number } } | { field: GameField; msg: string } {
+): { value: { local: string; place: string; reserves: number; weekly: boolean } } | { field: GameField; msg: string } {
   const f = (typeof form === 'object' && form !== null ? form : {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === 'string' ? v : '');
   const day = text(f.day);
@@ -203,7 +205,7 @@ export function checkGame(
 
   const reserves = parseReserves(f.reserves);
   if (reserves === undefined) return { field: 'reservas', msg: RESERVES_ERROR };
-  return { value: { local, place, reserves } };
+  return { value: { local, place, reserves, weekly: f.weekly === true } };
 }
 
 // ───────── "Quem vai" ─────────
@@ -550,12 +552,32 @@ export function cancelledText(when: string): string {
   return `Jogo de ${gameDate(when)} cancelado.`;
 }
 
-export function cancelQuestion(when: string): string {
-  return `Cancelar o jogo de ${gameDate(when)}? A lista de presença é apagada e o time vê que foi cancelado.`;
+export function cancelQuestion(when: string, weekly = false): string {
+  const next = weekly ? ' O da semana seguinte abre sozinho.' : '';
+  return `Cancelar o jogo de ${gameDate(when)}? A lista de presença é apagada e o time vê que foi cancelado.${next}`;
 }
 
-export function closeQuestion(when: string): string {
-  return `Encerrar o jogo de ${gameDay(when)}? A lista de presença sai da tela e você pode abrir o próximo.`;
+export function closeQuestion(when: string, weekly = false): string {
+  const next = weekly ? 'o da semana seguinte abre com a lista vazia.' : 'você pode abrir o próximo.';
+  return `Encerrar o jogo de ${gameDay(when)}? A lista de presença sai da tela e ${next}`;
+}
+
+const DAYS = ['todo domingo', 'toda segunda', 'toda terça', 'toda quarta', 'toda quinta', 'toda sexta', 'todo sábado'];
+
+/** "toda terça", pelo dia de `when` (data do banco, local ou só "AAAA-MM-DD"); "toda semana" sem data. */
+export function everyWeek(when: string): string {
+  if (!when) return 'toda semana';
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(when) ? when : toLocal(when).slice(0, 10);
+  return DAYS[new Date(utc(day)).getUTCDay()] ?? 'toda semana';
+}
+
+/** Tag do jogo semanal: "Toda terça". */
+export const weeklyTag = (when: string) => capital(everyWeek(when));
+
+/** Texto que leva o link fixo da presença para o grupo. Sem jogo, só o convite a confirmar. */
+export function presenceText(team: string, game: { starts_at: string; place: string } | null, url: string): string {
+  const what = game ? `Jogo ${gameDate(game.starts_at)} em ${game.place}` : `Jogo do ${team}`;
+  return `${what}. Confirma presença: ${url}`;
 }
 
 /** Tag do time com jogo aberto, em "Seus times". */

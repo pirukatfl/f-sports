@@ -11,6 +11,9 @@ import {
   cancelQuestion,
   cancelledText,
   checkGame,
+  everyWeek,
+  presenceText,
+  weeklyTag,
   closeQuestion,
   confirmedText,
   dayOptions,
@@ -193,9 +196,9 @@ test('parseReserves aceita só de 0 a 30', () => {
 });
 
 test('checkGame devolve o valor pronto para o banco', () => {
-  assert.deepEqual(checkGame(FORM, NOW, null), { value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4 } });
+  assert.deepEqual(checkGame(FORM, NOW, null), { value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false } });
   assert.deepEqual(bad({ place: '  Quadra \n  do\tZé ' }), {
-    value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4 },
+    value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false },
   });
 });
 
@@ -826,4 +829,21 @@ test('gameError: texto fixo por código, quem agiu e o que fez', () => {
 
 test('goneText: quem saiu do time enquanto o dono marcava', () => {
   assert.equal(goneText('Ana Paula'), 'Ana saiu do time. Recarregue a página.');
+});
+
+test('jogo semanal: textos pelo dia da semana e checkGame só aceita true', () => {
+  assert.equal(everyWeek('2026-12-15'), 'toda terça');
+  assert.equal(everyWeek('2026-12-19'), 'todo sábado');
+  // 01:00 UTC de quarta ainda é terça à noite em São Paulo.
+  assert.equal(weeklyTag('2026-12-16T01:00:00+00:00'), 'Toda terça');
+  assert.equal(everyWeek(''), 'toda semana');
+  const form = { day: '2026-12-29', time: '20:00', place: 'Quadra do Zé', reserves: '4' };
+  assert.equal(checkGame({ ...form, weekly: true }, '2026-12-16T12:00', null).value.weekly, true);
+  assert.equal(checkGame({ ...form, weekly: 'true' }, '2026-12-16T12:00', null).value.weekly, false);
+  assert.match(cancelQuestion('2026-12-15T20:00', true), /semana seguinte/);
+  assert.match(closeQuestion('2026-12-15T20:00', true), /lista vazia/);
+  assert.equal(
+    presenceText('Os Boleiros', null, 'https://x/times/1/jogo'),
+    'Jogo do Os Boleiros. Confirma presença: https://x/times/1/jogo',
+  );
 });

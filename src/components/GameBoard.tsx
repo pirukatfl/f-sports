@@ -23,6 +23,7 @@ import {
   myStatus,
   placesTotal,
   savedText,
+  weeklyTag,
   theirSituation,
   theirStatus,
   type Answer,
@@ -36,6 +37,7 @@ import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { ConfirmInline } from './ConfirmInline';
 import { GameForm } from './GameForm';
+import { ShareButton } from './ShareButton';
 import { PresenceButtons } from './PresenceButtons';
 
 type Mark = (gameId: string, userId: string, answer: Answer | null) => Promise<PresenceResult>;
@@ -63,6 +65,7 @@ export function GameBoard({
   meId,
   answer,
   manage,
+  shareText,
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -77,6 +80,8 @@ export function GameBoard({
   meId?: string;
   answer?: Mark;
   manage?: Manage;
+  /** Texto pronto com o link fixo da presença; ausente no painel do admin. */
+  shareText?: string;
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -259,6 +264,7 @@ export function GameBoard({
           <div className="row between">
             <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}</span>
             <div className="row">
+              {live.weekly && <span className="tag tag-outline">{weeklyTag(live.starts_at)}</span>}
               <span className="tag tag-soft num">{confirmedText(live)}</span>
               {full && <span className="tag tag-dark">{full}</span>}
             </div>
@@ -294,6 +300,7 @@ export function GameBoard({
               )}
             </>
           )}
+          {shareText && <ShareButton text={shareText} label="Compartilhar link da presença" className="btn btn-block" />}
           {manage && (
             <div className="row">
               <button ref={editRef} type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => edit(live.game_id)}>
@@ -303,7 +310,7 @@ export function GameBoard({
                 <ConfirmInline
                   key="cancelar"
                   trigger="Cancelar jogo"
-                  question={cancelQuestion(live.starts_at)}
+                  question={cancelQuestion(live.starts_at, live.weekly)}
                   confirmLabel="Cancelar jogo"
                   cancelLabel="Manter jogo"
                   pendingLabel="Cancelando…"
@@ -315,7 +322,7 @@ export function GameBoard({
                 <ConfirmInline
                   key="encerrar"
                   trigger="Encerrar jogo"
-                  question={closeQuestion(live.starts_at)}
+                  question={closeQuestion(live.starts_at, live.weekly)}
                   confirmLabel="Encerrar jogo"
                   cancelLabel="Manter jogo"
                   pendingLabel="Encerrando…"

@@ -17,10 +17,19 @@ import type { createClient } from './supabase/server';
 type Db = Awaited<ReturnType<typeof createClient>>;
 
 /**
+ * Vira os jogos semanais que já passaram: do time, ou de todos os times de quem chama. Uma falha (banco sem a migration
+ * 20261220, rede) não derruba a página: o jogo passado continua na tela e a próxima leitura tenta de novo.
+ */
+export async function rollGames(db: Db, teamId?: string): Promise<void> {
+  await db.rpc('roll_team_games', teamId ? { p_team: teamId } : {});
+}
+
+/**
  * Último jogo do time e, se estiver aberto ou começado, quem respondeu. Uma leitura que falha interrompe a página:
  * mostrar "Nenhum jogo aberto" no lugar do erro faria o time achar que não há jogo.
  */
 export async function readGame(db: Db, teamId: string): Promise<{ game: GameSummary | null; list: Presence[] }> {
+  await rollGames(db, teamId);
   const summary = await db.rpc('team_game_summary', { p_team: teamId });
   // Sem erro e sem lista (resposta vazia) também é falha: só uma lista vazia quer dizer "nunca houve jogo".
   if (summary.error || !Array.isArray(summary.data)) throw new Error('jogo: leitura falhou');
@@ -62,12 +71,18 @@ export async function writeGame(
   const checked = checkGame(form, localValue(new Date()), current);
   if ('msg' in checked) return { ok: false, msg: checked.msg, field: checked.field };
 
-  const { local, place, reserves } = checked.value;
+  const { local, place, reserves, weekly } = checked.value;
   const fields = { p_local: local, p_place: place, p_reserves: reserves };
-  const { error } =
+  const send = (extra: { p_weekly?: boolean }) =>
     gameId === null
-      ? await db.rpc('open_team_game', { p_team: teamId, ...fields })
-      : await db.rpc('update_team_game', { p_game: gameId, ...fields });
+      ? db.rpc('open_team_game', { p_team: teamId, ...fields, ...extra })
+      : db.rpc('update_team_game', { p_game: gameId, ...fields, ...extra });
+  let { error } = await send({ p_weekly: weekly });
+  // Banco sem a migration 20261220: o jogo avulso continua salvando; o semanal avisa que ainda não dá.
+  if (error?.code === 'PGRST202') {
+    if (weekly) return { ok: false, msg: 'O jogo semanal ainda não está liberado no banco. Desmarque "Repetir" para salvar.' };
+    ({ error } = await send({}));
+  }
   return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
 }
 

@@ -15,7 +15,7 @@ import { ShareButton } from '@/components/ShareButton';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
-import { gameTitle, localValue } from '@/lib/game';
+import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
@@ -171,17 +171,32 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Cada passo some na aba que já faz aquilo.
   const onScreen =
     (step === 1 && view === 'jogo') ||
+    // A aba Jogo tem o seu botão de compartilhar o link.
+    (step === 2 && view === 'jogo') ||
     // Nas abas Jogo e Escalação os botões de presença já estão logo abaixo.
     (step === 2 && view !== 'sorteio' && live?.phase === 'open' && live.my_answer === null) ||
     (step === 3 && view === 'sorteio');
   const nextStep = onScreen ? null : step;
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
-  const callText =
-    live && canManage
-      ? `Jogo ${whenText} em ${live.place}. Confirma presença: ${await siteUrl()}${base}?ver=jogo`
-      : '';
+  // Link fixo do time: serve para o jogo desta semana e para os próximos.
+  const callText = live ? presenceText(team.name, live, `${await siteUrl()}${base}/jogo`) : '';
   // Jogo encerrado há pouco: hora de dar nota.
-  const justPlayed = game?.phase === 'past' && until < 0 && until > -7 * DAY;
+  // No jogo semanal o próximo já está aberto: o que acabou de ser jogado é o último encerrado.
+  let playedId = game?.phase === 'past' && until < 0 && until > -7 * DAY ? game.game_id : null;
+  if (live?.weekly) {
+    const at = new Date().getTime();
+    const { data: played } = await supabase
+      .from('team_games')
+      .select('id')
+      .eq('team_id', id)
+      .eq('status', 'closed')
+      .lt('starts_at', new Date(at).toISOString())
+      .gt('starts_at', new Date(at - 7 * DAY).toISOString())
+      .order('starts_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    playedId = (played?.id as string | undefined) ?? null;
+  }
   const myRated = Boolean(user && skills.some((k) => selfRes.data.some((r) => r.user_id === user.id && r.skill === k.key)));
   const myPhoto = Boolean(players.find((p) => p.user_id === user?.id)?.avatar_url);
 
@@ -239,7 +254,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {canManage && view === 'escalacao' && (
             <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
           )}
-          {justPlayed && user && <RateMates teamId={team.id} gameId={game.game_id} meId={user.id} players={players} />}
+          {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
           {view === 'jogo' ? (
             <GameBoard
@@ -249,6 +264,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               sport={config}
               now={now}
               meId={user?.id}
+              shareText={callText}
               answer={markPresence.bind(null, team.id)}
               manage={
                 past

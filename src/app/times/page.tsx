@@ -6,6 +6,7 @@ import { GameStrip } from '@/components/GameStrip';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
 import { gameTitle, localValue, teamGameTag, type GameSummary, type Presence } from '@/lib/game';
+import { rollGames } from '@/lib/game-write';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Player } from '@/lib/types';
 import { markPresence } from './[id]/actions';
@@ -26,6 +27,8 @@ export default async function TeamsPage({ searchParams }: Props) {
   const okMsg = ok === 'saiu' ? `Você saiu do ${label}.` : null;
   const errMsg = typeof erro === 'string' ? ERRORS.get(erro) : undefined;
   const supabase = await createClient();
+  // Antes do resumo: jogo semanal que já passou dá lugar ao da semana seguinte, com a lista vazia.
+  await rollGames(supabase);
   const [{ data: teams }, { data: sports, error: sportsError }, { data: summaries, error: gamesError }] = await Promise.all([
     supabase.from('teams').select('id, name, sport').order('created_at'),
     supabase.from('sports').select('key, label, starters, active, sort').order('sort').order('key'),

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition, type Ref } from 'rea
 import {
   checkGame,
   dayOptions,
+  everyWeek,
   gameError,
   gameSpots,
   hourGroups,
@@ -67,9 +68,9 @@ export function GameForm({
   const id = useId();
   const current = editing && last ? toLocal(last.starts_at) : null;
   const [form, setForm] = useState<GameValues>(() => {
-    if (!last) return { day: '', time: '', place: '', reserves: '4' };
+    if (!last) return { day: '', time: '', place: '', reserves: '4', weekly: false };
     const when = current ? { day: current.slice(0, 10), time: current.slice(11) } : nextWhen(toLocal(last.starts_at), now);
-    return { ...when, place: last.place, reserves: String(last.reserves) };
+    return { ...when, place: last.place, reserves: String(last.reserves), weekly: last.weekly ?? false };
   });
   const [typing, setTyping] = useState<ReadonlySet<GameField>>(new Set());
   const [issue, setIssue] = useState<{ field: GameField; msg: string } | null>(null);
@@ -274,6 +275,17 @@ export function GameForm({
             {reserveOptions(sport.starters, sport.goalkeeper).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </label>
+
+        <label className="check" style={{ minHeight: 44 }}>
+          <input
+            type="checkbox"
+            checked={form.weekly ?? false}
+            aria-disabled={isPending || undefined}
+            onChange={(e) => !isPending && setForm((f) => ({ ...f, weekly: e.target.checked }))}
+          />
+          <span>Repetir {everyWeek(form.day)}</span>
+        </label>
+        {form.weekly && <p className="muted">Passado o jogo, o próximo abre sozinho com a lista de presença vazia.</p>}
 
         <div className="stack-xs">
           <p className="num" style={{ fontWeight: 500 }} aria-live="polite">
