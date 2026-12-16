@@ -9,52 +9,52 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 
 ### Perfil
 
-- [ ] **PERF-01**: Usuário edita o próprio nome de exibição
-- [ ] **PERF-02**: Usuário envia uma foto de perfil (salva em `avatars/<user_id>/`) e pode trocá-la
-- [ ] **PERF-03**: A foto do usuário aparece ao lado do nome no elenco, no campinho e nas listas de times; sem foto, aparece um avatar padrão com as iniciais
-- [ ] **PERF-04**: Usuário navega entre Campinho, Times, Avaliar e Perfil pela barra inferior no mobile
+- [x] **PERF-01**: Usuário edita o próprio nome de exibição
+- [x] **PERF-02**: Usuário envia uma foto de perfil (salva em `avatars/<user_id>/`) e pode trocá-la
+- [x] **PERF-03**: A foto do usuário aparece ao lado do nome no elenco, no campinho e nas listas de times; sem foto, aparece um avatar padrão com as iniciais
+- [x] **PERF-04**: Usuário navega entre Campinho, Times, Avaliar e Perfil pela barra inferior no mobile
 
 ### Escalação
 
-- [ ] **ESC-01**: Dono define a posição de cada jogador (GOL, FIX, ALA ou PIV)
-- [ ] **ESC-02**: Dono define o número da camisa de cada jogador
-- [ ] **ESC-03**: Dono coloca um jogador como titular num slot de 1 a 5 ou o manda para o banco
-- [ ] **ESC-04**: Dono escala por uma interação estilo menu de jogo (selecionar jogador e depois o destino), funcionando no toque e no teclado
-- [ ] **ESC-05**: Membro que não é dono vê o elenco e o campinho, sem controles de edição
-- [ ] **ESC-06**: Dono remove um jogador do time, e um jogador pode sair do time
+- [x] **ESC-01**: Dono define a posição de cada jogador (GOL, FIX, ALA ou PIV)
+- [x] **ESC-02**: Dono define o número da camisa de cada jogador
+- [x] **ESC-03**: Dono coloca um jogador como titular num slot de 1 a 5 ou o manda para o banco
+- [x] **ESC-04**: Dono escala por uma interação estilo menu de jogo (selecionar jogador e depois o destino), funcionando no toque e no teclado
+- [x] **ESC-05**: Membro que não é dono vê o elenco e o campinho, sem controles de edição
+- [x] **ESC-06**: Dono remove um jogador do time, e um jogador pode sair do time
 
 ### Habilidades
 
-- [ ] **HAB-01**: Usuário dá a si mesmo uma nota inteira de 40 a 99 em cada habilidade (autoavaliação global, por esporte)
-- [ ] **HAB-02**: Usuário dá nota inteira de 40 a 99 por habilidade para cada colega de um time em que joga, e pode alterar a nota depois
-- [ ] **HAB-03**: Usuário não consegue avaliar a si mesmo nem jogadores de times dos quais não participa
-- [ ] **HAB-04**: Na ficha do jogador dentro de um time aparecem, por habilidade, a autoavaliação e a média do time (com o número de votos)
-- [ ] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, arredondada para inteiro (ex.: 84; sem votos: -)
+- [x] **HAB-01**: Usuário dá a si mesmo uma nota inteira de 40 a 99 em cada habilidade (autoavaliação global, por esporte)
+- [x] **HAB-02**: Usuário dá nota inteira de 40 a 99 por habilidade para cada colega de um time em que joga, e pode alterar a nota depois
+- [x] **HAB-03**: Usuário não consegue avaliar a si mesmo nem jogadores de times dos quais não participa
+- [x] **HAB-04**: Na ficha do jogador dentro de um time aparecem, por habilidade, a autoavaliação e a média do time (com o número de votos)
+- [x] **HAB-05**: A nota geral do jogador no elenco é a média das notas dos colegas naquele time, arredondada para inteiro (ex.: 84; sem votos: -)
 
 ### Vários esportes e painel admin
 
-- [ ] **ESP-01**: Admin (usuário marcado no banco) acessa /admin; quem não é admin não acessa e não consegue escrever nas tabelas de esportes
-- [ ] **ESP-02**: Admin cria, edita e desativa esportes (nome, número de titulares, formação)
-- [ ] **ESP-03**: Admin define as habilidades e as posições de cada esporte
-- [ ] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
-- [ ] **ESP-05**: Campinho, escalação e avaliação usam posições, titulares e habilidades do esporte do time
+- [x] **ESP-01**: Admin (usuário marcado no banco) acessa /admin; quem não é admin não acessa e não consegue escrever nas tabelas de esportes
+- [x] **ESP-02**: Admin cria, edita e desativa esportes (nome, número de titulares, formação)
+- [x] **ESP-03**: Admin define as habilidades e as posições de cada esporte
+- [x] **ESP-04**: Dono escolhe o esporte ao criar o time; times existentes são futsal
+- [x] **ESP-05**: Campinho, escalação e avaliação usam posições, titulares e habilidades do esporte do time
 
 ### Campinho interativo e sorteio
 
-- [ ] **CAM-01**: Dono troca a formação do time no campinho, dentro dos limites do esporte
+- [x] **CAM-01**: Dono troca a formação do time no campinho, dentro dos limites do esporte
 - [x] ~~**CAM-02**: limite de jogadores do time~~ Substituído em 2026-12-12 por JOG-01..JOG-04: o limite é do jogo, não do elenco (D-09)
-- [ ] **CAM-03**: Dono arrasta e solta jogadores entre lista e vagas (mouse e toque), com alternativa por teclado
-- [ ] **CAM-04**: Dono sorteia 2 times equilibrados pelas notas, 1 time com os melhores, ou aleatório; vê no campinho e salva para o time ver
-- [ ] **CAM-05**: Admin vê e ajusta formação e sorteio de qualquer time
+- [x] **CAM-03**: Dono arrasta e solta jogadores entre lista e vagas (mouse e toque), com alternativa por teclado
+- [x] **CAM-04**: Dono sorteia 2 times equilibrados pelas notas, 1 time com os melhores, ou aleatório; vê no campinho e salva para o time ver
+- [x] **CAM-05**: Admin vê e ajusta formação e sorteio de qualquer time
 
 ### Jogo e presença
 
-- [ ] **JOG-01**: O elenco do time não tem limite; convite válido sempre funciona
-- [ ] **JOG-02**: Dono abre um jogo por vez (data, hora, local) e define quantos são reservas; o total de vagas soma os titulares dos dois times e as reservas
-- [ ] **JOG-03**: Jogador confirma "Vou" (linha ou gol) ou "Não vou"; o dono marca por qualquer um
-- [ ] **JOG-04**: Vagas separadas de goleiro e linha, com lista de espera que sobe sozinha quando alguém desiste
-- [ ] **JOG-05**: O sorteio usa quem confirmou presença
-- [ ] **JOG-06**: Admin vê e ajusta jogo e presenças de qualquer time
+- [x] **JOG-01**: O elenco do time não tem limite; convite válido sempre funciona
+- [x] **JOG-02**: Dono abre um jogo por vez (data, hora, local) e define quantos são reservas; o total de vagas soma os titulares dos dois times e as reservas
+- [x] **JOG-03**: Jogador confirma "Vou" (linha ou gol) ou "Não vou"; o dono marca por qualquer um
+- [x] **JOG-04**: Vagas separadas de goleiro e linha, com lista de espera que sobe sozinha quando alguém desiste
+- [x] **JOG-05**: O sorteio usa quem confirmou presença
+- [x] **JOG-06**: Admin vê e ajusta jogo e presenças de qualquer time
 
 ### Admin completo
 
@@ -108,37 +108,37 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PERF-01 | Phase 1 | Pending |
-| PERF-02 | Phase 1 | Pending |
-| PERF-03 | Phase 1 | Pending |
-| PERF-04 | Phase 1 | Pending |
-| ESC-01 | Phase 2 | Pending |
-| ESC-02 | Phase 2 | Pending |
-| ESC-03 | Phase 2 | Pending |
-| ESC-04 | Phase 2 | Pending |
-| ESC-05 | Phase 2 | Pending |
-| ESC-06 | Phase 2 | Pending |
-| HAB-01 | Phase 3 | Pending |
-| HAB-02 | Phase 3 | Pending |
-| HAB-03 | Phase 3 | Pending |
-| HAB-04 | Phase 3 | Pending |
-| HAB-05 | Phase 3 | Pending |
-| ESP-01 | Phase 4 | Pending |
-| ESP-02 | Phase 4 | Pending |
-| ESP-03 | Phase 4 | Pending |
-| ESP-04 | Phase 4 | Pending |
-| ESP-05 | Phase 4 | Pending |
-| CAM-01 | Phase 04.1 | Pending |
+| PERF-01 | Phase 1 | Complete |
+| PERF-02 | Phase 1 | Complete |
+| PERF-03 | Phase 1 | Complete |
+| PERF-04 | Phase 1 | Complete |
+| ESC-01 | Phase 2 | Complete |
+| ESC-02 | Phase 2 | Complete |
+| ESC-03 | Phase 2 | Complete |
+| ESC-04 | Phase 2 | Complete |
+| ESC-05 | Phase 2 | Complete |
+| ESC-06 | Phase 2 | Complete |
+| HAB-01 | Phase 3 | Complete |
+| HAB-02 | Phase 3 | Complete |
+| HAB-03 | Phase 3 | Complete |
+| HAB-04 | Phase 3 | Complete |
+| HAB-05 | Phase 3 | Complete |
+| ESP-01 | Phase 4 | Complete |
+| ESP-02 | Phase 4 | Complete |
+| ESP-03 | Phase 4 | Complete |
+| ESP-04 | Phase 4 | Complete |
+| ESP-05 | Phase 4 | Complete |
+| CAM-01 | Phase 04.1 | Complete |
 | CAM-02 | - | Substituído por JOG-01..04 |
-| CAM-03 | Phase 04.1 | Pending |
-| CAM-04 | Phase 04.1 | Pending |
-| CAM-05 | Phase 04.1 | Pending |
-| JOG-01 | Phase 04.2 | Pending |
-| JOG-02 | Phase 04.2 | Pending |
-| JOG-03 | Phase 04.2 | Pending |
-| JOG-04 | Phase 04.2 | Pending |
-| JOG-05 | Phase 04.2 | Pending |
-| JOG-06 | Phase 04.2 | Pending |
+| CAM-03 | Phase 04.1 | Complete |
+| CAM-04 | Phase 04.1 | Complete |
+| CAM-05 | Phase 04.1 | Complete |
+| JOG-01 | Phase 04.2 | Complete |
+| JOG-02 | Phase 04.2 | Complete |
+| JOG-03 | Phase 04.2 | Complete |
+| JOG-04 | Phase 04.2 | Complete |
+| JOG-05 | Phase 04.2 | Complete |
+| JOG-06 | Phase 04.2 | Complete |
 | ADM-01 | Phase 04.3 | Complete |
 | ADM-02 | Phase 04.3 | Complete |
 | ADM-03 | Phase 04.3 | Complete |

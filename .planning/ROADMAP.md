@@ -12,12 +12,12 @@ A base já tem login, times, convite por link e a página do time com campinho e
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Perfil com foto** - Editar nome, enviar foto e exibi-la nas listas; barra inferior mobile
-- [ ] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
-- [ ] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
-- [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
-- [ ] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, arrastar e soltar, sorteio de times
-- [ ] **Phase 04.2: Jogo e presença** - Dono abre o jogo, jogadores confirmam presença, vagas, reservas e lista de espera; elenco sem limite
+- [x] **Phase 1: Perfil com foto** - Editar nome, enviar foto e exibi-la nas listas; barra inferior mobile
+- [x] **Phase 2: Escalação** - Dono define posição, número e titulares com interação estilo menu de jogo
+- [x] **Phase 3: Habilidades** - Autoavaliação, avaliar colegas e exibir as duas notas por habilidade
+- [x] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
+- [x] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, arrastar e soltar, sorteio de times
+- [x] **Phase 04.2: Jogo e presença** - Dono abre o jogo, jogadores confirmam presença, vagas, reservas e lista de espera; elenco sem limite
 - [x] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [x] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
@@ -89,12 +89,12 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 03-01-PLAN.md — Regras das notas no banco: esportes, escala 40–99, notas dos colegas anônimas, quem avalia quem; docs na escala nova (migration aplicada por humano) — wave 1
-- [ ] 03-02-PLAN.md — Autoavaliação por esporte em /perfil e "Média por time" + contrato puro ratings.ts testado, SkillRatings e CSS da fase (tracer) — wave 1
+- [x] 03-01-PLAN.md — Regras das notas no banco: esportes, escala 40–99, notas dos colegas anônimas, quem avalia quem; docs na escala nova (migration aplicada por humano) — wave 1
+- [x] 03-02-PLAN.md — Autoavaliação por esporte em /perfil e "Média por time" + contrato puro ratings.ts testado, SkillRatings e CSS da fase (tracer) — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03-03-PLAN.md — Avaliar: /avaliar (time → colega → notas), enviar e alterar depois, barra inferior e topo — wave 2
-- [ ] 03-04-PLAN.md — Ficha do jogador no time (membro e dono) e nota geral inteira na página do time — wave 2
+- [x] 03-03-PLAN.md — Avaliar: /avaliar (time → colega → notas), enviar e alterar depois, barra inferior e topo — wave 2
+- [x] 03-04-PLAN.md — Ficha do jogador no time (membro e dono) e nota geral inteira na página do time — wave 2
 **UI hint**: yes
 
 ### Phase 4: Vários esportes e painel admin
@@ -112,15 +112,15 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 04-01-PLAN.md — Regras dos esportes no banco: admins + is_admin, formação/goleiro/desenho, posições e vagas por esporte, habilidades ativas, times por esporte, RLS só do admin; 04-verify.sql e CLAUDE.md (migration aplicada por humano) — wave 1
-- [ ] 04-02-PLAN.md — Campinho e escalação pelo esporte do time: formation.ts testado, Pitch genérico (quadra/campo, denso, prévia), lineup.ts sem constantes do futsal, CSS da fase (tracer) — wave 1
+- [x] 04-01-PLAN.md — Regras dos esportes no banco: admins + is_admin, formação/goleiro/desenho, posições e vagas por esporte, habilidades ativas, times por esporte, RLS só do admin; 04-verify.sql e CLAUDE.md (migration aplicada por humano) — wave 1
+- [x] 04-02-PLAN.md — Campinho e escalação pelo esporte do time: formation.ts testado, Pitch genérico (quadra/campo, denso, prévia), lineup.ts sem constantes do futsal, CSS da fase (tracer) — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 04-03-PLAN.md — Painel /admin: acesso só do admin (404), lista e cadastro de esportes, nome e status com checklist, Times por esporte, contrato puro sports.ts testado — wave 2
-- [ ] 04-04-PLAN.md — Criar time escolhendo o esporte, esporte na lista de times, só habilidades ativas em /avaliar e /perfil, entrada do admin em /perfil — wave 2
+- [x] 04-03-PLAN.md — Painel /admin: acesso só do admin (404), lista e cadastro de esportes, nome e status com checklist, Times por esporte, contrato puro sports.ts testado — wave 2
+- [x] 04-04-PLAN.md — Criar time escolhendo o esporte, esporte na lista de times, só habilidades ativas em /avaliar e /perfil, entrada do admin em /perfil — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04-05-PLAN.md — Editor do esporte: formação com prévia e sugestão por vaga (diminuir titulares com confirmação), posições e habilidades (adicionar, editar, desativar, reordenar) — wave 3
+- [x] 04-05-PLAN.md — Editor do esporte: formação com prévia e sugestão por vaga (diminuir titulares com confirmação), posições e habilidades (adicionar, editar, desativar, reordenar) — wave 3
 **UI hint**: yes
 
 ### Phase 04.1: Campinho interativo e sorteio (INSERTED)
