@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 4: Vários esportes e painel admin** - Esportes, habilidades, posições e titulares por esporte, editados num painel próprio em /admin
 - [ ] **Phase 04.1: Campinho interativo e sorteio** - Formação do time no campinho, arrastar e soltar, sorteio de times
 - [ ] **Phase 04.2: Jogo e presença** - Dono abre o jogo, jogadores confirmam presença, vagas, reservas e lista de espera; elenco sem limite
-- [ ] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
+- [x] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [ ] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 
 ## Phase Details
@@ -201,30 +201,30 @@ Plans:
 
 Plans:
 **Wave 1** *(funciona antes e depois da migration; precisa estar na main antes de ela ser aplicada)*
-- [ ] 04.3-01-PLAN.md — A migration da fase, 20261217100000_admin.sql (bloqueio, usuários, convites, dono, apagar time, notas, administradores do time, notas abertas no time e as duas correções que ficaram da 04.2), e a nova 20261218000000_modo_dois_times.sql (modo 2 times também para administradores do time), testadas num Postgres local; 04.3-verify.sql e a regra do bloqueio no CLAUDE.md — wave 1
-- [ ] 04.3-02-PLAN.md — Escalação, foto e confirmação viram peças que o dono e o admin usam, sem mudar nada para o dono — wave 1
-- [ ] 04.3-03-PLAN.md — Textos e regras do painel testados, abas, busca que não aparece no endereço, página 404 em português — wave 1
+- [x] 04.3-01-PLAN.md — A migration da fase, 20261217100000_admin.sql (bloqueio, usuários, convites, dono, apagar time, notas, administradores do time, notas abertas no time e as duas correções que ficaram da 04.2), e a nova 20261218000000_modo_dois_times.sql (modo 2 times também para administradores do time), testadas num Postgres local; 04.3-verify.sql e a regra do bloqueio no CLAUDE.md — wave 1
+- [x] 04.3-02-PLAN.md — Escalação, foto e confirmação viram peças que o dono e o admin usam, sem mudar nada para o dono — wave 1
+- [x] 04.3-03-PLAN.md — Textos e regras do painel testados, abas, busca que não aparece no endereço, página 404 em português — wave 1
 
 **Wave 2** *(blocked on Wave 1 na main)*
-- [ ] 04.3-04-PLAN.md — O usuário aplica a migration e depois a nova 20261218 no Supabase e confere (bloqueante) — wave 2
+- [x] 04.3-04-PLAN.md — O usuário aplica a migration e depois a nova 20261218 no Supabase e confere (bloqueante) — wave 2
 
 **Wave 3** *(blocked on Wave 2: só começa com a migration aplicada)*
-- [ ] 04.3-05-PLAN.md — /admin/usuarios: lista, busca por nome ou e-mail, página da pessoa com times, nome e foto — wave 3
-- [ ] 04.3-06-PLAN.md — /admin/times/[id] em abas: elenco com a escalação do dono, jogo e sorteio; o banco confere a lista de presença ao salvar o sorteio — wave 3
-- [ ] 04.3-07-PLAN.md — /admin/times: todos os times com dono e busca; /admin fica só com os esportes — wave 3
+- [x] 04.3-05-PLAN.md — /admin/usuarios: lista, busca por nome ou e-mail, página da pessoa com times, nome e foto — wave 3
+- [x] 04.3-06-PLAN.md — /admin/times/[id] em abas: elenco com a escalação do dono, jogo e sorteio; o banco confere a lista de presença ao salvar o sorteio — wave 3
+- [x] 04.3-07-PLAN.md — /admin/times: todos os times com dono e busca; /admin fica só com os esportes — wave 3
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 04.3-08-PLAN.md — Bloquear e desbloquear, com a página "Sua conta está bloqueada" — wave 4
-- [ ] 04.3-09-PLAN.md — Abas Convites e Time: revogar links, mudar o nome, passar o time e apagar — wave 4
+- [x] 04.3-08-PLAN.md — Bloquear e desbloquear, com a página "Sua conta está bloqueada" — wave 4
+- [x] 04.3-09-PLAN.md — Abas Convites e Time: revogar links, mudar o nome, passar o time e apagar — wave 4
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04.3-11-PLAN.md — Administradores do time: o dono escolhe no painel do jogador, eles ganham os controles do dia a dia, etiqueta no elenco e o mesmo no /admin — wave 5
+- [x] 04.3-11-PLAN.md — Administradores do time: o dono escolhe no painel do jogador, eles ganham os controles do dia a dia, etiqueta no elenco e o mesmo no /admin — wave 5
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 04.3-10-PLAN.md — Aviso em /avaliar junto com a aba Notas (autor e apagar), e a conferência final da fase — wave 6
+- [x] 04.3-10-PLAN.md — Aviso em /avaliar junto com a aba Notas (autor e apagar), e a conferência final da fase — wave 6
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 04.3-12-PLAN.md — Notas abertas no time: o cartão do dono (abrir pede confirmação), "Quem te avaliou" para o jogador, o aviso em /avaliar e o mesmo cartão no /admin — wave 7
+- [x] 04.3-12-PLAN.md — Notas abertas no time: o cartão do dono (abrir pede confirmação), "Quem te avaliou" para o jogador, o aviso em /avaliar e o mesmo cartão no /admin — wave 7
 
 ### Phase 5: PWA e produção
 **Goal**: O app pode ser instalado no celular e está publicado para a pelada usar de verdade

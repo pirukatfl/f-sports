@@ -58,12 +58,12 @@ Requirements for initial release. Each maps to roadmap phases. Login, times e co
 
 ### Admin completo
 
-- [ ] **ADM-01**: Admin lista e busca usuários, vê perfil e times, edita nome/foto e bloqueia acesso
-- [ ] **ADM-02**: Admin lista todos os times e edita nome, dono e elenco (posição, número, titular/banco, remover)
-- [ ] **ADM-03**: Admin vê e revoga links de convite de qualquer time
-- [ ] **ADM-04**: Admin vê notas com autor e apaga nota abusiva; usuários comuns continuam sem ver autores
-- [ ] **ADM-05**: Dono escolhe administradores do time, que cuidam do dia a dia (escalação, formação, sorteio, jogo, presenças, remover jogador comum); só o dono renomeia, apaga, escolhe administradores e remove administrador; o admin faz tudo isso pelo /admin
-- [ ] **ADM-06**: Dono de um time escolhe se cada jogador vê quem deu as notas que recebeu naquele time e os valores (desligado por padrão; também as notas já dadas; nunca as notas dadas a outra pessoa); quem avalia é avisado; administradores do time não mudam; o admin muda pelo /admin
+- [x] **ADM-01**: Admin lista e busca usuários, vê perfil e times, edita nome/foto e bloqueia acesso
+- [x] **ADM-02**: Admin lista todos os times e edita nome, dono e elenco (posição, número, titular/banco, remover)
+- [x] **ADM-03**: Admin vê e revoga links de convite de qualquer time
+- [x] **ADM-04**: Admin vê notas com autor e apaga nota abusiva; usuários comuns continuam sem ver autores
+- [x] **ADM-05**: Dono escolhe administradores do time, que cuidam do dia a dia (escalação, formação, sorteio, jogo, presenças, remover jogador comum); só o dono renomeia, apaga, escolhe administradores e remove administrador; o admin faz tudo isso pelo /admin
+- [x] **ADM-06**: Dono de um time escolhe se cada jogador vê quem deu as notas que recebeu naquele time e os valores (desligado por padrão; também as notas já dadas; nunca as notas dadas a outra pessoa); quem avalia é avisado; administradores do time não mudam; o admin muda pelo /admin
 
 ### PWA e produção
 
@@ -139,12 +139,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | JOG-04 | Phase 04.2 | Pending |
 | JOG-05 | Phase 04.2 | Pending |
 | JOG-06 | Phase 04.2 | Pending |
-| ADM-01 | Phase 04.3 | Pending |
-| ADM-02 | Phase 04.3 | Pending |
-| ADM-03 | Phase 04.3 | Pending |
-| ADM-04 | Phase 04.3 | Pending |
-| ADM-05 | Phase 04.3 | Pending |
-| ADM-06 | Phase 04.3 | Pending |
+| ADM-01 | Phase 04.3 | Complete |
+| ADM-02 | Phase 04.3 | Complete |
+| ADM-03 | Phase 04.3 | Complete |
+| ADM-04 | Phase 04.3 | Complete |
+| ADM-05 | Phase 04.3 | Complete |
+| ADM-06 | Phase 04.3 | Complete |
 | PWA-01 | Phase 5 | Pending |
 | PWA-02 | Phase 5 | Pending |
 | PWA-03 | Phase 5 | Pending |
