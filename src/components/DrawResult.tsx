@@ -31,12 +31,15 @@ export function DrawPitch({
   status,
   children,
   edit,
+  enter,
   ...result
 }: Result & {
   formation: string;
   goalkeeper: boolean;
   shape: PitchShape;
   status?: React.ReactNode;
+  /** Muda a cada sorteio novo: o campinho remonta e os jogadores entram em campo (fase 6, D-07). 0 = sem entrada. */
+  enter?: number;
   /** Nota abaixo do campinho. */
   children?: React.ReactNode;
   /** Quem administra mexe no sorteio: vagas viram botões e alvos de arraste (Time B = vaga + 100). */
@@ -66,6 +69,8 @@ export function DrawPitch({
       </div>
       {lines && edit && (
         <Pitch
+          key={enter}
+          enter={enter !== undefined && enter > 0}
           lines={lines}
           goalkeeper={goalkeeper}
           shape={shape}
@@ -84,6 +89,8 @@ export function DrawPitch({
       )}
       {lines && !edit && (
         <Pitch
+          key={enter}
+          enter={enter !== undefined && enter > 0}
           lines={lines}
           goalkeeper={goalkeeper}
           shape={shape}
@@ -117,12 +124,12 @@ function PlayerRow({ player, slot }: { player: Player; slot?: number }) {
 }
 
 /** Os times em texto: tudo o que o campinho mostra por posição e cor também está aqui. */
-export function DrawTeams(result: Result) {
+export function DrawTeams({ enter, ...result }: Result & { enter?: boolean }) {
   const { teams, out } = sidesOf(result);
   const balance = teams.length === 2 ? balanceText(teams[0].average, teams[1].average) : null;
   const head = { background: 'var(--surface-low)' };
   return (
-    <section className="section">
+    <section className={enter ? 'section draw-teams enter' : 'section draw-teams'}>
       {balance && <p className="num" style={{ fontWeight: 500 }}>{balance}</p>}
       <div className="teams" style={{ alignItems: 'start' }}>
         {teams.map((t) => (

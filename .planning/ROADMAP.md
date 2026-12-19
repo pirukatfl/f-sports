@@ -20,6 +20,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.2: Jogo e presença** - Dono abre o jogo, jogadores confirmam presença, vagas, reservas e lista de espera; elenco sem limite
 - [x] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [x] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
+- [ ] **Phase 6: Movimento** - App inteiro animado com a impeccable e as skills de movimento do Emil Kowalski (mesmo padrão da fase 52 do lupa-vagas)
 
 ## Phase Details
 
@@ -240,10 +241,24 @@ Plans:
 **Plans**: sem plano GSD: passos de configuração do usuário e checagem final
 **UI hint**: no
 
+### Phase 6: Movimento
+**Goal**: Todo o app tem movimento com propósito (retorno, continuidade e um momento autoral: o sorteio entrando em campo), sem dependência nova e com caminho para movimento reduzido
+**Mode:** mvp
+**Depends on**: Phase 5
+**Requirements**: MOV-01, MOV-02, MOV-03, MOV-04, MOV-05, MOV-06
+**Success Criteria** (what must be TRUE):
+  1. Trocar de página, tocar em botão ou vaga, abrir o painel do jogador e escalar alguém têm retorno visível e curto
+  2. "Sortear" faz os jogadores pousarem nas vagas em onda; abrir a página ou ajustar o sorteio não repete a animação
+  3. Com "reduzir movimento" ligado, nada se desloca e todo conteúdo aparece de primeira
+  4. `npm test` inclui a guarda de CSS de movimento e passa
+**Plans**: 1 plan
+- [x] 06-01-PLAN.md — kit de movimento, aplicação nas telas, guarda e regra permanente
+**UI hint**: yes
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -252,3 +267,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 3. Habilidades | 0/4 | Planned | - |
 | 4. Vários esportes e painel admin | 0/TBD | Not started | - |
 | 5. PWA e produção | 0/TBD | Not started | - |
+| 6. Movimento | 1/1 | Awaiting verification | - |

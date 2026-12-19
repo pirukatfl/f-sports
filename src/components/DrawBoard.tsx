@@ -84,6 +84,8 @@ export function DrawBoard({
   const [selected, setSelected] = useState<string | null>(null);
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
+  // Sorteios feitos nesta tela: cada um novo faz o time entrar em campo de novo (fase 6, D-07). Abrir a página = 0.
+  const [rounds, setRounds] = useState(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const drawRef = useRef<HTMLButtonElement>(null);
 
@@ -212,6 +214,7 @@ export function DrawBoard({
   /** Grava o sorteio na hora. `fresh` = acabou de ser sorteado (o aviso muda). */
   function salvar(next: Preview, fresh: boolean) {
     if (isPending) return;
+    if (fresh) setRounds((n) => n + 1);
     const preview = next;
     setPreview(preview);
     startTransition(async () => {
@@ -247,6 +250,7 @@ export function DrawBoard({
     <>
       <div {...boardProps}>
       <DrawPitch
+        enter={rounds}
         picks={shown?.picks ?? []}
         mode={shown?.mode ?? 'equilibrado'}
         formation={shown?.formation ?? config.formation}
@@ -443,7 +447,7 @@ export function DrawBoard({
         )}
       </section>
 
-      {shown && <DrawTeams picks={shown.picks} mode={shown.mode} players={players} />}
+      {shown && <DrawTeams key={rounds} enter={rounds > 0} picks={shown.picks} mode={shown.mode} players={players} />}
     </>
   );
 }

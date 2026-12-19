@@ -90,7 +90,7 @@ export default async function LoginPage({ searchParams }: Props) {
             <span className="cap bl label muted">Notas: 40–99</span>
             <span className="cap br label accent">Toda semana</span>
             {/* Ilustração da tela de entrada (sem time nem esporte carregado): o desenho do futsal, 5v5 na quadra. */}
-            <Pitch lines={[1, 2, 1]} goalkeeper shape="quadra" suggest={{}} players={[]} />
+            <Pitch lines={[1, 2, 1]} goalkeeper shape="quadra" suggest={{}} players={[]} enter />
           </div>
           <div className="index">
             <div>

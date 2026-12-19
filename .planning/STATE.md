@@ -1,12 +1,12 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 02
-current_phase_name: Escalação
+current_phase: 06
+current_phase_name: Movimento
 status: verifying
-stopped_at: Phase 2 executed; awaiting migration apply and human verification
+stopped_at: Phase 6 executed; awaiting human verification (sortear, escalar no celular, reduzir movimento)
 last_updated: "2026-12-10T21:17:54.406Z"
-last_activity: 2026-12-10
-last_activity_desc: Phase 02 execution started
+last_activity: 2026-12-19
+last_activity_desc: Phase 06 (Movimento) planned and execution started
 state_head: bba5d3b37a5280d14140e498bc1f927866d210ad
 progress:
   total_phases: 4
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Montar o time e ver o elenco escalado no campinho, com foto, número, posição e nota de cada jogador, num link que qualquer pessoa da pelada consegue abrir e entrar.
-**Current focus:** Phase 02 — Escalação
+**Current focus:** Phase 06 — Movimento
 
 ## Current Position
 
-Phase: 02 (Escalação) — EXECUTING
-Plan: 5 of 5
-Status: Phase complete — ready for verification
-Last activity: 2026-12-10 — Phase 02 execution started
+Phase: 06 (Movimento) — EXECUTING
+Plan: 1 of 1
+Status: Plan complete — ready for verification
+Last activity: 2026-12-19 — Phase 06 planned (impeccable + skills do Emil)
 
 Progress: [░░░░░░░░░░] 0%
 
