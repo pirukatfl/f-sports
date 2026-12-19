@@ -21,6 +21,21 @@ Produto completo em `docs/BRIEFING.md`.
 - Textos da UI em português (pt-BR).
 - Admin com controle total: toda funcionalidade nova ou alterada no app também precisa aparecer no painel `/admin` (ver, criar, editar, desativar/remover quando fizer sentido), na mesma fase. Permissão de admin vem do banco (`is_admin()` + RLS), nunca de service role.
 
+## Regra obrigatória: movimento em toda tela (fase 6)
+Toda tela nova ou alteração visual usa a skill **impeccable** (`.claude/skills/impeccable`: contexto → referência do
+subcomando, como `animate` ou `polish` → `reference/craft-floor.md`) junto das skills de movimento do Emil Kowalski em
+`.claude/skills/` (`animate` para decidir e construir, `choreograph` para várias peças juntas, `gestures` para arrastar,
+`review-animations` antes do commit). Se faltarem, reinstale com `npx skills add emilkowalski/skills` (registro em
+`skills-lock.json`) e a impeccable de https://github.com/pbakaus/impeccable.
+- Brief da superfície em `.impeccable/surfaces/` (modo, tese, o que não anima); o do app é `app.md`.
+- Só os tokens e classes do bloco "Movimento" de `src/app/globals.css` (`--ease-out`, `--ease-drawer`, `--ease-snap`,
+  `--d-press`, `--d-state`, `--d-overlay`, `--d-moment`). Nenhuma curva ou duração solta, nenhuma biblioteca de animação.
+- Invioláveis: conteúdo nasce visível; toda animação dentro de `prefers-reduced-motion: no-preference`; só
+  `transform`/`translate`/`scale`/`opacity`/`clip-path`; 100–150 ms retorno, 150–300 ms estado, 300–500 ms painel,
+  500–800 ms só no momento autoral (o sorteio); saída mais rápida que entrada; sem stagger em lista do dia a dia;
+  nada anima em ação de teclado repetida. Plano: sem sombra, brilho ou blur no movimento.
+- A guarda é `tests/motion-css.test.mjs` (`npm test`). Decisões em `.planning/phases/06-movimento/06-CONTEXT.md`.
+
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run typecheck`
 

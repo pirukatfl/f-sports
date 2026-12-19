@@ -157,3 +157,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 ---
 *Requirements defined: 2026-12-10*
 *Last updated: 2026-12-15, ADM-06 (notas abertas no time, D-15) added to phase 04.3, after ADM-05 (administradores do time); counts recounted from the list*
+
+## Movimento (fase 6)
+- [x] **MOV-01**: Kit de movimento único (tokens e classes em `globals.css`), sem biblioteca nova
+- [x] **MOV-02**: Troca de página, toque em botão/vaga e painel do jogador com movimento curto
+- [x] **MOV-03**: Jogador escalado encaixa na vaga; cursor do selecionado pisca como menu 16-bit
+- [x] **MOV-04**: Sorteio novo entra em campo em onda (momento autoral); não repete ao abrir a página
+- [x] **MOV-05**: Toda animação respeita `prefers-reduced-motion` (conteúdo visível de primeira)
+- [x] **MOV-06**: Regra permanente (CLAUDE.md/AGENTS.md, DESIGN.md, brief da impeccable) e guarda em teste

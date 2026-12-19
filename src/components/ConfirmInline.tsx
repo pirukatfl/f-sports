@@ -113,7 +113,7 @@ export function ConfirmInline({
     <div
       role="group"
       aria-label={groupLabel}
-      className="stack-xs"
+      className="stack-xs confirm"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !busy) {
           e.stopPropagation();

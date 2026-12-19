@@ -25,6 +25,7 @@ export function Pitch({
   teams,
   duo,
   label,
+  enter,
 }: {
   lines: number[];
   goalkeeper: boolean;
@@ -40,12 +41,18 @@ export function Pitch({
   /** Editável com os dois times no mesmo campinho: o Time B usa as vagas 101 em diante (lib/sides). */
   duo?: boolean;
   label?: string;
+  /** Entrada em campo (fase 6, D-07/D-09): os jogadores pousam nas vagas em onda, do gol para o ataque.
+   *  Só no sorteio novo e na placa do login; quem usa remonta o campinho (key) para repetir. */
+  enter?: boolean;
 }) {
   const spots = formationSpots(lines, goalkeeper);
   const dense = isDense(lines, goalkeeper);
   // Cada desenho tem a própria classe (cor e traços no CSS); um valor desconhecido vira a quadra.
   const court = shapeOf(shape);
-  const cls = ['pitch', court, dense ? 'dense' : ''].filter(Boolean).join(' ');
+  const cls = ['pitch', court, dense ? 'dense' : '', enter ? 'enter' : ''].filter(Boolean).join(' ');
+  // Posição da vaga e, na entrada em campo, a ordem dela na onda (--i, CSS "Movimento").
+  const place = (x: number, y: number, i: number) =>
+    (enter ? { left: `${x}%`, top: `${y}%`, '--i': i } : { left: `${x}%`, top: `${y}%` }) as React.CSSProperties;
   const style = { '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
   // Esportes de rede: um time = a metade dele (rede na borda direita); dois times (sorteio com away ou editável com duo)
   // = rede no meio. É aqui, e só aqui, que se decide "dois times na tela".
@@ -59,7 +66,7 @@ export function Pitch({
       <div className={cls} style={style} role="img" aria-label={label ?? previewLabel(lines, goalkeeper)}>
         {marks}
         {spots.map(([x, y], i) => (
-          <div key={i + 1} className="spot empty" style={{ left: `${x}%`, top: `${y}%` }}>
+          <div key={i + 1} className="spot empty" style={place(x, y, i)}>
             <span className="dot">{hint(i + 1)}</span>
             <span className="name">Vaga {i + 1}</span>
           </div>
@@ -89,7 +96,7 @@ export function Pitch({
       return at.map(([x, y], i) => {
         const p = taken.get(i + 1);
         return (
-          <div key={`${color}${i + 1}`} className={`spot ${p ? color : 'empty'}`} style={{ left: `${x}%`, top: `${y}%` }}>
+          <div key={`${color}${i + 1}`} className={`spot ${p ? color : 'empty'}`} style={place(x, y, i)}>
             {face(p, '--')}
           </div>
         );
@@ -106,7 +113,7 @@ export function Pitch({
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
     return (
       <div className="pitch-scroll">
-        <div className={`pitch duo dense ${court}`} style={size} role="img" aria-label={label}>
+        <div className={`pitch duo dense ${court}${enter ? ' enter' : ''}`} style={size} role="img" aria-label={label}>
           {marks}
           {side(players, 'home', duoSpots(lines, goalkeeper, 'a'))}
           {side(teams.away, 'away', duoSpots(lines, goalkeeper, 'b'))}
@@ -133,7 +140,7 @@ export function Pitch({
       {marks}
       {layout.map(({ key: slot, at: [x, y], color }) => {
         const p = bySlot.get(slot);
-        const pos = { left: `${x}%`, top: `${y}%` };
+        const pos = place(x, y, base(slot) - 1);
         const inner = face(p, choosing ? hint(base(slot)) : '--');
         if (!editable) {
           return (
@@ -189,7 +196,7 @@ export function Pitch({
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
     return (
       <div className="pitch-scroll">
-        <div className={`pitch duo dense ${court}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
+        <div className={`pitch duo dense ${court}${enter ? ' enter' : ''}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
           {body}
         </div>
       </div>

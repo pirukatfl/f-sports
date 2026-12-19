@@ -35,8 +35,15 @@
   /* Cantos */
   --r-sm: 6px; --r: 10px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
 
-  /* Movimento */
-  --t-state: 100ms ease-out;
+  /* Movimento (fase 6, bloco "Movimento" no fim do arquivo): curvas e durações só por aqui. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);     /* entradas e retorno */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* painel que sobe da borda */
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1); /* encaixe curto (jogador na vaga); nunca em painel */
+  --d-press: 120ms;   /* retorno de toque */
+  --d-state: 200ms;   /* troca de estado, página, aviso */
+  --d-overlay: 280ms; /* painel */
+  --d-moment: 420ms;  /* cada jogador no sorteio (momento autoral) */
+  --t-state: 100ms var(--ease-out);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -482,7 +489,7 @@ button.spot.dnd img { pointer-events: none; }
   position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; transform: translate(-50%, -100%);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
-.ghost .dot { outline: 2px solid var(--surface-lowest); }
+.ghost .dot { outline: 2px solid var(--surface-lowest); scale: 1.08; } /* levantado: maior, sem sombra (DESIGN.md) */
 .ghost .name { background: var(--surface-lowest); color: var(--primary); border: 1px solid var(--on-surface); }
 html.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
@@ -582,10 +589,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bench .muted { color: var(--pitch-line); }
 
 /* Uso no celular: esqueletos, avatares dos confirmados, próximo passo e aviso de instalação. */
-.bone { border-radius: var(--r-md); background: var(--surface-container); animation: bone 1.2s ease-in-out infinite alternate; }
+.bone { border-radius: var(--r-md); background: var(--surface-container); }
 .tinted .bone { background: var(--surface-lowest); }
-@keyframes bone { to { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
 .faces { display: flex; align-items: center; gap: var(--gx); flex-wrap: wrap; }
 .rsvp > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
 .todo { list-style: none; padding: 0; }
@@ -617,7 +622,7 @@ div.spot, button.spot { min-width: 44px; }
   left: calc(env(safe-area-inset-left) + var(--gs)); right: calc(env(safe-area-inset-right) + var(--gs));
   max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--gs);
 }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: var(--gs); padding: var(--gs) var(--gs) var(--gs) var(--gm); border: 1px solid; border-radius: var(--r-md); overflow-wrap: anywhere; animation: toast-in var(--t-state); }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: var(--gs); padding: var(--gs) var(--gs) var(--gs) var(--gm); border: 1px solid; border-radius: var(--r-md); overflow-wrap: anywhere; }
 .toast p { min-width: 0; }
 .toast.success { border-color: var(--success); background: var(--success-container); }
 .toast.error { border-color: var(--error); background: var(--error-container); }
@@ -629,5 +634,58 @@ div.spot, button.spot { min-width: 44px; }
 .toast.info .label { color: var(--info); }
 .toast-close { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: transparent; font-size: 20px; cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid var(--accent); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* ===== Movimento (fase 6, .planning/phases/06-movimento/06-CONTEXT.md) =====
+   Tese: as coisas encaixam, como num menu de jogo 16-bit. Conteúdo nasce visível; animação só parte de um "antes"
+   (fill backwards/both), sempre dentro de no-preference. Só transform/translate/scale/opacity/clip-path.
+   Guarda em tests/motion-css.test.mjs. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 -8px; } }
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes snap { from { scale: 0.8; } }
+@keyframes cursor-bob { 50% { translate: 0 -2px; } }
+@keyframes bone { to { opacity: 0.45; } }
+@keyframes spot-land { from { opacity: 0; scale: 0.6; translate: 0 -10px; } }
+@keyframes spot-appear { from { opacity: 0; scale: 0.85; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Página: só o conteúdo; topo e barra de baixo ficam parados (D-03). backwards: nada sobra depois do fim. */
+  .frame > main { animation: page-in var(--d-state) var(--ease-out) backwards; }
+
+  /* Retorno de toque (D-04). :active é toque de verdade no celular; sem :hover com movimento. */
+  .btn { transition: background-color var(--t-state), border-color var(--t-state), color var(--t-state), scale var(--d-press) var(--ease-out); }
+  .btn:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
+  :is(.pitch, .bench) .spot .dot { transition: scale var(--d-press) var(--ease-out); }
+  button.spot:active:not(:disabled) .dot { scale: 0.94; }
+  .range::-webkit-slider-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-out); }
+  .range::-moz-range-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-out); }
+  .range:active::-webkit-slider-thumb { scale: 1.2; }
+  .range:active::-moz-range-thumb { scale: 1.2; }
+
+  /* Painel do jogador (D-05): sobe da borda no celular; no desktop é faixa fixa e só aparece. Fecha na hora. */
+  .picker { animation: fade-in var(--d-state) var(--ease-out) backwards; }
+  @media (max-width: 1023px) { .picker { animation: sheet-up var(--d-overlay) var(--ease-drawer) backwards; } }
+
+  /* Escalação (D-06): quem acabou de ser posto na vaga encaixa; o cursor 16-bit do selecionado pisca em degraus. */
+  .spot.saving .dot { animation: snap var(--d-state) var(--ease-snap) backwards; }
+  .spot.sel::before { animation: cursor-bob 800ms steps(1) infinite; }
+
+  /* Sorteio entra em campo (D-07, momento autoral) e placa do login (D-09): .pitch.enter só existe no sorteio novo
+     e na entrada. --i = ordem da vaga (do gol para o ataque), Time A e B juntos; teto de 10 passos. */
+  .pitch.enter .spot { animation: spot-land var(--d-moment) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 10) * 28ms); }
+  .pitch.enter .spot.empty { animation-name: spot-appear; }
+  .draw-teams.enter { animation: page-in var(--d-state) var(--ease-out) both; animation-delay: var(--d-overlay); }
+
+  /* Avisos e confirmações (D-08): aparecem de onde nascem. */
+  .toast { animation: rise-in var(--d-state) var(--ease-out) backwards; }
+  .confirm, [aria-live] > .alert { animation: page-in var(--d-state) var(--ease-out) backwards; }
+
+  /* Esqueleto de carregamento. */
+  .bone { animation: bone 1.2s ease-in-out infinite alternate; }
+}
+
+/* Movimento reduzido: sem deslocamento nem escala; o que chega à tela só aparece. */
+@media (prefers-reduced-motion: reduce) {
+  .toast, .picker { animation: fade-in var(--d-press) linear backwards; }
+}
