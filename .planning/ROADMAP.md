@@ -275,7 +275,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 **Goal:** Quando o jogo termina no dia, quem participou vota no MVP da partida; os MVPs das partidas aparecem sempre com a foto de perfil, uma coroa na cabeça caída um pouco para a direita e confetes
 **Requirements**: MVP-01, MVP-02, MVP-03, MVP-04, MVP-05, MVP-06, MVP-07, MVP-08, MVP-09, MVP-10, MVP-11, MVP-12
 **Depends on:** Phase 6
-**Plans:** 3/8 plans executed
+**Plans:** 4/8 plans executed
 
 Plans:
 **Wave 1**
@@ -286,7 +286,7 @@ Plans:
 - [x] 07-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 (TUDO CERTO) — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 07-04-PLAN.md — card de voto na aba Jogo, aviso "Vote no MVP" no topo do time e action `voteMvp` — wave 3
+- [x] 07-04-PLAN.md — card de voto na aba Jogo, aviso "Vote no MVP" no topo do time e action `voteMvp` — wave 3
 - [ ] 07-05-PLAN.md — /admin: seção "MVP das partidas" na aba Jogo, quem votou em quem e apagar voto — wave 3
 
 **Wave 4** *(blocked on Wave 3 completion)*

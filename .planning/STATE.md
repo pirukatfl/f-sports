@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 7
 current_phase_name: MVP da partida
 status: executing
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-12-20T12:01:02.049Z"
+stopped_at: Completed 07-04-PLAN.md
+last_updated: "2026-12-20T18:01:53.224Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 7 execution started
-state_head: fed7108011d9ba3335141543970f629d9bd61de2
+state_head: 3c411c7437b66799eb2380bdbd792636a24b7dcd
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 52
-  completed_plans: 46
+  completed_plans: 48
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 ## Current Position
 
 Phase: 7 (MVP da partida) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 7 execution started
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 7 P01 | 1h30 | 3 tasks | 8 files |
 | Phase 7 P02 | 25min | 3 tasks | 3 files |
+| Phase 7 P04 | 20min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,7 @@ Recent decisions affecting current work:
 - [Phase 7]: Remover voto não existe: p_voted nulo é 22023
 - [Phase 7]: vote_mvp recusa com PT410 se o jogo já foi apurado; settle_game_mvp interna devolve boolean
 - [Phase 7]: 07-02: dayLabel e monthOnTop sem Date (dias desde 1970 e prefixo AAAA-MM); CONFETTI é tabela literal fixa
+- [Phase 7]: 07-04: o aviso Vote no MVP e o cartao vivem em #mvp na aba Jogo; o jogo do MVP vem so de readMvp
 
 ### Pending Todos
 
@@ -96,6 +98,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T12:01:00.395Z
-Stopped at: Completed 07-02-PLAN.md
+Last session: 2026-12-20T18:01:51.400Z
+Stopped at: Completed 07-04-PLAN.md
 Resume file: None
