@@ -47,14 +47,16 @@ test('formatMoney e moneyField', () => {
 
 test('checkBilling: por jogo, mensal e desligado', () => {
   assert.deepEqual(checkBilling(form({ mode: 'game', game: '15' })), { ok: true, value: { mode: 'game', dueDay: null, gameCents: 1500, monthCents: 0 } });
-  assert.deepEqual(checkBilling(form({ mode: 'monthly', due: '10', month: '80', game: '' })), {
+  assert.deepEqual(checkBilling(form({ mode: 'monthly', due: '10', month: '80', game: '20' })), {
     ok: true,
-    value: { mode: 'monthly', dueDay: 10, gameCents: 0, monthCents: 8000 },
+    value: { mode: 'monthly', dueDay: 10, gameCents: 2000, monthCents: 8000 },
   });
   assert.equal(checkBilling(form({ mode: 'off' })).value.mode, 'off');
-  assert.equal(checkBilling(form({ mode: 'monthly', due: '31', month: '80' })).ok, false);
-  assert.equal(checkBilling(form({ mode: 'monthly', due: '0', month: '80' })).ok, false);
-  assert.equal(checkBilling(form({ mode: 'monthly', due: 'x', month: '80' })).ok, false);
+  assert.equal(checkBilling(form({ mode: 'monthly', due: '10', month: '80', game: '' })).ok, false);
+  assert.equal(checkBilling(form({ mode: 'game', game: '' })).ok, false);
+  assert.equal(checkBilling(form({ mode: 'monthly', due: '31', month: '80', game: '20' })).ok, false);
+  assert.equal(checkBilling(form({ mode: 'monthly', due: '0', month: '80', game: '20' })).ok, false);
+  assert.equal(checkBilling(form({ mode: 'monthly', due: 'x', month: '80', game: '20' })).ok, false);
   assert.equal(checkBilling(form({ mode: 'game', game: 'xx' })).ok, false);
   assert.equal(checkBilling(form({ mode: 'outro' })).ok, false);
   assert.equal(checkBilling({}).ok, false);
@@ -106,7 +108,7 @@ test('textos fixos', () => {
   assert.equal(billingLine({ mode: 'game', dueDay: null, gameCents: 1500, monthCents: 0 }), 'Por jogo · R$ 15,00');
   assert.equal(
     billingLine({ mode: 'monthly', dueDay: 10, gameCents: 2000, monthCents: 8000 }),
-    'Mensal · vence dia 10 · R$ 80,00 · quem paga por jogo: R$ 20,00',
+    'Mensal · vence dia 10 · R$ 80,00 · jogo avulso: R$ 20,00',
   );
   assert.equal(owingText(0), 'Todos pagaram');
   assert.equal(owingText(1), 'falta 1 pagar');
