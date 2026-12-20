@@ -17,6 +17,7 @@ import { RememberTeam } from '@/components/RememberTeam';
 import { CopyButton, ShareButton } from '@/components/ShareButton';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
+import { teamFitting } from '@/lib/fitting';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
@@ -132,8 +133,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   // Dados simples e serializáveis para as ilhas de cliente (RESEARCH Pitfall 8).
   // Nota exibida = média dos colegas (habilidades com 2+ votos) ou, sem ela, a autoavaliação.
+  // Goleiro/líbero só aparece na ficha de quem tem essa posição como principal (regra do banco).
+  const { fitting } = await teamFitting(supabase, team.id);
+  if (!fitting) throw new Error('time: leitura falhou');
   const sheets: Record<string, SheetData> = Object.fromEntries(
-    members.map((m) => [m.user_id, buildSheet(skills, selfRes.data, avgsRes.data, m.user_id)]),
+    members.map((m) => [
+      m.user_id,
+      buildSheet(skills.filter((k) => fitting.get(m.user_id)?.has(k.key)), selfRes.data, avgsRes.data, m.user_id),
+    ]),
   );
 
   const order = positionRes.data.map((p) => p.key);

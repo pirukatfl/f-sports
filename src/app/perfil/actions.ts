@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
+import { selfFitting } from '@/lib/fitting';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
@@ -94,7 +95,12 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
     .eq('sport', sport)
     .eq('active', true);
   if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'self') };
-  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
+  // Goleiro/líbero só com a posição principal (regra do banco); o formulário só traz as que valem.
+  const { data: myTeams, error: teamsError } = await supabase.from('teams').select('id').eq('sport', sport);
+  if (teamsError) return { ok: false, error: ratingError(teamsError.code, 'self') };
+  const { keys: fit, code: fitCode } = await selfFitting(supabase, user.id, (myTeams ?? []).map((t) => t.id));
+  if (!fit) return { ok: false, error: ratingError(fitCode, 'self') };
+  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string' && fit.has(k));
   if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'self') };
 
   const parsed = parseRatings(form, keys);

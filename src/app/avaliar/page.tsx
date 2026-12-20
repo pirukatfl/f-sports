@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { BottomNav } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { firstName } from '@/lib/lineup';
+import { teamFitting } from '@/lib/fitting';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
 import {
   colleagueLabel,
@@ -69,6 +70,7 @@ export default async function AvaliarPage({ searchParams }: Props) {
     { data: skillRows, error: skillsError },
     { data: given, error: givenError },
     { data: avgs, error: avgsError },
+    { fitting },
   ] = await Promise.all([
     supabase
       .from('team_members')
@@ -89,13 +91,19 @@ export default async function AvaliarPage({ searchParams }: Props) {
     supabase.from('peer_ratings').select('rated_id, skill, score').eq('team_id', team.id).eq('rater_id', user.id),
     // Agregados do time (média e votos), nunca a nota de outro avaliador.
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', team.id),
+    // Habilidade de goleiro/líbero só vale para quem tem essa posição como principal.
+    teamFitting(supabase, team.id),
   ]);
   // Nunca montar o formulário de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
-  if (membersError || skillsError || givenError || avgsError) throw new Error('avaliar: leitura falhou');
+  if (membersError || skillsError || givenError || avgsError || !fitting) throw new Error('avaliar: leitura falhou');
 
-  const skills: Skill[] = (skillRows ?? []).map((s) => ({ key: s.key, label: s.label, short: s.short ?? null }));
-  const keys = skills.map((s) => s.key);
-  const mine: { rated_id: string; skill: string; score: number }[] = (given ?? []).filter((r) => keys.includes(r.skill));
+  const allSkills: Skill[] = (skillRows ?? []).map((s) => ({ key: s.key, label: s.label, short: s.short ?? null }));
+  const allKeys = allSkills.map((s) => s.key);
+  // Só as notas de habilidades que valem para a posição de quem recebeu.
+  const fits = (userId: string, skill: string) => fitting?.get(userId)?.has(skill) === true;
+  const mine: { rated_id: string; skill: string; score: number }[] = (given ?? []).filter(
+    (r) => allKeys.includes(r.skill) && fits(r.rated_id, r.skill),
+  );
 
   const colleagues = (members ?? [])
     .filter((m) => m.user_id !== user.id)
@@ -114,6 +122,9 @@ export default async function AvaliarPage({ searchParams }: Props) {
   // Colega inválido (fora do time ou o próprio usuário) é ignorado: só a lista aparece.
   const open = colega ? colleagues.find((c) => c.user_id === colega) : undefined;
 
+  // Do colega aberto: só as habilidades que valem para ele (goleiro só para quem é GOL).
+  const skills = open ? allSkills.filter((k) => fits(open.user_id, k.key)) : allSkills;
+  const keys = skills.map((s) => s.key);
   let selfRows: { skill: string; score: number }[] = [];
   if (open) {
     const { data, error } = await supabase.from('self_ratings').select('skill, score').eq('user_id', open.user_id);
