@@ -28,6 +28,8 @@
   --on-surface-variant: #475569;
   --outline: #64748b;
   --outline-variant: #cbd5e1;
+  --crown: #f5b301;       /* coroa do MVP: ouro */
+  --crown-shade: #b7791f; /* coroa do MVP: ouro escuro (a faixa de baixo) */
 
   /* Espaçamento */
   --gx: 4px; --gs: 8px; --gm: 16px; --gl: 24px; --gxl: 32px; --section: 48px;
@@ -210,6 +212,31 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .avatar.sm { width: 24px; height: 24px; }
 .avatar.lg { width: 64px; height: 64px; font: 500 28px/32px var(--font-display), sans-serif; }
 @media (min-width: 1024px) { .avatar.lg { width: 80px; height: 80px; } }
+
+/* Coroa do MVP (fase 7, D-17): pixel art de retângulos inteiros, plana. --u é o lado de uma célula do desenho, sempre em
+   pixels inteiros (1, 2 ou 3), para as arestas ficarem nítidas. A coroa cai 15° para a direita e fica em cima da foto. */
+.crowned { --u: 2px; --cw: calc(16 * var(--u)); --ch: calc(10 * var(--u)); position: relative; display: inline-block; flex: none; line-height: 0; padding-top: calc(7 * var(--u)); z-index: 1; }
+.crowned.sm { --u: 1px; }
+@media (min-width: 1024px) { .crowned.lg { --u: 3px; } }
+.crowned.lg.mes { --u: 3px; } /* a do mês é maior (D-16) */
+.crowned.mes { --cw: calc(19 * var(--u)); }
+.crowned > .avatar { display: block; }
+.crowned > .crown { position: absolute; top: 0; left: calc(50% - var(--cw) / 2 + var(--u) * 4); width: var(--cw); height: var(--ch); rotate: 15deg; transform-origin: 50% 100%; pointer-events: none; }
+.crown .ink { fill: var(--primary); }
+.crown .gold { fill: var(--crown); }
+.crown .shade { fill: var(--crown-shade); }
+.crown .jewel { fill: var(--team-home); }
+
+/* Cartão do MVP (D-11, D-16) e histórico. O cartão corta o que passar da borda (os confetes). */
+.mvp-card { position: relative; overflow: hidden; background: var(--accent-container); }
+.mvp-card > :not(.confetti) { position: relative; z-index: 1; }
+.mvps { display: flex; flex-wrap: wrap; gap: var(--gm); justify-content: center; }
+.mvp-one { display: flex; flex-direction: column; align-items: center; gap: var(--gx); text-align: center; min-width: 0; max-width: 100%; }
+.mvp-photo { position: relative; display: grid; place-items: center; padding: var(--gm) var(--gl); }
+.mvp-row { justify-content: flex-start; }
+.mvp-faces { display: flex; gap: var(--gx); flex: none; }
+.mvp-names { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mvp-row > .muted { flex: none; margin-left: auto; }
 
 /* Tabela de elenco (lista estilo jogo de futebol 16-bit) */
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); }

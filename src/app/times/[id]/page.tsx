@@ -7,6 +7,8 @@ import { GameBoard } from '@/components/GameBoard';
 import { GameStrip } from '@/components/GameStrip';
 import { InviteButton } from '@/components/InviteButton';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
+import { MvpCard } from '@/components/MvpCard';
+import { MvpHistory } from '@/components/MvpHistory';
 import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
@@ -20,7 +22,7 @@ import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
-import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, showNotice } from '@/lib/mvp';
+import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, monthOnTop, showNotice } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
@@ -95,6 +97,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const view = ver === 'jogo' || ver === 'sorteio' ? 'jogo' : 'escalacao';
 
   const now = localValue(new Date());
+  // Cartão do MVP: só jogo fechado e apurado, com ao menos um MVP (D-14). O do mês entra no mês seguinte (D-16).
+  const matchCard = mvp?.game?.phase === 'closed' && mvp.game.settled && mvp.game.mvps.length > 0;
+  const monthCards = mvp ? monthOnTop(mvp.months, now) : [];
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
   // Milissegundos até o jogo (negativo = já começou).
   const until = game ? Date.parse(game.starts_at) - new Date().getTime() : 0;
@@ -275,12 +280,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
                 {mvp?.game?.phase === 'open' && <MvpVote game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
-                {/* D-07: jogo fechado sem nenhum voto. Fechado com votos é o cartão do MVP (plano 07-06): entra aqui. */}
+                {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
                 {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
                   <section className="section">
                     <p className="muted">{NO_MVP}</p>
                   </section>
                 )}
+                {matchCard && mvp?.game && <MvpCard kind="partida" day={mvp.game.day} mvps={mvp.game.mvps} />}
+                {monthCards.map((m) => (
+                  <MvpCard key={m.month} kind="mes" month={m.month} mvps={m.mvps} later={matchCard} />
+                ))}
+                {mvp && <MvpHistory matches={mvp.history} />}
               </div>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
