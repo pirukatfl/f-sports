@@ -126,3 +126,9 @@ test('a migration cobre RLS, conta bloqueada e revoga o execute', () => {
   for (const f of fns) assert.match(sql, new RegExp(`revoke execute on function public\\.${f}\\(`));
   assert.doesNotMatch(sql, /auth\.uid\(\)/);
 });
+
+test('a correção das policies não usa active_uid() (sem execute para authenticated)', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261229100000_pagamentos_policies.sql', import.meta.url), 'utf8');
+  assert.equal([...sql.matchAll(/create policy/g)].length, 3);
+  assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /active_uid/);
+});
