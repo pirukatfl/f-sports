@@ -262,6 +262,207 @@ end $$;
 revoke execute on function public.team_mvp(uuid) from public, anon;
 grant execute on function public.team_mvp(uuid) to authenticated;
 
+-- Histórico: um MVP por linha (empate = várias linhas do mesmo jogo), só jogos já apurados e com MVP, os p_limit mais
+-- novos. Nome e foto vêm de profiles: quem saiu do time continua aparecendo.
+create function public.team_mvp_history(p_team uuid, p_limit int default 20)
+returns table (game_id uuid, game_day date, starts_at timestamptz, user_id uuid, name text, avatar_url text, votes int)
+language sql stable security definer set search_path = '' as $$
+  select r.game_id, r.game_day, g.starts_at, t.user_id, p.name, p.avatar_url, t.votes
+    from (select x.* from public.game_mvp_results x join public.team_games gg on gg.id = x.game_id
+           where x.team_id = p_team and (public.is_team_member(p_team) or public.is_admin())
+             and exists (select 1 from public.game_mvp_tally y where y.game_id = x.game_id and y.votes > 0)
+           order by x.game_day desc, gg.starts_at desc
+           limit greatest(1, least(coalesce(p_limit, 20), 50))) r
+    join public.team_games g on g.id = r.game_id
+    join public.game_mvp_tally t on t.game_id = r.game_id and t.votes > 0
+         and t.votes = (select max(t2.votes) from public.game_mvp_tally t2 where t2.game_id = r.game_id)
+    join public.profiles p on p.id = t.user_id
+   order by r.game_day desc, g.starts_at desc, p.name, p.id;
+$$;
+revoke execute on function public.team_mvp_history(uuid, int) from public, anon;
+grant execute on function public.team_mvp_history(uuid, int) to authenticated;
+
+-- Conta interna dos dois leitores do MVP do mês (só meses de Brasília que já acabaram). Por time e mês: coroas = jogos
+-- apurados em que a pessoa teve o máximo de votos (acima de zero); votos = todos os votos congelados que ela recebeu no
+-- mês. rank() deixa o empate de fora do desempate: mais coroas, depois mais votos, e quem ainda empata é MVP do mês
+-- junto. A classificação é feita com todo mundo do time e do mês antes de filtrar por pessoa.
+-- p_team = um time; p_user = só os times em que essa pessoa tem apuração (um dos dois vem preenchido).
+create function public.mvp_month_winners(p_team uuid, p_user uuid)
+returns table (team_id uuid, month date, user_id uuid, crowns int, votes int)
+language sql stable security definer set search_path = '' as $$
+  with c as (
+    select r.team_id, date_trunc('month', r.game_day)::date as month, t.user_id, t.votes,
+           (t.votes > 0 and t.votes = max(t.votes) over (partition by t.game_id)) as mvp
+      from public.game_mvp_results r join public.game_mvp_tally t on t.game_id = r.game_id
+     where r.game_day < date_trunc('month', now() at time zone 'America/Sao_Paulo')::date
+       and (p_team is null or r.team_id = p_team)
+       and (p_user is null or r.team_id in (select r2.team_id from public.game_mvp_results r2
+                                              join public.game_mvp_tally t2 on t2.game_id = r2.game_id
+                                             where t2.user_id = p_user))
+  ), p as (
+    select c.team_id, c.month, c.user_id, (count(*) filter (where c.mvp))::int as crowns, sum(c.votes)::int as votes
+      from c group by c.team_id, c.month, c.user_id
+  ), k as (
+    select p.*, rank() over (partition by p.team_id, p.month order by p.crowns desc, p.votes desc) as rk
+      from p where p.crowns > 0
+  )
+  select k.team_id, k.month, k.user_id, k.crowns, k.votes from k where k.rk = 1;
+$$;
+revoke execute on function public.mvp_month_winners(uuid, uuid) from public, anon, authenticated;
+
+-- MVP do mês do time: um por linha (empate = várias). Mês sem coroa não tem linha; o mês de agora nunca aparece.
+-- Os jogos que acabaram de fechar entram quando alguém chama settle_team_mvps (o app chama antes de ler).
+create function public.team_month_mvps(p_team uuid)
+returns table (month date, user_id uuid, name text, avatar_url text, crowns int, votes int)
+language sql stable security definer set search_path = '' as $$
+  select w.month, w.user_id, p.name, p.avatar_url, w.crowns, w.votes
+    from public.mvp_month_winners(p_team, null) w join public.profiles p on p.id = w.user_id
+   where public.is_team_member(p_team) or public.is_admin()
+   order by w.month desc, p.name, p.id;
+$$;
+revoke execute on function public.team_month_mvps(uuid) from public, anon;
+grant execute on function public.team_month_mvps(uuid) to authenticated;
+
+-- Perfil: as coroas da pessoa em todos os times, também nos que ela já deixou ('partida' = uma por jogo, 'mes' = uma por
+-- mês). Só a própria pessoa e o admin leem; para outro, nenhuma linha.
+create function public.player_mvps(p_user uuid)
+returns table (kind text, team_id uuid, team_name text, game_id uuid, day date)
+language sql stable security definer set search_path = '' as $$
+  select x.kind, x.team_id, tm.name, x.game_id, x.day
+    from (select 'partida'::text as kind, r.team_id, r.game_id, r.game_day as day
+            from public.game_mvp_tally t join public.game_mvp_results r on r.game_id = t.game_id
+           where t.user_id = p_user and t.votes > 0
+             and t.votes = (select max(t2.votes) from public.game_mvp_tally t2 where t2.game_id = t.game_id)
+          union all
+          select 'mes', w.team_id, null::uuid, w.month
+            from public.mvp_month_winners(null, p_user) w where w.user_id = p_user) x
+    join public.teams tm on tm.id = x.team_id
+   where p_user = public.active_uid() or public.is_admin()
+   order by x.day desc, x.kind, x.game_id;
+$$;
+revoke execute on function public.player_mvps(uuid) from public, anon;
+grant execute on function public.player_mvps(uuid) to authenticated;
+
+-- ───────── 6. Admin ─────────
+-- Única leitura de quem votou em quem. Só o admin. counted = os dois estavam na lista congelada (enquanto não apurado, true).
+create function public.admin_team_mvp_votes(p_team uuid, p_limit int default 10)
+returns table (game_id uuid, game_day date, starts_at timestamptz, phase text, voter_id uuid, voter_name text,
+               voted_id uuid, voted_name text, updated_at timestamptz, counted boolean)
+language sql stable security definer set search_path = '' as $$
+  select g.id, (g.starts_at at time zone 'America/Sao_Paulo')::date, g.starts_at,
+         case when r.game_id is not null then 'closed' else public.mvp_phase(g.status, g.starts_at) end,
+         v.voter_id, pv.name, v.voted_id, pd.name, v.updated_at,
+         (r.game_id is null
+          or (exists (select 1 from public.game_mvp_tally a where a.game_id = g.id and a.user_id = v.voter_id)
+              and exists (select 1 from public.game_mvp_tally b where b.game_id = g.id and b.user_id = v.voted_id)))
+    from (select x.* from public.team_games x
+           where x.team_id = p_team and public.is_admin()
+             and exists (select 1 from public.game_mvp_votes y where y.game_id = x.id)
+           order by x.starts_at desc
+           limit greatest(1, least(coalesce(p_limit, 10), 50))) g
+    join public.game_mvp_votes v on v.game_id = g.id
+    join public.profiles pv on pv.id = v.voter_id
+    join public.profiles pd on pd.id = v.voted_id
+    left join public.game_mvp_results r on r.game_id = g.id
+   order by g.starts_at desc, pv.name, v.voter_id;
+$$;
+revoke execute on function public.admin_team_mvp_votes(uuid, int) from public, anon;
+grant execute on function public.admin_team_mvp_votes(uuid, int) to authenticated;
+
+-- Apaga um voto. Se o jogo já foi apurado, refaz a contagem e o total de votantes a partir dos votos que restam, só com
+-- quem está na lista congelada (o MVP pode mudar). Não existe função que defina o MVP: ele vem só dos votos.
+create function public.admin_delete_mvp_vote(p_game uuid, p_voter uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  -- Mesma trava do voto, da presença e da apuração: o jogo.
+  perform 1 from public.team_games where id = p_game for update;
+  delete from public.game_mvp_votes where game_id = p_game and voter_id = p_voter;
+  get diagnostics n = row_count;
+  if n > 0 and exists (select 1 from public.game_mvp_results r where r.game_id = p_game) then
+    update public.game_mvp_tally t
+       set votes = (select count(*) from public.game_mvp_votes v
+                     where v.game_id = p_game and v.voted_id = t.user_id
+                       and v.voter_id in (select t2.user_id from public.game_mvp_tally t2 where t2.game_id = p_game))
+     where t.game_id = p_game;
+    update public.game_mvp_results r
+       set voters = (select count(*) from public.game_mvp_votes v
+                      where v.game_id = p_game
+                        and v.voter_id in (select t2.user_id from public.game_mvp_tally t2 where t2.game_id = p_game)
+                        and v.voted_id in (select t2.user_id from public.game_mvp_tally t2 where t2.game_id = p_game))
+     where r.game_id = p_game;
+  end if;
+  return n;
+end $$;
+revoke execute on function public.admin_delete_mvp_vote(uuid, uuid) from public, anon;
+grant execute on function public.admin_delete_mvp_vote(uuid, uuid) to authenticated;
+
+-- ───────── 7. Jogo cancelado ou remarcado ─────────
+-- Cancelar ou mudar o horário apaga os votos e o resultado daquele jogo (a contagem vai junto, em cascata). Encerrar o jogo
+-- ('closed': o dono encerrando ou a virada da semana) não mexe em nada: o voto fica no jogo que foi jogado.
+create function public.team_games_reset_mvp() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'cancelled' or new.starts_at is distinct from old.starts_at then
+    delete from public.game_mvp_results where game_id = new.id;
+    delete from public.game_mvp_votes where game_id = new.id;
+  end if;
+  return null;
+end $$;
+revoke execute on function public.team_games_reset_mvp() from public, anon, authenticated;
+create trigger team_games_reset_mvp after update of status, starts_at on public.team_games
+  for each row execute function public.team_games_reset_mvp();
+
+-- ───────── 8. Presença corrigida depois da meia-noite ─────────
+-- Dono, administradores do time e admin corrigem a presença até 12 horas depois do jogo. Se a votação já fechou, o
+-- resultado é apurado ANTES da correção: o MVP usa a lista de quando a votação fechou. O resto é igual a 20261217100000_admin.sql.
+create or replace function public.set_game_presence(p_game uuid, p_user uuid, p_answer text)
+returns table (wait int, promoted uuid[])
+language plpgsql security definer set search_path = '' as $$
+declare
+  g public.team_games;
+  v_manager boolean;
+  v_phase text;
+  v_goal int;
+  v_old text;
+  v_in uuid[];
+begin
+  -- A trava da linha do jogo põe as confirmações em fila: a ordem gravada é a ordem de chegada.
+  select * into g from public.team_games where id = p_game for update;
+  v_manager := public.is_team_manager(g.team_id) or public.is_admin();
+  if g.id is null or not (v_manager or (p_user = auth.uid() and public.is_team_member(g.team_id))) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_phase := public.game_phase(g.status, g.starts_at);
+  if v_phase not in ('open', 'started') then raise exception 'game_over' using errcode = 'PT410'; end if;
+  if v_phase = 'started' and not v_manager then raise exception 'game_started' using errcode = 'PT423'; end if;
+  perform public.settle_game_mvp(p_game);
+  select s.goal into v_goal from public.game_spots(p_game) s;
+  if p_answer not in ('line', 'goal', 'out') or (p_answer = 'goal' and v_goal = 0) then
+    raise exception 'invalid_answer' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.team_members m where m.team_id = g.team_id and m.user_id = p_user) then
+    raise exception 'not_member' using errcode = 'P0002';
+  end if;
+
+  v_in := array(select q.user_id from public.game_queue(p_game) q where q.wait = 0);
+  select p.answer into v_old from public.team_game_players p where p.game_id = p_game and p.user_id = p_user;
+  if v_old = 'goal' and v_goal = 0 then v_old := 'line'; end if;
+  if p_answer is null then
+    delete from public.team_game_players p where p.game_id = p_game and p.user_id = p_user;
+  elsif v_old is null then
+    insert into public.team_game_players (game_id, team_id, user_id, answer) values (p_game, g.team_id, p_user, p_answer);
+  elsif v_old <> p_answer then
+    update public.team_game_players p set answer = p_answer, queue = default
+     where p.game_id = p_game and p.user_id = p_user;
+  end if;
+  return query
+    select (select q.wait from public.game_queue(p_game) q where q.user_id = p_user),
+           array(select q.user_id from public.game_queue(p_game) q
+                  where q.wait = 0 and q.user_id <> p_user and q.user_id <> all (v_in) order by q.place);
+end $$;
+
 commit;
 
 -- Fora da transação: faz o PostgREST enxergar tabelas, colunas e funções novas na hora.
