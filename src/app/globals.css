@@ -41,6 +41,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);     /* entradas e retorno */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* painel que sobe da borda */
   --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1); /* encaixe curto (jogador na vaga); nunca em painel */
+  --ease-type: steps(12, end); /* letreiro dos títulos: aparece em degraus, como texto de menu 16-bit */
   --d-press: 120ms;   /* retorno de toque */
   --d-state: 240ms;   /* troca de estado, página, aviso */
   --d-overlay: 340ms; /* painel, campinho se desenhando */
@@ -757,6 +758,8 @@ div.spot, button.spot { min-width: 44px; }
 @keyframes spot-appear { from { opacity: 0; scale: 0.6; } }
 @keyframes pitch-in { from { clip-path: inset(0 100% 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
 @keyframes confetti-fall { from { opacity: 0; translate: 0 -12px; rotate: 0deg; } 8% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--fall); rotate: var(--spin); } }
+@keyframes type-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes stat-in { from { opacity: 0; translate: 0 40%; scale: 0.9; } }
 @keyframes pitch-up { from { clip-path: inset(100% 0 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -846,6 +849,30 @@ div.spot, button.spot { min-width: 44px; }
   .mvp-card.later .crown { animation-delay: calc(var(--d-moment) + var(--d-state)); }
   .confetti .fall { display: block; animation: confetti-fall var(--d-confetti) linear both; animation-delay: calc(var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
   .confetti.later .fall { animation-delay: calc(var(--d-moment) + var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
+
+  /* Fase 6.1 (06.1-CONTEXT): o que o lupa-vagas faz na home, no f-sports. Letreiro nos títulos (D-01), placar (D-02),
+     ficha em cascata (D-04), <details> (D-05), aviso de instalar (D-07), vagas do editor de formação (D-08). */
+  :is(h1.display, h1.headline, h1.headline-md):not(.sr-only) { animation: type-in var(--d-overlay) var(--ease-type) backwards; animation-delay: var(--d-press); }
+  .stat > .num { animation: stat-in var(--d-state) var(--ease-snap) backwards; animation-delay: calc(var(--d-press) + 1ms); }
+  .stat:nth-child(2) > .num { animation-delay: calc(var(--d-press) + var(--d-stagger)); }
+  .stat:nth-child(n+3) > .num { animation-delay: calc(var(--d-press) + var(--d-stagger) * 2); }
+  .picker .ficha > * { animation: page-in var(--d-state) var(--ease-out) backwards; animation-delay: var(--d-state); }
+  .picker .ficha > :nth-child(2) { animation-delay: calc(var(--d-state) + var(--d-stagger)); }
+  .picker .ficha > :nth-child(n+3) { animation-delay: calc(var(--d-state) + var(--d-stagger) * 2); }
+  details[open] > :not(summary) { animation: page-in var(--d-state) var(--ease-out) backwards; }
+  .install { animation: sheet-up var(--d-overlay) var(--ease-drawer) backwards; }
+  .slots > * { animation: pop-in var(--d-state) var(--ease-snap) backwards; }
+  .slots > :nth-child(2) { animation-delay: var(--d-stagger); }
+  .slots > :nth-child(3) { animation-delay: calc(var(--d-stagger) * 2); }
+  .slots > :nth-child(4) { animation-delay: calc(var(--d-stagger) * 3); }
+  .slots > :nth-child(n+5) { animation-delay: calc(var(--d-stagger) * 4); }
+
+  /* Rolagem (D-03): seções, cartões e habilidades entram ao chegar na tela. Só onde o navegador suporta; o que já está
+     na tela ao abrir aparece pronto; "backwards" não deixa nada animando depois. */
+  @supports (animation-timeline: view()) {
+    :is(.main, .rail) > .section:not(:first-child), .card:not(li) { animation: page-in var(--ease-out) backwards; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .skills > .skill { animation: row-in var(--ease-out) backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
 
   /* Esqueleto de carregamento. */
   .bone { animation: bone 1.2s ease-in-out infinite alternate; }

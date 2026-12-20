@@ -10,7 +10,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
   return (
     <div className="frame">
       <main className="grow">
-        <section className="section roomy">
+        <section className="section roomy cascade">
           <h1 className="headline">Não foi possível carregar esta página</h1>
           <p className="muted">Verifique a conexão e tente de novo.</p>
           <div className="row">

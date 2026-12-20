@@ -13,7 +13,7 @@ export default function BlockedPage() {
         <span className="brand label-lg">f-sport</span>
         <span className="label muted">Conta bloqueada</span>
       </header>
-      <main className="section grow" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>
+      <main className="section grow cascade" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>
         <div className="stack" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
           <h1 className="display" style={{ overflowWrap: 'anywhere' }}>Sua conta está bloqueada</h1>
           <p className="muted">
