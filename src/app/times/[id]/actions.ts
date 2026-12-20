@@ -184,7 +184,7 @@ export async function markPresence(teamId: string, gameId: string, userId: strin
 }
 
 /**
- * Voto no MVP da partida (D-06): um por jogador, trocável até a meia-noite. Quem vota nunca é argumento: vote_mvp usa a
+ * Voto no MVP da partida (D-06): um por jogador, trocável até a votação fechar (24 horas depois do jogo). Quem vota nunca é argumento: vote_mvp usa a
  * sessão (active_uid). Janela, vaga de quem vota e de quem recebe, e voto em si mesmo são recusados pelo banco.
  */
 export async function voteMvp(teamId: string, gameId: string, votedId: string): Promise<MvpResult> {
