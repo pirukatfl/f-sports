@@ -7,6 +7,7 @@ import { GameBoard } from '@/components/GameBoard';
 import { GameStrip } from '@/components/GameStrip';
 import { InviteButton } from '@/components/InviteButton';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
+import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RatingsOpen } from '@/components/RatingsOpen';
@@ -19,6 +20,7 @@ import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
+import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
@@ -37,6 +39,7 @@ import {
   setNumber,
   setPosition,
   setRatingsVisible,
+  voteMvp,
 } from './actions';
 import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
@@ -53,7 +56,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -69,6 +72,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
     // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
     readGame(supabase, id),
+    // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
+    readMvp(supabase, id, ver === 'jogo' || ver === 'sorteio'),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
   if (teamRes.error || teamsRes.error || membersRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
@@ -256,6 +261,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {view === 'jogo' ? (
             <>
+              {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
+              <div id="mvp">
+                {mvp?.game?.phase === 'open' && <MvpVote game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+              </div>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
                 <div className="row between" style={{ flexWrap: 'nowrap' }}>

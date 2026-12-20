@@ -580,6 +580,9 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs); }
 .rsvp > .btn { min-height: 44px; padding-inline: var(--gs); }
 .rsvp > :nth-child(3):last-child { grid-column: 1 / -1; }
+/* Fase 7: candidatos ao MVP, quem jogou com a pessoa. Quebra em quantas linhas precisar. */
+.vote { display: flex; flex-wrap: wrap; gap: var(--gs); }
+.vote > .btn { min-height: 44px; padding-inline: var(--gs); }
 @media (min-width: 640px) {
   .rsvp { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 480px; }
   .rsvp > :nth-child(3):last-child { grid-column: auto; }
@@ -756,7 +759,7 @@ div.spot, button.spot { min-width: 44px; }
   .range:active::-moz-range-thumb { scale: 1.35; }
 
   /* Escolha marcada: aba atual, presença respondida e a marca de resposta na lista pulam ao aparecer. */
-  .tabs > [aria-selected='true'], .rsvp > .btn[aria-pressed='true'] { animation: pop var(--d-state) var(--ease-snap); }
+  .tabs > [aria-selected='true'], .rsvp > .btn[aria-pressed='true'], .vote > .btn[aria-pressed='true'] { animation: pop var(--d-state) var(--ease-snap); }
   .spot .dot .answer { animation: pop-in var(--d-state) var(--ease-snap) backwards; }
 
   /* Painel do jogador (D-05): sobe da borda no celular; no desktop entra pela direita. Fecha na hora. */
