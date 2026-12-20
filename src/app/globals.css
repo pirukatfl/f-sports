@@ -882,3 +882,10 @@ div.spot, button.spot { min-width: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .toast, .picker { animation: fade-in var(--d-press) linear backwards; }
 }
+
+/* Bandeira do time do coração: plana, com borda como o avatar. */
+.flag { width: 30px; height: 20px; border: 1px solid var(--on-surface); flex: none; display: block; }
+.flag.lg { width: 45px; height: 30px; }
+.club-list { max-height: 320px; overflow-y: auto; }
+.club-list button { display: flex; align-items: center; gap: var(--gm, 12px); width: 100%; min-height: 44px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 var(--gm, 12px); }
+.club-list button[aria-pressed="true"] { background: var(--accent-container); font-weight: 500; }

@@ -7,6 +7,7 @@ import { selfFitting } from '@/lib/fitting';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
+import { isClubKey } from '@/lib/clubs';
 import { NOTHING_RATED, PARTIAL_SAVE, SESSION_EXPIRED, isSportKey, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
 
 export async function updateName(form: FormData) {
@@ -136,4 +137,24 @@ export async function saveSelfRatings(sport: string, _prev: RatingState, form: F
   // A autoavaliação também aparece na ficha e em /avaliar.
   revalidatePath('/', 'layout');
   return { ok: true, cleared: parsed.set.length === 0 };
+}
+
+// Time do coração: vazio tira a escolha. O banco recusa clube que não existe (FK) e RLS limita ao próprio perfil.
+export async function saveClub(form: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login?next=/perfil');
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
+
+  const raw = form.get('club');
+  const club = raw === '' || raw === null ? null : isClubKey(raw) ? raw : undefined;
+  if (club === undefined) redirect('/perfil?erro=time');
+
+  const { error } = await supabase.from('profiles').update({ club_id: club }).eq('id', user.id);
+  if (error) redirect('/perfil?erro=time');
+
+  revalidatePath('/', 'layout');
+  redirect('/perfil?ok=time');
 }

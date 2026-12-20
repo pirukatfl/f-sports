@@ -6,6 +6,7 @@ import { NAME_ERROR, accessBlocked, accessFreed, adminFail, nameSaved } from '@/
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { isUuid } from '@/lib/lineup';
 import { cleanName } from '@/lib/profile';
+import { isClubKey } from '@/lib/clubs';
 import { readUser } from '../read';
 
 export type RenameResult = { ok: boolean; msg: string };
@@ -92,4 +93,16 @@ export async function setBlocked(userId: string, blocked: boolean): Promise<Acce
   revalidatePath('/admin/usuarios');
   revalidatePath(`/admin/usuarios/${userId}`);
   return { ok: true, msg: blocked ? accessBlocked(name) : accessFreed(name) };
+}
+
+/** Time do coração de qualquer pessoa (vazio tira a escolha). A RLS de admin em `profiles` é a barreira real. */
+export async function setUserClub(userId: string, form: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  if (!isUuid(userId)) return;
+  const raw = form.get('club');
+  const club = raw === '' || raw === null ? null : isClubKey(raw) ? raw : undefined;
+  if (club === undefined) return;
+  const { error } = await supabase.from('profiles').update({ club_id: club }).eq('id', userId);
+  if (error) throw new Error('admin: gravação falhou');
+  revalidatePath('/', 'layout');
 }
