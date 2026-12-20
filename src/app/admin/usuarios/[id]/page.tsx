@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { ClubPicker } from '@/app/perfil/ClubPicker';
+import { ClubFlag } from '@/components/ClubFlag';
 import { PhotoControls } from '@/components/PhotoControls';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
@@ -16,12 +18,13 @@ import {
   userSince,
   userTeams,
 } from '@/lib/admin-text';
+import { CLUB_FIELDS, type Club } from '@/lib/clubs';
 import { isUuid } from '@/lib/lineup';
 import { dayLabel, monthLabel, recentMvps } from '@/lib/mvp';
 import { readPlayerMvps } from '@/lib/mvp-write';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
-import { removeUserPhoto, saveUserPhoto } from './actions';
+import { removeUserPhoto, saveUserPhoto, setUserClub } from './actions';
 import { AccessCard } from './AccessCard';
 import { NameCard } from './NameCard';
 
@@ -35,15 +38,17 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const [user, me, membersRes, sportsRes] = await Promise.all([
+  const [user, me, membersRes, sportsRes, clubsRes, profileRes] = await Promise.all([
     readUser(supabase, id),
     getUser(),
     // O admin lê o elenco de qualquer time. Nunca `teams`: a RLS só mostraria os times do próprio admin.
     supabase.from('team_members').select('team_id, role, position, number, sport').eq('user_id', id),
     supabase.from('sports').select('key, label'),
+    supabase.from('clubs').select(CLUB_FIELDS).order('name'),
+    supabase.from('profiles').select('club_id').eq('id', id).maybeSingle(),
   ]);
   if (!user) notFound();
-  if (membersRes.error || sportsRes.error) throw new Error('admin: leitura falhou');
+  if (membersRes.error || sportsRes.error || clubsRes.error || profileRes.error) throw new Error('admin: leitura falhou');
   const memberships: Membership[] = membersRes.data ?? [];
   const sportLabels = new Map((sportsRes.data ?? []).map((s: { key: string; label: string }) => [s.key, s.label]));
 
@@ -63,6 +68,11 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   // Apura os jogos dos times da pessoa (o admin apura qualquer time) e lê a contagem; null = a leitura falhou.
   const mvps = await readPlayerMvps(supabase, id, memberships.map((m) => m.team_id));
   const mvpRows = mvps ? recentMvps(mvps) : [];
+
+  const clubId: string | null = profileRes.data?.club_id ?? null;
+  const allClubs = (clubsRes.data ?? []) as Club[];
+  const clubs = allClubs.filter((c) => c.active || c.key === clubId);
+  const myClub = clubs.find((c) => c.key === clubId) ?? null;
 
   const copy = photoCopy(user.name);
 
@@ -103,6 +113,21 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                 <span className="tag tag-soft">{userTeams(user.teams)}</span>
               </div>
               <p className="muted num">{userSince(user.created_at, user.last_sign_in_at)}</p>
+            </div>
+          </section>
+
+          <section className="section roomy">
+            <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <h2 className="label accent">Time do coração</h2>
+              {myClub ? (
+                <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} />
+                  <span>{myClub.name}</span>
+                </div>
+              ) : (
+                <p className="muted">Ainda não escolheu.</p>
+              )}
+              <ClubPicker clubs={clubs} initial={clubId} save={setUserClub.bind(null, user.id)} />
             </div>
           </section>
 

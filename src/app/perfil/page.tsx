@@ -3,16 +3,19 @@ import { Flash } from '@/components/Flash';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { ClubFlag } from '@/components/ClubFlag';
 import { Crowned } from '@/components/Crown';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
+import { CLUB_FIELDS, type Club } from '@/lib/clubs';
 import { selfFitting } from '@/lib/fitting';
 import { dayLabel, monthLabel, mvpCounts, recentMvps } from '@/lib/mvp';
 import { readPlayerMvps } from '@/lib/mvp-write';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { removeAvatar, saveAvatar, updateName } from './actions';
+import { removeAvatar, saveAvatar, saveClub, updateName } from './actions';
+import { ClubPicker } from './ClubPicker';
 import { SelfRatingForm } from './SelfRatingForm';
 
 export const metadata: Metadata = { title: 'Meu perfil' };
@@ -21,9 +24,11 @@ export const metadata: Metadata = { title: 'Meu perfil' };
 const ERROS: Record<string, string> = {
   nome: 'O nome precisa ter de 2 a 40 caracteres.',
   salvar: 'Não foi possível salvar o nome. Tente de novo.',
+  time: 'Não foi possível salvar o time do coração. Tente de novo.',
 };
 const OKS: Record<string, string> = {
   nome: 'Nome salvo.',
+  time: 'Time do coração salvo.',
 };
 
 type Props = { searchParams: Promise<{ ok?: string; erro?: string }> };
@@ -40,8 +45,9 @@ export default async function PerfilPage({ searchParams }: Props) {
     { data: avgData },
     { data: adminData, error: adminError },
     mvps,
+    { data: clubData },
   ] = await Promise.all([
-    supabase.from('profiles').select('name, avatar_url').eq('id', user.id).single(),
+    supabase.from('profiles').select('name, avatar_url, club_id').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
     // RLS devolve só os times do usuário.
     supabase.from('teams').select('id, name, sport').order('created_at'),
@@ -52,6 +58,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     supabase.rpc('is_admin'),
     // Nunca lança; null = a leitura falhou. Sem time: apura os jogos de todos os times da pessoa, inclusive os que ela deixou.
     readPlayerMvps(supabase, user.id),
+    // Só clubes ativos; o clube já escolhido continua na lista mesmo se for desativado depois.
+    supabase.from('clubs').select(CLUB_FIELDS).order('name'),
   ]);
   // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
   if (selfError) throw new Error('perfil: leitura falhou');
@@ -102,6 +110,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     // Só habilidades com 2+ votos contam (MIN_VOTES).
     return { ...t, score: overall(countedAverages(rows)), votes: rows.reduce((m, r) => Math.max(m, r.votes), 0) };
   });
+  const clubs = ((clubData ?? []) as Club[]).filter((c) => c.active || c.key === profile?.club_id);
+  const myClub = clubs.find((c) => c.key === profile?.club_id) ?? null;
   const isAdmin = !adminError && adminData === true;
 
   // MVPs (D-13): os totais contam também times que a pessoa deixou; só os atuais viram link.
@@ -136,6 +146,12 @@ export default async function PerfilPage({ searchParams }: Props) {
               <span className="label accent">Meu perfil</span>
               <h1 className="headline" style={{ overflowWrap: 'anywhere' }}>{name}</h1>
               <span className="muted">{`Conectado via ${via} · ${times}`}</span>
+              {myClub && (
+                <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} />
+                  <span>{myClub.name}</span>
+                </span>
+              )}
             </div>
           </PhotoControls>
         </section>
@@ -209,6 +225,14 @@ export default async function PerfilPage({ searchParams }: Props) {
                 Salvar nome
               </SubmitButton>
             </form>
+          </div>
+        </section>
+
+        <section className="section roomy" id="time-do-coracao">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <span className="label accent">Time do coração</span>
+            <p className="muted">Escolha o seu time. A bandeira aparece no seu perfil.</p>
+            <ClubPicker clubs={clubs} initial={profile?.club_id ?? null} save={saveClub} />
           </div>
         </section>
 
