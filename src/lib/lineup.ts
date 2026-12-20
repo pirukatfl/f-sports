@@ -146,7 +146,8 @@ export function spotLabel(slot: number, role: string | null, occupant: Player | 
   if (!selected) {
     if (!occupant) return `Slot ${slot}${r}: vago.`;
     const num = occupant.number != null ? `, número ${occupant.number}` : '';
-    return `Slot ${slot}${r}: ${occupant.name}${num}. Selecionar.`;
+    const mvp = occupant.crown ? ', MVP da partida' : '';
+    return `Slot ${slot}${r}: ${occupant.name}${num}${mvp}. Selecionar.`;
   }
   if (!occupant) return `Mandar ${selected.name} para o slot ${slot}${r} (vago).`;
   if (occupant.user_id === selected.user_id) return `Slot ${slot}${r}: ${occupant.name}, selecionado.`;

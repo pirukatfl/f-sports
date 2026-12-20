@@ -38,16 +38,20 @@ function rects(art: string[]) {
     }),
   );
 }
+/** Texto da coroa pequena para leitor de tela (campinho, banco, elenco, ficha). */
+export const CROWN_LABEL = 'MVP da partida';
+
 const ART = { partida: { art: PARTIDA, rects: rects(PARTIDA) }, mes: { art: MES, rects: rects(MES) } };
 
-export function Crown({ kind }: { kind: 'partida' | 'mes' }) {
+/** Sem `label` é só enfeite (aria-hidden); com `label`, o leitor de tela lê o texto (onde a coroa é a única pista). */
+export function Crown({ kind, label }: { kind: 'partida' | 'mes'; label?: string }) {
   const { art, rects: rs } = ART[kind];
   return (
     <svg
       className={`crown ${kind}`}
       viewBox={`0 0 ${art[0].length} ${art.length}`}
       shapeRendering="crispEdges"
-      aria-hidden="true"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       focusable="false"
     >
       {rs.map((r) => (
@@ -63,16 +67,18 @@ export function Crowned({
   name,
   size,
   kind,
+  label,
 }: {
   src: string | null;
   name: string;
   size?: 'sm' | 'lg';
   kind: 'partida' | 'mes';
+  label?: string;
 }) {
   return (
     <span className={`crowned ${size ?? 'md'} ${kind}`}>
       <Avatar src={src} name={name} size={size} />
-      <Crown kind={kind} />
+      <Crown kind={kind} label={label} />
     </span>
   );
 }

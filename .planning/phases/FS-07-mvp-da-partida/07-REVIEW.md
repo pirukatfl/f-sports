@@ -151,3 +151,24 @@ At minimum, document the residual window in the migration header and `CLAUDE.md`
 _Reviewed: 2026-12-20_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Correções (2026-12-20)
+
+- **WR-01, corrigido** com a migration `supabase/migrations/20261224000000_mvp_congelado.sql`. Agora estas mudanças apuram antes, com a lista antiga:
+  - sair do time;
+  - trocar as reservas do jogo;
+  - mudar a formação do time;
+  - mudar a formação ou o goleiro do esporte.
+
+  Na saída do time, o jogo é travado com `skip locked`, sem esperar, porque o elenco já está preso. Se a presença estiver segurando o jogo nesse momento, ela mesma apura antes. A prova local está em `prova/t-congelado.mjs`:
+  - **Com a migration:** 8 de 8 casos passam (os testes ok, mais o preparo de cada caso).
+  - **Sem a migration:** 4 casos falham.
+
+  Os testes anteriores e a concorrência também passaram:
+  - `prova/t-mvp.mjs`: 94 de 94.
+  - `prova/race-mvp.mjs`: 400 rodadas, agora com troca de formação concorrente, com `40P01: 0 em 3674 chamadas`.
+
+  O bloco 1 do `07-verify.sql` ganhou o item 15 (gatilho faltando) e os nomes novos no item 13. Ele dá TUDO CERTO com a migration e lista os 4 gatilhos sem ela.
+- **WR-02, corrigido.** `MvpVote` usa `aria-disabled` no lugar de `disabled`, e o voto escolhido continua aceso enquanto salva.
+- **WR-03, corrigido.** A coroa tem o texto "MVP da partida" (`CROWN_LABEL`) na linha do elenco e na ficha. Os nomes acessíveis do banco e da vaga do campinho editável também incluem o texto. Isso ganhou um teste em `tests/lineup.test.mjs`.
+- **IN-01, corrigido.** `MvpVote` agora recebe `key={gameId}`.

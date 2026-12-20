@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/Avatar';
-import { Crowned } from '@/components/Crown';
+import { CROWN_LABEL, Crowned } from '@/components/Crown';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
 import { shirtLine, type SheetData } from '@/lib/ratings';
@@ -82,7 +82,7 @@ export function TeamRoster({
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row">
               {sel.crown ? (
-                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" />
+                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" label={CROWN_LABEL} />
               ) : (
                 <Avatar src={sel.avatar_url} name={sel.name} decorative />
               )}

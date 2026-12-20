@@ -52,7 +52,7 @@ export function MvpVote({ game, vote }: { game: MvpGame; vote: (gameId: string, 
                 type="button"
                 className="btn"
                 aria-pressed={c.user_id === choice}
-                disabled={isPending}
+                aria-disabled={isPending || undefined}
                 onClick={() => pick(c.user_id, c.name)}
               >
                 <Avatar src={c.avatar_url} name={c.name} size="sm" />

@@ -284,7 +284,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <>
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
-                {mvp?.game?.phase === 'open' && <MvpVote game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
                 {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
                 {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
                   <section className="section">

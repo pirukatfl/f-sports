@@ -693,7 +693,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bone { border-radius: var(--r-md); background: var(--surface-container); }
 .tinted .bone { background: var(--surface-lowest); }
 .faces { display: flex; align-items: center; gap: var(--gx); flex-wrap: wrap; }
-.rsvp > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
+:is(.rsvp, .vote) > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
 .todo { list-style: none; padding: 0; }
 .todo a, .todo .done { display: flex; align-items: center; gap: var(--gs); min-height: 44px; }
 .todo .done { color: var(--on-surface-variant); text-decoration: line-through; }

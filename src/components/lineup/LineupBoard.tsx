@@ -6,7 +6,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react
 import { shapeOf } from '@/lib/courts';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/Avatar';
-import { Crown, Crowned } from '@/components/Crown';
+import { CROWN_LABEL, Crown, Crowned } from '@/components/Crown';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
@@ -444,7 +444,7 @@ export function LineupBoard({
                     type="button"
                     className={cls}
                     aria-pressed={p.user_id === selected}
-                    aria-label={`${p.name}, no banco de reservas`}
+                    aria-label={`${p.name}${p.crown ? `, ${CROWN_LABEL}` : ''}, no banco de reservas`}
                     disabled={isPending}
                     onClick={() => toggle(p.user_id)}
                     {...sourceProps(p.user_id, null)}
@@ -482,7 +482,7 @@ export function LineupBoard({
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row">
               {sel.crown ? (
-                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" />
+                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" label={CROWN_LABEL} />
               ) : (
                 <Avatar src={sel.avatar_url} name={sel.name} decorative />
               )}

@@ -92,6 +92,10 @@ test('spotLabel com a sugestão da vaga (textos da fase 2)', () => {
   assert.equal(spotLabel(3, FUTSAL[3], undefined, undefined), 'Slot 3, ALA: vago.');
 });
 
+test('spotLabel diz quem é o MVP da partida (a coroa sozinha não é lida)', () => {
+  assert.equal(spotLabel(1, FUTSAL[1], { ...A, crown: true }, undefined), 'Slot 1, GOL: Ana Souza, número 10, MVP da partida. Selecionar.');
+});
+
 test('spotLabel sem sugestão omite a posição', () => {
   assert.equal(spotLabel(3, null, undefined, undefined), 'Slot 3: vago.');
   assert.equal(spotLabel(3, null, undefined, C), 'Mandar Caio Reis para o slot 3 (vago).');
