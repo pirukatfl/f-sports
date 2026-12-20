@@ -6,7 +6,7 @@ Os protótipos usam Tailwind via CDN só para desenho; no app tudo vive em CSS p
 ## Princípios
 - Modo claro, plano: sem sombras, gradientes ou blur. Hierarquia por tom de superfície e bordas de 1px.
 - Visual de ficha técnica impressa + lista de elenco de jogo de futebol 16-bit (inspiração, arte própria).
-- Movimento que encaixa, como num menu de jogo 16-bit: curto e decidido, sem sombra ou brilho (seção Movimento).
+- Movimento que encaixa com energia, como num menu de jogo 16-bit: decidido, com sobra no encaixe, sem sombra ou brilho (seção Movimento).
 
 ## Tokens (variáveis CSS)
 | Grupo | Variáveis |
@@ -53,6 +53,8 @@ Oito desenhos, só CSS: a classe do `.pitch` é a chave. `--pitch-line` (traços
 | `futebol_areia` | Campo de areia (futebol) | `#ECD49B` | `#4A3210` | meio, gols |
 - Esportes de rede: com um time o campinho é a metade dele (rede na borda direita); com dois a rede fica no meio.
 - Valor desconhecido vira `quadra`; o tamanho de vagas e nomes não muda com o desenho.
+- Celular (até 639 px): o campinho fica em pé, o próprio gol embaixo atacando para cima (dois times: A embaixo, B em cima).
+  `Pitch` só passa `--x` (ao longo do campo) e `--y` (de lado a lado); o CSS troca os eixos e redesenha os traços girados.
 
 ## Voz
 - Direto, esportivo, brasileiro. Sentence case em títulos; CAIXA ALTA só em rótulos mono.
@@ -84,18 +86,23 @@ Feito com a skill impeccable (`animate`) e as skills do Emil Kowalski (`animate`
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | entradas e retorno (padrão) |
 | `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | painel que sobe da borda |
 | `--ease-snap` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | encaixe curto do jogador na vaga; nunca em painel |
-| `--d-press` / `--d-state` / `--d-overlay` / `--d-moment` | 120 / 200 / 280 / 420 ms | toque / estado e página / painel / cada jogador no sorteio |
+| `--d-press` / `--d-state` / `--d-overlay` / `--d-moment` | 120 / 240 / 340 / 560 ms | toque / estado e página / painel e campinho / cada jogador no sorteio |
+| `--d-stagger` | 40 ms | passo da onda (listas, vagas, entrada); teto de 10 passos |
 
 | O quê | Como |
 |---|---|
-| Troca de página | `.frame > main`: opacidade + 4 px, 200 ms. Topo e barra de baixo parados |
-| Toque | `.btn:active` escala 0.97; vaga do campinho 0.94; polegar da nota 1.2 |
-| Painel do jogador (`.picker`) | sobe da borda no celular (280 ms); no desktop só aparece. Fecha na hora |
-| Escalação | jogador recém-posto (`.spot.saving`) encaixa; cursor 16-bit do selecionado pisca em degraus |
-| Sorteio (momento autoral) | `Pitch enter` + `--i`: jogadores pousam do gol para o ataque, Time A e B juntos (até ~700 ms). Só no sorteio novo |
+| Troca de página | `.frame > main`: opacidade + 16 px, 240 ms. Topo e barra de baixo parados |
+| Entrada (login, convite) | `.cascade > *`: os blocos entram um depois do outro |
+| Listas | linhas de `.list`, tabela, `.todo` e `.teams` deslizam da esquerda em onda; rostos (`.faces`) e banco pulam |
+| Toque | `.btn:active` escala 0.94 e volta com sobra (`--ease-snap`); `:hover` sobe 2 px só com mouse; vaga 0.86; polegar 1.35 |
+| Escolha | aba atual, presença respondida e marca de resposta pulam ao aparecer |
+| Painel do jogador (`.picker`) | sobe da borda no celular; no desktop entra pela direita. Fecha na hora |
+| Campinho | se desenha ao abrir (`clip-path`, do próprio gol para o ataque); só leitura: jogadores aparecem em onda |
+| Escalação | jogador recém-posto (`.spot.saving`) encaixa e solta um anel; cursor 16-bit do selecionado pisca em degraus |
+| Sorteio (momento autoral) | `Pitch enter` + `--i`: jogadores caem nas vagas do gol para o ataque, Time A e B juntos (~1 s). Só no sorteio novo |
 | Login | vagas da placa aparecem em onda, uma vez |
-| Avisos | toast desce 8 px; `ConfirmInline` (`.confirm`) e alerta em região `aria-live` aparecem com a página |
+| Avisos | toast cai 24 px com sobra; `ConfirmInline` (`.confirm`) e alerta em região `aria-live` aparecem com a página |
 
 Regras: tudo dentro de `prefers-reduced-motion: no-preference` (em `reduce`, toast e painel só aparecem); conteúdo nasce
-visível; só `transform`/`translate`/`scale`/`opacity`/`clip-path`; sem stagger em lista do dia a dia; nenhuma
-biblioteca. Guarda: `tests/motion-css.test.mjs`.
+visível; só `transform`/`translate`/`scale`/`opacity`/`clip-path`; onda com teto de 10 passos e nunca nas vagas do
+campinho editável; nenhuma biblioteca. Guarda: `tests/motion-css.test.mjs`.

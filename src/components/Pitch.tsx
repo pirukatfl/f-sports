@@ -41,7 +41,7 @@ export function Pitch({
   /** Editável com os dois times no mesmo campinho: o Time B usa as vagas 101 em diante (lib/sides). */
   duo?: boolean;
   label?: string;
-  /** Entrada em campo (fase 6, D-07/D-09): os jogadores pousam nas vagas em onda, do gol para o ataque.
+  /** Entrada em campo (fase 6, D-07/D-09): os jogadores caem nas vagas em onda, do gol para o ataque.
    *  Só no sorteio novo e na placa do login; quem usa remonta o campinho (key) para repetir. */
   enter?: boolean;
 }) {
@@ -50,10 +50,10 @@ export function Pitch({
   // Cada desenho tem a própria classe (cor e traços no CSS); um valor desconhecido vira a quadra.
   const court = shapeOf(shape);
   const cls = ['pitch', court, dense ? 'dense' : '', enter ? 'enter' : ''].filter(Boolean).join(' ');
-  // Posição da vaga e, na entrada em campo, a ordem dela na onda (--i, CSS "Movimento").
-  const place = (x: number, y: number, i: number) =>
-    (enter ? { left: `${x}%`, top: `${y}%`, '--i': i } : { left: `${x}%`, top: `${y}%` }) as React.CSSProperties;
-  const style = { '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
+  // Posição da vaga (--x ao longo do campo, --y de lado a lado: o CSS deita o campinho no desktop e o põe em pé no
+  // celular) e a ordem dela na onda (--i, do gol para o ataque; CSS "Movimento").
+  const place = (x: number, y: number, i: number) => ({ '--x': `${x}%`, '--y': `${y}%`, '--i': i }) as React.CSSProperties;
+  const style = { '--cols': columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
   // Esportes de rede: um time = a metade dele (rede na borda direita); dois times (sorteio com away ou editável com duo)
   // = rede no meio. É aqui, e só aqui, que se decide "dois times na tela".
   const two = duo === true || (teams !== undefined && teams.away !== null);

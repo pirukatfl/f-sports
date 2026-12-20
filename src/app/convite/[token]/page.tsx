@@ -64,7 +64,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <span className="label muted">Convite de time</span>
       </header>
       <main className="section grow" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>
-        <div className="stack" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
+        <div className="stack cascade" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
           <span className="label accent">{invalid ? 'Convite' : 'Você foi convidado'}</span>
           <h1 className="display" style={{ overflowWrap: 'anywhere' }}>{name ?? (invalid ? 'Convite inválido' : 'Entre para ver o time')}</h1>
           {preview && (

@@ -27,12 +27,17 @@
       "number": "5",
       "name": "PWA e produção",
       "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Movimento",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step (verify)",
-    "reason": "Phase 2 of 6 · 0% · ready to verify"
+    "reason": "Phase 10 of 10 · 0% · ready to verify"
   },
-  "updated_at": "2026-12-11T13:35:31.045Z"
+  "updated_at": "2026-12-20T02:55:24.447Z"
 }

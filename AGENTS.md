@@ -24,9 +24,10 @@ subcomando, como `animate` ou `polish` → `reference/craft-floor.md`) junto das
 `skills-lock.json`) e a impeccable de https://github.com/pbakaus/impeccable.
 - Brief da superfície em `.impeccable/surfaces/` (modo, tese, o que não anima); o do app é `app.md`.
 - Só os tokens e classes do bloco "Movimento" de `src/app/globals.css` (`--ease-out`, `--ease-drawer`, `--ease-snap`,
-  `--d-press`, `--d-state`, `--d-overlay`, `--d-moment`). Nenhuma curva ou duração solta, nenhuma biblioteca de animação.
+  `--d-press`, `--d-state`, `--d-overlay`, `--d-moment`, `--d-stagger`). Nenhuma curva ou duração solta, nenhuma biblioteca de animação.
 - Invioláveis: conteúdo nasce visível; toda animação dentro de `prefers-reduced-motion: no-preference`; só
   `transform`/`translate`/`scale`/`opacity`/`clip-path`; 100–150 ms retorno, 150–300 ms estado, 300–500 ms painel,
-  500–800 ms só no momento autoral (o sorteio); saída mais rápida que entrada; sem stagger em lista do dia a dia;
+  500–800 ms por peça só no momento autoral (o sorteio, onda de até ~1 s); saída mais rápida que entrada; listas e
+  campinho entram em onda (`--d-stagger`, teto de 10 passos), nunca vaga do campinho editável (remonta a cada toque);
   nada anima em ação de teclado repetida. Plano: sem sombra, brilho ou blur no movimento.
 - A guarda é `tests/motion-css.test.mjs` (`npm test`). Decisões em `.planning/phases/06-movimento/06-CONTEXT.md`.
