@@ -54,6 +54,31 @@ Filled by the planner from the PLAN.md `<verify>` blocks. Requirement → test m
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+Planner notes: the vote cannot be removed, only changed (07-01: a null vote is refused with 22023, D-06 asks only for "troca até fechar"); the probe scripts in this phase folder's `prova/` are committed with the migration (07-01).
+
+**Per-task map (from the PLAN.md `<verify>` blocks):**
+
+| Plan / Task | Wave | Requirements | Automated command (summary) |
+|-------------|------|--------------|-----------------------------|
+| 07-01 T1 (tracer) | 1 | MVP-01, 02, 03, 04 | local portable Postgres: all migrations + `node .planning/phases/FS-07-mvp-da-partida/prova/t-mvp.mjs` tracer path |
+| 07-01 T2 | 1 | MVP-01..04, 09, 11 | `node .planning/phases/FS-07-mvp-da-partida/prova/t-mvp.mjs` (full case list) + `node .planning/phases/FS-07-mvp-da-partida/prova/race-mvp.mjs 400` (40P01: 0) |
+| 07-01 T3 | 1 | MVP-12 | `07-verify.sql` block 1 on the local server = TUDO CERTO; CLAUDE.md greps |
+| 07-02 T1 (tracer) | 1 | MVP-02, 05, 06 | `node --test tests/mvp.test.mjs && npm run typecheck` |
+| 07-02 T2 | 1 | MVP-07, 08, 09, 10 | `node --test tests/mvp.test.mjs && npm test && npm run typecheck` |
+| 07-02 T3 | 1 | MVP-05..09 | `npm test && npm run typecheck` + rpc-name greps |
+| 07-03 T1 (human-action) | 2 | MVP-01..04, 09, 11, 12 | `grep -q "^Migration aplicada: sim" 07-03-SUMMARY.md` |
+| 07-04 T1 (tracer) | 3 | MVP-02, 04, 05 | `npm test && npm run typecheck && npm run build` + greps; human-check on hosted DB |
+| 07-04 T2 | 3 | MVP-04, 06 | same + notice greps; human-check |
+| 07-05 T1 (tracer) | 3 | MVP-04, 09, 11 | `node --test tests/admin-text.test.mjs && npm test && npm run typecheck && npm run build` |
+| 07-05 T2 | 3 | MVP-11 | same + action greps; human-check |
+| 07-06 T1 (tracer) | 4 | MVP-05, 09 | `npm test && npm run typecheck && npm run build` + component greps |
+| 07-06 T2 | 4 | MVP-10 | `node --test tests/motion-css.test.mjs && npm test && ...` (new confetti guard test) |
+| 07-06 T3 | 4 | MVP-10 | CLAUDE.md / AGENTS.md / DESIGN.md / app.md greps + `npm test` |
+| 07-07 T1 (tracer) | 5 | MVP-08 | `npm test && npm run typecheck && npm run build` + crown greps |
+| 07-07 T2 | 5 | MVP-08 | same + roster/admin greps |
+| 07-08 T1 (tracer) | 5 | MVP-07 | `npm test && npm run typecheck && npm run build` + /perfil greps |
+| 07-08 T2 | 5 | MVP-07 | `node --test tests/admin-text.test.mjs && ...` + CLAUDE.md grep |
+
 ---
 
 ## Wave 0 Requirements
@@ -61,7 +86,7 @@ Filled by the planner from the PLAN.md `<verify>` blocks. Requirement → test m
 - [ ] `tests/mvp.test.mjs` — pure lib `src/lib/mvp.ts`
 - [ ] `tests/motion-css.test.mjs` — `--d-confetti` in the token list; falling confetti only under no-preference
 - [ ] `.planning/phases/FS-07-mvp-da-partida/07-verify.sql` — block 0, block 1 (exception for `team_player_ratings`), scenario blocks
-- [ ] Local probe scripts (session temp, not committed — precedent from 04.3 `prova/`)
+- [ ] Probe scripts in this phase folder's `prova/` (committed, like 04.3 `prova/`; see 07-01)
 
 ---
 
