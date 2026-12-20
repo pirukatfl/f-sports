@@ -33,6 +33,18 @@ export type PaymentsData = {
   games: PayGame[];
 };
 
+/** Falha de leitura com a etapa e o código SQLSTATE/PostgREST (nunca o texto do banco): vai para o log e para a tela. */
+export class PaymentsReadError extends Error {
+  constructor(readonly step: string, readonly code: string | undefined) {
+    super(`pagamentos: leitura falhou (${step}, ${code ?? 'sem código'})`);
+  }
+}
+function readFailed(step: string, code: string | undefined): PaymentsReadError {
+  const e = new PaymentsReadError(step, code);
+  console.error(e.message);
+  return e;
+}
+
 /**
  * Tudo da tela de pagamentos. Quem não administra recebe só as próprias linhas (RLS e team_game_payments), então a
  * mesma leitura serve ao jogador. Devolve null se o banco ainda não tem a migration 20261229; qualquer outra falha
@@ -43,7 +55,7 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
   const month = monthStart(today);
   const billingRes = await db.from('team_billing').select('mode, due_day, game_cents, month_cents').eq('team_id', teamId).maybeSingle();
   if (billingRes.error?.code === 'PGRST205' || billingRes.error?.code === '42P01') return null;
-  if (billingRes.error) throw new Error('pagamentos: leitura falhou');
+  if (billingRes.error) throw readFailed('cobranca', billingRes.error.code);
   const billing = toBilling(billingRes.data);
 
   const [membersRes, plansRes, paidRes, gamesRes] = await Promise.all([
@@ -65,7 +77,10 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
       .order('starts_at', { ascending: false })
       .limit(GAMES),
   ]);
-  if (membersRes.error || plansRes.error || paidRes.error || gamesRes.error) throw new Error('pagamentos: leitura falhou');
+  if (membersRes.error) throw readFailed('elenco', membersRes.error.code);
+  if (plansRes.error) throw readFailed('planos', plansRes.error.code);
+  if (paidRes.error) throw readFailed('mensalidades', paidRes.error.code);
+  if (gamesRes.error) throw readFailed('jogos', gamesRes.error.code);
 
   const plans = new Map(plansRes.data.map((p) => [p.user_id as string, planOf(p.plan as string)]));
   const paid = new Set(paidRes.data.map((p) => p.user_id as string));
@@ -81,7 +96,8 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
   const lists = billing
     ? await Promise.all(gamesRes.data.map((g) => db.rpc('team_game_payments', { p_game: g.id as string })))
     : [];
-  if (lists.some((l) => l.error || !Array.isArray(l.data))) throw new Error('pagamentos: leitura falhou');
+  const badList = lists.find((l) => l.error || !Array.isArray(l.data));
+  if (badList) throw readFailed('jogo', badList.error?.code);
   const games: PayGame[] = billing
     ? gamesRes.data.map((g, i) => ({
         id: g.id as string,
