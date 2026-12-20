@@ -11,7 +11,7 @@ import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
-import { isUuid } from '@/lib/lineup';
+import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
@@ -26,7 +26,7 @@ import { InvitesTab } from './InvitesTab';
 import { MvpSection } from './MvpSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -56,7 +56,7 @@ export default async function AdminTeamPage({
   const base = `/admin/times/${id}`;
 
   // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
-  const [teamRes, membersRes] = await Promise.all([
+  const [teamRes, membersRes, extraRes] = await Promise.all([
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
       .from('team_members')
@@ -64,8 +64,10 @@ export default async function AdminTeamPage({
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
+    // As outras posições de cada jogador ("também joga"); a principal fica em team_members.position.
+    supabase.from('team_member_positions').select('user_id, position').eq('team_id', id),
   ]);
-  if (teamRes.error || membersRes.error) throw new Error('admin: leitura falhou');
+  if (teamRes.error || membersRes.error || extraRes.error) throw new Error('admin: leitura falhou');
   const team = teamRes.data as AdminTeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
@@ -131,12 +133,14 @@ export default async function AdminTeamPage({
     members.map((m) => [m.user_id, buildSheet(skills, selfRes?.data ?? [], statsRes?.data ?? [], m.user_id)]),
   );
   const crowned = new Set(crownedIds(crownMvp));
+  const order = positionsRes.data.map((p) => p.key);
   const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
       role: m.role,
       position: m.position,
+      extra: extraPositions(extraRes.data.filter((x) => x.user_id === m.user_id).map((x) => x.position), m.position, order),
       number: m.number,
       slot: m.slot,
       side: m.side === 2 ? 2 : 1,
@@ -243,7 +247,7 @@ export default async function AdminTeamPage({
         lineupTwo={team.lineup_two}
         teamName={team.name}
         players={players}
-        actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo, manager: setManager }}
+        actions={{ move: moveToSlot, positions: setPositions, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo, manager: setManager }}
         who="admin"
         legend={<span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>}
         rosterHead={

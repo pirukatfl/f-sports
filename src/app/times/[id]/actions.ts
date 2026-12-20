@@ -7,8 +7,8 @@ import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
-import { isUuid, lineupError, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
+import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { mvpError, type MvpResult } from '@/lib/mvp';
 import { writeVote } from '@/lib/mvp-write';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
@@ -42,11 +42,14 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
   return result;
 }
 
-/** Define a posição do jogador (a RLS filtra quem não é dono para 0 linhas; writePosition confere). */
-export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+/**
+ * Posição principal e as outras do jogador. O próprio jogador muda as dele; o dono e os administradores do time, as de
+ * qualquer um (decidido em set_member_positions, 42501 nos outros casos).
+ */
+export async function setPositions(teamId: string, userId: string, main: string, extra: string[]): Promise<LineupResult> {
   const auth = await signedIn();
-  if (!auth) return { ok: false, error: lineupError('42501') };
-  const result = await writePosition(auth.supabase, teamId, userId, position, 'dono');
+  if (!auth) return { ok: false, error: positionsError('42501') };
+  const result = await writePositions(auth.supabase, teamId, userId, main, extra, 'dono');
   refreshTeam(teamId);
   return result;
 }

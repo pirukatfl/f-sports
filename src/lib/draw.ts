@@ -1,6 +1,7 @@
 // Regras puras do sorteio (fase 04.1). Sem imports de runtime: carregado direto pelo Node nos testes.
 export type DrawMode = 'equilibrado' | 'melhores' | 'aleatorio';
-export type DrawPlayer = { id: string; score: number | null; position: string | null };
+/** `position` = a principal; `extra` = as outras ("também joga"), sem a principal. */
+export type DrawPlayer = { id: string; score: number | null; position: string | null; extra?: readonly string[] };
 /** Um jogador no sorteio; mesmo formato que save_team_draw lê do jsonb. side 1 = Time A, 2 = Time B, null = nas reservas. */
 export type DrawPick = { user_id: string; side: 1 | 2 | null; slot: number | null };
 export type Rng = () => number;
@@ -21,7 +22,11 @@ export type SavedDraw = { mode: DrawMode; formation: string; goalkeeper: boolean
 /** Resultado de salvar; `left` = ids de quem saiu do time entre a prévia e o salvamento. */
 export type DrawSaveResult = { ok: boolean; msg: string; left?: string[] };
 
-type S = { id: string; s: number; gk: boolean; pos: string | null };
+/**
+ * `gk` = tem a sigla do goleiro entre as posições; `pure` = só ela (nunca joga na linha); `keeper` = escolhido para o gol.
+ * `pos` = a principal; `extra` = as outras.
+ */
+type S = { id: string; s: number; gk: boolean; pure: boolean; keeper: boolean; pos: string | null; extra: readonly string[] };
 
 export function shuffle<T>(xs: readonly T[], rng: Rng): T[] {
   const a = [...xs];
@@ -40,7 +45,7 @@ const CLOSE = 1;
 
 /** Uma tentativa: goleiros fixos (um de cada lado), divisão inicial aleatória e trocas de pares enquanto melhora. */
 function attempt(ps: S[], rng: Rng): [S[], S[]] {
-  const gks = shuffle(ps.filter((p) => p.gk), rng).slice(0, 2); // ordem sorteada: qualquer um cai no lado maior
+  const gks = shuffle(ps.filter((p) => p.keeper), rng); // ordem sorteada: qualquer um cai no lado maior
   const fa = gks.length >= 2 ? [gks[0]] : [];
   const fb = gks.length >= 2 ? [gks[1]] : [];
   const rest = shuffle(ps.filter((p) => !fa.includes(p) && !fb.includes(p)), rng);
@@ -71,7 +76,10 @@ function attempt(ps: S[], rng: Rng): [S[], S[]] {
   return [A, B];
 }
 
-/** Vagas de um lado: goleiro na 1, depois quem tem a posição sugerida da vaga, depois por nota. */
+/**
+ * Vagas de um lado: o goleiro escolhido na 1 (sem ele, outro goleiro; sem nenhum, a 1 é de qualquer um), depois quem tem
+ * a posição sugerida da vaga como principal, depois como uma das outras, depois por nota.
+ */
 export function placeSide(side: S[], setup: DrawSetup): Map<string, number> {
   const out = new Map<string, number>();
   const left = [...side].sort((x, y) => y.s - x.s);
@@ -81,18 +89,20 @@ export function placeSide(side: S[], setup: DrawSetup): Map<string, number> {
   };
   const free: number[] = Array.from({ length: setup.starters }, (_, i) => i + 1);
   if (setup.gkKey !== null) {
-    const gk = left.find((p) => p.gk);
+    const gk = left.find((p) => p.keeper) ?? left.find((p) => p.pure) ?? left.find((p) => p.gk);
     if (gk) {
       take(gk, 1);
       free.shift();
     }
   }
-  for (const slot of [...free]) {
-    const want = setup.suggest[slot] ?? null;
-    const p = want === null ? undefined : left.find((q) => q.pos === want);
-    if (p) {
-      take(p, slot);
-      free.splice(free.indexOf(slot), 1);
+  for (const fits of [(q: S, want: string) => q.pos === want, (q: S, want: string) => q.extra.includes(want)]) {
+    for (const slot of [...free]) {
+      const want = setup.suggest[slot] ?? null;
+      const p = want === null ? undefined : left.find((q) => fits(q, want));
+      if (p) {
+        take(p, slot);
+        free.splice(free.indexOf(slot), 1);
+      }
     }
   }
   for (const slot of free) if (left[0]) take(left[0], slot);
@@ -105,29 +115,44 @@ export function placeSide(side: S[], setup: DrawSetup): Map<string, number> {
  */
 export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: DrawSetup, rng: Rng, tries = 40): DrawPick[] {
   const T = setup.starters;
-  const ps: S[] = players.map((p) => ({
-    id: p.id,
-    s: p.score ?? setup.neutral,
-    gk: setup.gkKey !== null && p.position === setup.gkKey,
-    pos: p.position,
-  }));
+  const gkKey = setup.gkKey;
+  const ps: S[] = players.map((p) => {
+    const all = [p.position, ...(p.extra ?? [])].filter((k): k is string => k !== null);
+    const gk = gkKey !== null && all.includes(gkKey);
+    return {
+      id: p.id,
+      s: p.score ?? setup.neutral,
+      gk,
+      pure: gk && all.every((k) => k === gkKey),
+      keeper: false,
+      pos: p.position,
+      extra: (p.extra ?? []).filter((k) => k !== p.position),
+    };
+  });
+  // Para o gol, primeiro quem só joga no gol; quem também joga na linha pode ir para lá se o gol já tem dono.
+  const byKeeper = (xs: S[]) => [...xs.filter((p) => p.pure), ...xs.filter((p) => p.gk && !p.pure)];
   if (mode === 'melhores') {
     const sorted = shuffle(ps, rng).sort((x, y) => y.s - x.s);
-    // O gol é do goleiro: o de nota mais alta entra no time, e as outras vagas saem só por nota.
-    const keeper = sorted.find((p) => p.gk);
-    const team = keeper ? [keeper, ...sorted.filter((p) => p !== keeper)] : sorted;
-    const slots = placeSide(team.slice(0, T), setup);
+    // O gol é do goleiro: o de nota mais alta entra no time, e as outras vagas saem só por nota. Goleiro que só joga no
+    // gol e sobrou fica nas reservas.
+    const keeper = byKeeper(sorted)[0];
+    if (keeper) keeper.keeper = true;
+    const line = sorted.filter((p) => p !== keeper && !p.pure);
+    const team = (keeper ? [keeper, ...line] : line).slice(0, T);
+    const slots = placeSide(team, setup);
     return ps.map((p) => (slots.has(p.id) ? { user_id: p.id, side: 1, slot: slots.get(p.id)! } : { user_id: p.id, side: null, slot: null }));
   }
-  // Dois times: quem joga (até 2T) é sorteado antes, mantendo até 2 goleiros (UI-SPEC: as reservas não são sempre os piores).
-  const gks = shuffle(ps.filter((p) => p.gk), rng).slice(0, 2);
-  const others = shuffle(ps.filter((p) => !gks.includes(p)), rng);
-  const playing = [...gks, ...others].slice(0, 2 * T);
+  // Dois times: um goleiro de cada lado quando há 2 ou mais. Quem joga (até 2T) é sorteado antes, mantendo os goleiros
+  // (UI-SPEC: as reservas não são sempre os piores). Goleiro que só joga no gol e sobrou fica nas reservas.
+  const keepers = byKeeper(shuffle(ps, rng)).slice(0, 2);
+  for (const k of keepers) k.keeper = true;
+  const others = shuffle(ps.filter((p) => !p.keeper && !p.pure), rng);
+  const playing = [...keepers, ...others].slice(0, 2 * T);
   let A: S[];
   let B: S[];
   if (mode === 'aleatorio') {
-    const fa = gks.length >= 2 ? [gks[0]] : [];
-    const fb = gks.length >= 2 ? [gks[1]] : [];
+    const fa = keepers.length >= 2 ? [keepers[0]] : [];
+    const fb = keepers.length >= 2 ? [keepers[1]] : [];
     const rest = shuffle(playing.filter((p) => !fa.includes(p) && !fb.includes(p)), rng);
     const capA = Math.ceil(playing.length / 2);
     A = [...fa];
@@ -148,6 +173,35 @@ export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: Draw
       : sb.has(p.id)
         ? { user_id: p.id, side: 2, slot: sb.get(p.id)! }
         : { user_id: p.id, side: null, slot: null },
+  );
+}
+
+/** Resposta de presença, como em lib/game (repetida aqui: um import de runtime entre módulos puros quebra o node --test). */
+type Answer = { user_id: string; answer: string; wait: number | null };
+
+/**
+ * As posições de cada presente para o sorteio de um jogo (principal primeiro). Goleiro é quem confirmou no gol (só o gol,
+ * neste jogo). Quem respondeu "linha", com vaga ou na espera, nunca é goleiro: a sigla do goleiro sai das posições dele.
+ * Quem foi marcado à mão sem vaga no gol só conta como goleiro pelas posições cadastradas enquanto faltar goleiro
+ * confirmado (no máximo 2). As posições cadastradas não mudam.
+ */
+export function gamePositions(
+  present: readonly { user_id: string; position: string | null; extra?: readonly string[] }[],
+  list: readonly Answer[],
+  gkKey: string | null,
+): Map<string, string[]> {
+  const spot = new Map(list.filter((p) => p.wait === 0).map((p) => [p.user_id, p.answer]));
+  const said = new Map(list.map((p) => [p.user_id, p.answer]));
+  let free = 2 - present.filter((p) => spot.get(p.user_id) === 'goal').length;
+  return new Map(
+    present.map((p) => {
+      const all = [...new Set([p.position, ...(p.extra ?? [])].filter((k): k is string => k !== null))];
+      if (gkKey === null) return [p.user_id, all];
+      if (spot.get(p.user_id) === 'goal') return [p.user_id, [gkKey]];
+      if (!all.includes(gkKey)) return [p.user_id, all];
+      const keeps = said.get(p.user_id) !== 'line' && free-- > 0;
+      return [p.user_id, keeps ? all : all.filter((k) => k !== gkKey)];
+    }),
   );
 }
 

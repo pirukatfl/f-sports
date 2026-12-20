@@ -14,6 +14,7 @@ import {
   DRAW_PRESENCE,
   draw,
   drawDate,
+  gamePositions,
   leftText,
   movePick,
   presenceIssue,
@@ -24,7 +25,7 @@ import {
   type SavedDraw,
 } from '@/lib/draw';
 import { goalkeeperKey } from '@/lib/formation';
-import { GOAL_ANSWER, drawHeader, drawPositions, presenceKey, presenceStale, type DrawFrom, type Presence } from '@/lib/game';
+import { GOAL_ANSWER, drawHeader, presenceKey, presenceStale, type DrawFrom, type Presence } from '@/lib/game';
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
@@ -178,18 +179,18 @@ export function DrawBoard({
     if (issue) return toast.warning(issue);
     // Com jogo, é goleiro quem confirmou no gol, mesmo que o esporte não diga qual é a posição de goleiro.
     const gkKey = goalkeeperKey(sport) ?? (game && sport.goalkeeper ? GOAL_ANSWER : null);
-    const positions = game && drawPositions(present, game.list, gkKey);
+    // Todas as posições de cada um, a principal primeiro; com jogo, as do jogo (gamePositions).
+    const positions = game && gamePositions(present, game.list, gkKey);
     const setup = {
       starters: config.starters,
       gkKey,
       suggest: config.suggest,
       neutral: START,
     };
-    const people = present.map((p) => ({
-      id: p.user_id,
-      score: p.overall,
-      position: positions ? (positions.get(p.user_id) ?? null) : p.position,
-    }));
+    const people = present.map((p) => {
+      const all = positions ? (positions.get(p.user_id) ?? []) : [p.position, ...(p.extra ?? [])].filter((k) => k !== null);
+      return { id: p.user_id, score: p.overall, position: all[0] ?? null, extra: all.slice(1) };
+    });
     salvar(
       {
         mode,

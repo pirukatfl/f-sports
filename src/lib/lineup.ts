@@ -20,11 +20,43 @@ export function parsePosition(v: unknown): Position | null {
 }
 
 /**
- * O dono pode gravar a posição? Só uma posição ativa do esporte, ou a mesma que o jogador já tem (quem tem uma
- * posição desativada continua com ela; WR-07). A FK do banco só confere que a sigla existe no esporte.
+ * As outras posições ("também joga") de um jogador, na ordem do esporte; a principal e repetidas saem. `order` = as siglas
+ * do esporte em ordem; sigla fora dela (desativada) vai para o fim, em ordem alfabética.
  */
-export function positionAllowed(next: string, current: string | null, nextActive: boolean): boolean {
-  return next === current || nextActive;
+export function extraPositions(rows: readonly string[], main: string | null, order: readonly string[]): string[] {
+  const rank = (k: string) => {
+    const i = order.indexOf(k);
+    return i < 0 ? order.length : i;
+  };
+  return [...new Set(rows)].filter((k) => k !== main).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/** "Também joga ALA e GOL." ou null sem outras posições. */
+export function alsoPlays(extra: readonly string[] | undefined): string | null {
+  if (!extra || extra.length === 0) return null;
+  const list = extra.length === 1 ? extra[0] : `${extra.slice(0, -1).join(', ')} e ${extra[extra.length - 1]}`;
+  return `Também joga ${list}.`;
+}
+
+/**
+ * Siglas que podem ser escolhidas e mandadas para set_member_positions: principal no formato certo e as outras sem ela
+ * nem repetidas. null = formato errado. O banco confere se elas são do esporte e estão ativas (23503).
+ */
+export function parsePositions(main: unknown, extra: unknown): { main: Position; extra: Position[] } | null {
+  const m = parsePosition(main);
+  if (m === null || !Array.isArray(extra) || extra.length > 15) return null;
+  const out: Position[] = [];
+  for (const e of extra as unknown[]) {
+    const k = parsePosition(e);
+    if (k === null) return null;
+    if (k !== m && !out.includes(k)) out.push(k);
+  }
+  return { main: m, extra: out };
+}
+
+/** Texto de sucesso de salvar as posições: a principal primeiro. */
+export function positionsDone(main: string, extra: readonly string[]): string {
+  return extra.length ? `Posições salvas: ${[main, ...extra].join(', ')}.` : `Posição salva: ${main}.`;
 }
 
 /** Número da camisa digitado: null = vazio (tira o número); 1..99; undefined = inválido. Só dígitos ASCII. */
@@ -65,6 +97,13 @@ const ERRORS = new Map<string, string>([
 export function lineupError(code: string | undefined, who: Who = 'dono'): string {
   if (code === undefined) return GENERIC;
   return ERRORS.get(`${code}:${who}`) ?? ERRORS.get(code) ?? GENERIC;
+}
+
+/** Texto fixo em pt-BR para o erro de set_member_positions; nunca devolve texto do banco. */
+export function positionsError(code: string | undefined, who: Who = 'dono'): string {
+  if (code === '42501' && who === 'dono') return 'Só o próprio jogador, o dono e os administradores do time mudam as posições.';
+  if (code === '22023') return 'Escolha a posição principal.';
+  return lineupError(code, who);
 }
 
 // Erros de set_team_manager (D-14). Chave código:quem, como acima; P0002 e PT409 valem para os dois.
@@ -182,11 +221,12 @@ export function ownerHint(players: Player[], selected: Player | undefined, who: 
 /** A vaga 1 de cada lado é o gol; dentro da tela o Time B é vaga + 100 (lib/sides). */
 const isGoal = (slot: number | null) => slot === 1 || slot === 101;
 
-type Keeper = { user_id: string; name: string; position: string | null; slot: number | null };
+type Keeper = { user_id: string; name: string; position: string | null; extra?: readonly string[]; slot: number | null };
 
 /**
  * Jogada que põe no gol quem não é goleiro, havendo goleiro disponível fora do gol: devolve o aviso; senão, null.
- * Goleiro = a posição do esporte ou, com jogo aberto, quem confirmou no gol (quem confirmou na linha não conta). Com
+ * Goleiro = quem tem a posição de goleiro do esporte, como principal ou entre as outras, ou, com jogo aberto, quem
+ * confirmou no gol (quem confirmou na linha não conta). Com
  * jogo, só quem tem vaga confirmada está disponível. `before` e `after` = o elenco antes e depois da jogada.
  */
 export function goalBlock(
@@ -198,7 +238,8 @@ export function goalBlock(
   const answers = new Map((list ?? []).map((p) => [p.user_id, p]));
   const keeps = (p: Keeper) => {
     const a = answers.get(p.user_id);
-    return a?.answer === 'goal' || (gkKey !== null && p.position === gkKey && a?.answer !== 'line');
+    const has = gkKey !== null && (p.position === gkKey || (p.extra ?? []).includes(gkKey));
+    return a?.answer === 'goal' || (has && a?.answer !== 'line');
   };
   const available = (p: Keeper) => {
     if (!keeps(p)) return false;
