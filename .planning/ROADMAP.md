@@ -275,12 +275,12 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 **Goal:** Quando o jogo termina no dia, quem participou vota no MVP da partida; os MVPs das partidas aparecem sempre com a foto de perfil, uma coroa na cabeça caída um pouco para a direita e confetes
 **Requirements**: MVP-01, MVP-02, MVP-03, MVP-04, MVP-05, MVP-06, MVP-07, MVP-08, MVP-09, MVP-10, MVP-11, MVP-12
 **Depends on:** Phase 6
-**Plans:** 1/8 plans executed
+**Plans:** 2/8 plans executed
 
 Plans:
 **Wave 1**
 - [x] 07-01-PLAN.md — banco: migration da votação, apuração congelada, MVP do mês, admin; prova local e 07-verify.sql — wave 1
-- [ ] 07-02-PLAN.md — regras e textos puros do MVP com testes (`src/lib/mvp.ts`) e leitura/gravação (`src/lib/mvp-write.ts`) — wave 1
+- [x] 07-02-PLAN.md — regras e textos puros do MVP com testes (`src/lib/mvp.ts`) e leitura/gravação (`src/lib/mvp-write.ts`) — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 07-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 (TUDO CERTO) — wave 2

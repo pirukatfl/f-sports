@@ -152,12 +152,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MVP-02 | Phase 7 | Complete |
 | MVP-03 | Phase 7 | Complete |
 | MVP-04 | Phase 7 | Complete |
-| MVP-05 | Phase 7 | Pending |
-| MVP-06 | Phase 7 | Pending |
-| MVP-07 | Phase 7 | Pending |
-| MVP-08 | Phase 7 | Pending |
+| MVP-05 | Phase 7 | Complete |
+| MVP-06 | Phase 7 | Complete |
+| MVP-07 | Phase 7 | Complete |
+| MVP-08 | Phase 7 | Complete |
 | MVP-09 | Phase 7 | Complete |
-| MVP-10 | Phase 7 | Pending |
+| MVP-10 | Phase 7 | Complete |
 | MVP-11 | Phase 7 | Complete |
 | MVP-12 | Phase 7 | Complete |
 
@@ -184,11 +184,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [x] **MVP-02**: Só quem está confirmado com vaga vota e recebe voto; ninguém vota em si; um voto por partida, trocável enquanto a votação está aberta
 - [x] **MVP-03**: Apuração ao fechar: mais votos é MVP, empate = todos, sem voto = sem MVP; a apuração usa a lista de quando a votação fecha e não muda depois
 - [x] **MVP-04**: Voto secreto: durante a votação cada um vê só o próprio voto e "X de Y votaram"; o resultado só aparece ao fechar; só o admin do app vê quem votou em quem
-- [ ] **MVP-05**: Aba Jogo: card de voto, card "MVP da partida" com foto, coroa e confetes, e histórico "MVPs das partidas"
-- [ ] **MVP-06**: Aviso "Vote no MVP" no topo da página do time para quem pode e ainda não votou
-- [ ] **MVP-07**: Perfil mostra "N× MVP", "N× MVP do mês" e as partidas em que a pessoa foi MVP
-- [ ] **MVP-08**: Coroa pequena no campinho e no elenco para o MVP da última partida até o próximo jogo começar
+- [x] **MVP-05**: Aba Jogo: card de voto, card "MVP da partida" com foto, coroa e confetes, e histórico "MVPs das partidas"
+- [x] **MVP-06**: Aviso "Vote no MVP" no topo da página do time para quem pode e ainda não votou
+- [x] **MVP-07**: Perfil mostra "N× MVP", "N× MVP do mês" e as partidas em que a pessoa foi MVP
+- [x] **MVP-08**: Coroa pequena no campinho e no elenco para o MVP da última partida até o próximo jogo começar
 - [x] **MVP-09**: MVP do mês automático (mais coroas; desempate por votos; empate = todos; mês sem coroa = sem MVP), revelado no dia 1º, coroa maior
-- [ ] **MVP-10**: Coroa pixel 16-bit própria inclinada para a direita e confetes só em CSS, como segundo momento autoral, com caminho para movimento reduzido
+- [x] **MVP-10**: Coroa pixel 16-bit própria inclinada para a direita e confetes só em CSS, como segundo momento autoral, com caminho para movimento reduzido
 - [x] **MVP-11**: No `/admin/times/[id]` o admin vê os votos com autor, o MVP e o MVP do mês de cada partida, e apaga um voto (o MVP é recalculado)
 - [x] **MVP-12**: Tudo com RLS, "conta bloqueada" e funções definer que conferem acesso com os helpers do banco
