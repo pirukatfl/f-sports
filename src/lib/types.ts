@@ -29,4 +29,5 @@ export type Player = {
   role: 'owner' | 'manager' | 'member';
   overall: number | null; // nota exibida: média dos colegas (2+ votos) ou, sem ela, a autoavaliação
   source?: 'time' | 'auto' | null;
+  crown?: boolean; // MVP da última partida, até o próximo jogo começar (fase 7, D-14)
 };

@@ -22,7 +22,7 @@ import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
-import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, monthOnTop, showNotice } from '@/lib/mvp';
+import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
@@ -149,6 +149,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
       source: sheets[m.user_id].source,
     };
   });
+  // Coroa no campinho e no elenco da Escalação (D-14): o MVP da última partida, até o próximo jogo começar (team_mvp passa a
+  // apontar para ele). Sem leitura do MVP (null) ou com voto aberto, ninguém usa a coroa. O sorteio e a lista de presença
+  // seguem com `players`, sem coroa.
+  const crowned = new Set(crownedIds(mvp));
+  const lineup: SidedPlayer[] = players.map((p) => (crowned.has(p.user_id) ? { ...p, crown: true } : p));
   const starters = players.filter((p) => p.slot).length;
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
@@ -390,7 +395,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   teamId={team.id}
                   lineupTwo={team.lineup_two}
                   teamName={team.name}
-                  players={players}
+                  players={lineup}
                   meId={user.id}
                   actions={{
                     move: moveToSlot,
@@ -418,17 +423,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       {legend}
                       <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
                     </div>
-                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
                     {(team.lineup_two || players.some((p) => p.slot && p.side === 2)) && (
                       <>
                         <span className="label muted">Time B</span>
-                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => p.slot && p.side === 2)} label="Time B" />
+                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => p.slot && p.side === 2)} label="Time B" />
                       </>
                     )}
                     {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
                   </section>
 
-                  <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
+                  <TeamRoster players={lineup} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
                 </div>
               )}
             </>

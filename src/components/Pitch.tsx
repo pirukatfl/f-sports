@@ -4,6 +4,7 @@ import type { DragSource, DropTarget } from '@/lib/drag';
 import { firstName, spotLabel } from '@/lib/lineup';
 import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
+import { Crown } from './Crown';
 
 /** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
@@ -81,6 +82,7 @@ export function Pitch({
       {p ? (
         <span className="dot face">
           <Avatar src={p.avatar_url} name={p.name} className="" />
+          {p.crown && <Crown kind="partida" />}
           {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
         </span>
       ) : (
