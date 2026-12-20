@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 7
 current_phase_name: MVP da partida
 status: executing
-stopped_at: Completed 07-05-PLAN.md
-last_updated: "2026-12-20T18:05:11.767Z"
+stopped_at: Completed 07-06-PLAN.md
+last_updated: "2026-12-20T18:13:42.153Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 7 execution started
-state_head: 7646a778da3232dd7f7900fe2744ffef47fb13c2
+state_head: f20f0b999c98d119ddfeb442f27fcb19b5af4070
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 52
-  completed_plans: 49
+  completed_plans: 50
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 ## Current Position
 
 Phase: 7 (MVP da partida) — EXECUTING
-Plan: 5 of 8
+Plan: 6 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 7 execution started
 
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 7 P02 | 25min | 3 tasks | 3 files |
 | Phase 7 P04 | 20min | 2 tasks | 4 files |
 | Phase 7 P05 | 20min | 2 tasks | 5 files |
+| Phase 7 P06 | 50min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,7 @@ Recent decisions affecting current work:
 - [Phase 7]: 07-02: dayLabel e monthOnTop sem Date (dias desde 1970 e prefixo AAAA-MM); CONFETTI é tabela literal fixa
 - [Phase 7]: 07-04: o aviso Vote no MVP e o cartao vivem em #mvp na aba Jogo; o jogo do MVP vem so de readMvp
 - [Phase 7]: 07-05: seção do MVP dentro da aba Jogo do admin (sem sétima aba); autor do voto só em readAdminMvp e deleteMvpVote só na action do admin
+- [Phase 7]: 07-06: a revelação do MVP é o segundo momento autoral; --d-confetti 1800ms, confetes que caem só com movimento (teste na guarda), coroa pixel própria de rect inteiros
 
 ### Pending Todos
 
@@ -100,6 +102,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T18:05:09.916Z
-Stopped at: Completed 07-05-PLAN.md
+Last session: 2026-12-20T18:13:39.525Z
+Stopped at: Completed 07-06-PLAN.md
 Resume file: None
