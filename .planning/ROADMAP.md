@@ -275,7 +275,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 **Goal:** Quando o jogo termina no dia, quem participou vota no MVP da partida; os MVPs das partidas aparecem sempre com a foto de perfil, uma coroa na cabeça caída um pouco para a direita e confetes
 **Requirements**: MVP-01, MVP-02, MVP-03, MVP-04, MVP-05, MVP-06, MVP-07, MVP-08, MVP-09, MVP-10, MVP-11, MVP-12
 **Depends on:** Phase 6
-**Plans:** 6/8 plans executed
+**Plans:** 7/8 plans executed
 
 Plans:
 **Wave 1**
@@ -293,5 +293,5 @@ Plans:
 - [x] 07-06-PLAN.md — revelação: card do MVP com coroa pixel e confetes, MVP do mês e histórico; segundo momento autoral na regra — wave 4
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 07-07-PLAN.md — coroa no campinho, banco, elenco e painel do jogador até o próximo jogo (também no /admin) — wave 5
+- [x] 07-07-PLAN.md — coroa no campinho, banco, elenco e painel do jogador até o próximo jogo (também no /admin) — wave 5
 - [ ] 07-08-PLAN.md — MVPs no /perfil e em /admin/usuarios/[id]; linha das telas do MVP no CLAUDE.md — wave 5
