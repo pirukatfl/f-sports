@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
+import { teamFitting } from '@/lib/fitting';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/lineup';
 import { NOTHING_RATED, PARTIAL_SAVE, SELF_RATE, SESSION_EXPIRED, parseRatings, ratingError, type RatingState } from '@/lib/ratings';
@@ -49,7 +50,11 @@ export async function savePeerRatings(
     .eq('sport', team.sport)
     .eq('active', true);
   if (skillsError) return { ok: false, error: ratingError(skillsError.code, 'peer') };
-  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string');
+  // Goleiro/líbero só para quem tem essa posição principal (regra do banco); o formulário só traz as que valem.
+  const { fitting, code: fitCode } = await teamFitting(supabase, teamId);
+  if (!fitting) return { ok: false, error: ratingError(fitCode, 'peer') };
+  const fit = fitting.get(ratedId) ?? new Set<string>();
+  const keys = (skills ?? []).map((s) => s.key).filter((k): k is string => typeof k === 'string' && fit.has(k));
   if (keys.length === 0) return { ok: false, error: ratingError(undefined, 'peer') };
 
   const parsed = parseRatings(form, keys);

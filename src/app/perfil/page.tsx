@@ -7,6 +7,7 @@ import { Crowned } from '@/components/Crown';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
+import { selfFitting } from '@/lib/fitting';
 import { dayLabel, monthLabel, mvpCounts, recentMvps } from '@/lib/mvp';
 import { readPlayerMvps } from '@/lib/mvp-write';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
@@ -78,13 +79,16 @@ export default async function PerfilPage({ searchParams }: Props) {
     if (skillsError) throw new Error('perfil: leitura falhou');
     const sportList: { key: string; label: string }[] = sports ?? [];
     const skillList: { key: string; label: string; short: string | null; sport: string }[] = skillRows ?? [];
-    for (const s of skillList) activeKeys.add(s.key);
+    // Goleiro/líbero só aparece para quem tem essa posição como principal (regra do banco).
+    const { keys: fit, code: fitCode } = await selfFitting(supabase, user.id, teams.map((t) => t.id));
+    if (!fit) throw new Error(`perfil: leitura falhou (${fitCode ?? ''})`);
+    for (const s of skillList) if (fit.has(s.key)) activeKeys.add(s.key);
     groups = sportKeys
       .map((key) => ({
         key,
         label: sportList.find((s) => s.key === key)?.label ?? key,
         skills: skillList
-          .filter((s) => s.sport === key)
+          .filter((s) => s.sport === key && activeKeys.has(s.key))
           .map((s) => ({ key: s.key, label: s.label, short: s.short ?? null })),
       }))
       .filter((g) => g.skills.length > 0)
