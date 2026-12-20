@@ -73,9 +73,42 @@ function toGame(rows: unknown): MvpGame | null {
   };
 }
 
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/;
+const day = (v: unknown): string | null => (typeof v === 'string' && DAY.test(v) ? v : null);
+
+/** Agrupa linhas por chave, na ordem em que cada chave aparece (empate = várias linhas do mesmo jogo ou mês). */
+function group<T>(rows: Row[], key: (r: Row) => string | null, add: (r: Row) => T | null): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const item = add(r);
+    if (k === null || item === null) continue;
+    out.set(k, [...(out.get(k) ?? []), item]);
+  }
+  return out;
+}
+
+function toHistory(rows: unknown): MvpMatch[] {
+  const byGame = group(list(rows), (r) => (day(r.game_day) && str(r.game_id)) || null, person);
+  const days = new Map(list(rows).flatMap((r) => (str(r.game_id) && day(r.game_day) ? [[str(r.game_id)!, day(r.game_day)!] as const] : [])));
+  return [...byGame].map(([gameId, mvps]) => ({ gameId, day: days.get(gameId)!, mvps }));
+}
+
+function toMonths(rows: unknown): MvpMonth[] {
+  const byMonth = group(
+    list(rows),
+    (r) => day(r.month),
+    (r) => {
+      const p = person(r);
+      return p && { ...p, crowns: count(r.crowns) };
+    },
+  );
+  return [...byMonth].map(([month, mvps]) => ({ month, mvps }));
+}
+
 /** Junta o jogo de agora, o histórico e os meses numa estrutura só. Linha mal formada cai; entrada que não é lista vale vazia. */
 export function toMvpState(now: unknown, history: unknown, months: unknown): MvpState {
-  return { game: toGame(now), history: [], months: [] };
+  return { game: toGame(now), history: toHistory(history), months: toMonths(months) };
 }
 
 // ───────── Cartão de voto ─────────
@@ -121,3 +154,138 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
 export function mvpError(code: string | undefined): string {
   return ERRORS.get(String(code)) ?? GENERIC;
 }
+
+// ───────── Telas: coroa, títulos, dias e meses ─────────
+
+/** Quem leva a coroa: só os MVPs de jogo fechado e apurado, nunca com a votação aberta (D-14). */
+export function crownedIds(state: MvpState | null): string[] {
+  const g = state?.game;
+  return g && g.phase === 'closed' && g.settled ? g.mvps.map((p) => p.user_id) : [];
+}
+
+/** Um MVP ou o empate (D-07). */
+export function mvpHeading(n: number): string {
+  return n > 1 ? 'MVPs da partida · empate' : 'MVP da partida';
+}
+
+export const votesText = (n: number): string => `${n} ${n === 1 ? 'voto' : 'votos'}`;
+export const crownsText = (n: number): string => `${n} ${n === 1 ? 'coroa' : 'coroas'}`;
+
+const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** "qui, 17/12". O dia da semana sai da conta de dias desde 1970 (uma quinta), sem Date e sem fuso. */
+export function dayLabel(d: string): string {
+  const [y, m, dd] = d.split('-').map(Number);
+  const week = (((Math.floor(Date.UTC(y, m - 1, dd) / 86_400_000) + 4) % 7) + 7) % 7;
+  return `${WEEK[week]}, ${d.slice(8, 10)}/${d.slice(5, 7)}`;
+}
+
+/** "novembro de 2026", do texto "AAAA-MM-01" (um Date em Brasília cairia em 31/10). */
+export function monthLabel(month: string): string {
+  return `${MONTHS[Number(month.slice(5, 7)) - 1] ?? ''} de ${month.slice(0, 4)}`;
+}
+
+/**
+ * O mês no alto (D-16): durante o mês de Brasília seguinte, os vencedores do mês que acabou. `now` é o texto de
+ * localValue de agora (game.ts), "AAAA-MM-DDTHH:MM".
+ */
+export function monthOnTop(months: MvpMonth[], now: string): MvpMonth[] {
+  const y = Number(now.slice(0, 4));
+  const m = Number(now.slice(5, 7));
+  if (!Number.isFinite(y) || !(m >= 1 && m <= 12)) return [];
+  const key = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
+  return months.filter((x) => x.month === key);
+}
+
+// ───────── Perfil ─────────
+
+/** Do mais novo ao mais antigo; a ordem recebida decide o empate de dia. */
+const newestFirst = <T>(items: T[], at: (t: T) => string): T[] => [...items].sort((a, b) => at(b).localeCompare(at(a)));
+
+export function toPlayerMvps(rows: unknown): PlayerMvps {
+  const matches: PlayerMvps['matches'] = [];
+  const months: PlayerMvps['months'] = [];
+  for (const r of list(rows)) {
+    const teamId = str(r.team_id);
+    const teamName = str(r.team_name);
+    const d = day(r.day);
+    if (!teamId || !teamName || !d) continue;
+    if (r.kind === 'partida') {
+      const gameId = str(r.game_id);
+      if (gameId) matches.push({ teamId, teamName, gameId, day: d });
+    } else if (r.kind === 'mes') {
+      months.push({ teamId, teamName, month: d });
+    }
+  }
+  return { matches: newestFirst(matches, (m) => m.day), months: newestFirst(months, (m) => m.month) };
+}
+
+/** "3× MVP" ou "1× MVP do mês". */
+export function countLabel(n: number, kind: 'partida' | 'mes'): string {
+  return `${n}× MVP${kind === 'mes' ? ' do mês' : ''}`;
+}
+
+// ───────── Admin ─────────
+
+/** Votos por jogo (só o admin os recebe), com os MVPs que o histórico apurou para aquele jogo. */
+export function toAdminMvp(votes: unknown, history: unknown, months: unknown): AdminMvp {
+  const mvps = new Map(toHistory(history).map((h) => [h.gameId, h.mvps]));
+  const games = new Map<string, AdminMvpGame>();
+  for (const r of list(votes)) {
+    const gameId = str(r.game_id);
+    const d = day(r.game_day);
+    const voterId = str(r.voter_id);
+    const voterName = str(r.voter_name);
+    const votedId = str(r.voted_id);
+    const votedName = str(r.voted_name);
+    const phase = r.phase;
+    if (!gameId || !d || !voterId || !voterName || !votedId || !votedName || (phase !== 'open' && phase !== 'closed')) continue;
+    const game = games.get(gameId) ?? { gameId, day: d, phase, votes: [], mvps: mvps.get(gameId) ?? [] };
+    game.votes.push({ voterId, voterName, votedId, votedName, counted: r.counted === true });
+    games.set(gameId, game);
+  }
+  return { games: [...games.values()], months: toMonths(months) };
+}
+
+// ───────── Confete (D-18) ─────────
+
+const P = (x: number, y: number, dx: number, spin: number, color: ConfettiPiece['color'], rest = false): ConfettiPiece => ({
+  x,
+  y,
+  dx,
+  spin,
+  color,
+  rest,
+});
+
+/**
+ * Tabela fixa: servidor e navegador desenham o mesmo, sem número aleatório. Peças que caem (x ao longo do cartão, y de
+ * onde partem, dx em px de deriva, spin em graus) e peças que ficam em volta da foto (rest).
+ */
+export const CONFETTI: readonly ConfettiPiece[] = [
+  P(6, 2, 10, 220, 'home'),
+  P(14, 0, -8, -180, 'crown'),
+  P(22, 4, 14, 300, 'accent'),
+  P(30, 1, -12, -260, 'away'),
+  P(38, 3, 8, 200, 'crown'),
+  P(46, 0, -10, -320, 'home'),
+  P(54, 2, 12, 240, 'accent'),
+  P(62, 4, -14, -200, 'away'),
+  P(70, 1, 10, 280, 'home'),
+  P(78, 3, -8, -240, 'crown'),
+  P(86, 0, 12, 180, 'accent'),
+  P(94, 2, -10, -300, 'away'),
+  P(18, 6, -6, 160, 'home'),
+  P(50, 5, 6, -220, 'crown'),
+  P(66, 7, -12, 260, 'accent'),
+  P(90, 6, 8, -180, 'away'),
+  P(24, 40, 0, 20, 'home', true),
+  P(36, 28, 0, -35, 'crown', true),
+  P(16, 56, 0, 50, 'accent', true),
+  P(76, 36, 0, -25, 'away', true),
+  P(64, 24, 0, 40, 'crown', true),
+  P(84, 54, 0, -55, 'home', true),
+  P(30, 66, 0, 30, 'away', true),
+  P(70, 64, 0, -45, 'accent', true),
+];
