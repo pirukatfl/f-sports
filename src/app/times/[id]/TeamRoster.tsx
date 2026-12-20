@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/Avatar';
+import { Crowned } from '@/components/Crown';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
 import { shirtLine, type SheetData } from '@/lib/ratings';
@@ -80,7 +81,11 @@ export function TeamRoster({
         <section className="picker" role="region" aria-label={`Ficha de ${sel.name}`}>
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row">
-              <Avatar src={sel.avatar_url} name={sel.name} decorative />
+              {sel.crown ? (
+                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" />
+              ) : (
+                <Avatar src={sel.avatar_url} name={sel.name} decorative />
+              )}
               <div className="stack-xs">
                 <span className="label accent">Ficha</span>
                 <h2 ref={titleRef} tabIndex={-1}>{sel.name}</h2>

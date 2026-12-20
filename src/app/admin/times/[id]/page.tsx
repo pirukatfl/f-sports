@@ -12,7 +12,8 @@ import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
-import { readAdminMvp } from '@/lib/mvp-write';
+import { crownedIds } from '@/lib/mvp';
+import { readAdminMvp, readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
@@ -73,7 +74,7 @@ export default async function AdminTeamPage({
   const wantsSheets = view === 'elenco' || view === 'sorteio' || view === 'notas';
   // ?jogador= só vale para alguém do elenco; qualquer outro valor é ignorado e só a lista aparece.
   const openId = view === 'notas' && typeof jogador === 'string' && members.some((m) => m.user_id === jogador) ? jogador : null;
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp] = await Promise.all([
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp, crownMvp] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -99,6 +100,8 @@ export default async function AdminTeamPage({
     openId ? supabase.rpc('admin_player_ratings', { p_team: id, p_rated: openId }) : null,
     // Quem votou em quem no MVP (D-09, D-19): só aqui. Devolve null em vez de lançar, então não entra na checagem de erro.
     view === 'jogo' ? readAdminMvp(supabase, id) : null,
+    // Coroa do MVP da última partida na aba Elenco (D-14): mesma leitura da página do time. Devolve null em vez de lançar.
+    view === 'elenco' ? readMvp(supabase, id, false) : null,
   ]);
   if (
     sportRes.error ||
@@ -127,6 +130,7 @@ export default async function AdminTeamPage({
   const sheets: Record<string, SheetData> = Object.fromEntries(
     members.map((m) => [m.user_id, buildSheet(skills, selfRes?.data ?? [], statsRes?.data ?? [], m.user_id)]),
   );
+  const crowned = new Set(crownedIds(crownMvp));
   const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
@@ -140,6 +144,7 @@ export default async function AdminTeamPage({
       avatar_url: prof?.avatar_url ?? null,
       overall: sheets[m.user_id].shown,
       source: sheets[m.user_id].source,
+      crown: crowned.has(m.user_id),
     };
   });
 

@@ -57,7 +57,7 @@ export function Crown({ kind }: { kind: 'partida' | 'mes' }) {
   );
 }
 
-/** Foto com a coroa em cima, caída para a direita. */
+/** Foto com a coroa em cima, caída para a direita. Sem `size` é o avatar padrão (28px) da lista e da ficha. */
 export function Crowned({
   src,
   name,
@@ -66,11 +66,11 @@ export function Crowned({
 }: {
   src: string | null;
   name: string;
-  size: 'sm' | 'lg';
+  size?: 'sm' | 'lg';
   kind: 'partida' | 'mes';
 }) {
   return (
-    <span className={`crowned ${size} ${kind}`}>
+    <span className={`crowned ${size ?? 'md'} ${kind}`}>
       <Avatar src={src} name={name} size={size} />
       <Crown kind={kind} />
     </span>

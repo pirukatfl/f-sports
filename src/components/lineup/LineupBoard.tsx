@@ -6,6 +6,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react
 import { shapeOf } from '@/lib/courts';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/Avatar';
+import { Crown, Crowned } from '@/components/Crown';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { RosterPanel } from '@/components/RosterPanel';
@@ -450,6 +451,7 @@ export function LineupBoard({
                   >
                     <span className="dot face">
                       <Avatar src={p.avatar_url} name={p.name} className="" />
+                      {p.crown && <Crown kind="partida" />}
                       {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
                     </span>
                     <span className="name">{firstName(p.name)}</span>
@@ -479,7 +481,11 @@ export function LineupBoard({
         <section className="picker" role="region" aria-label={`Escalar ${sel.name}`}>
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row">
-              <Avatar src={sel.avatar_url} name={sel.name} decorative />
+              {sel.crown ? (
+                <Crowned src={sel.avatar_url} name={sel.name} kind="partida" />
+              ) : (
+                <Avatar src={sel.avatar_url} name={sel.name} decorative />
+              )}
               <div className="stack-xs">
                 <span className="label accent">Escalando</span>
                 <h2 ref={titleRef} tabIndex={-1}>{sel.name}</h2>
