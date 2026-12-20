@@ -45,6 +45,7 @@
   --d-state: 240ms;   /* troca de estado, página, aviso */
   --d-overlay: 340ms; /* painel, campinho se desenhando */
   --d-moment: 560ms;  /* cada jogador no sorteio (momento autoral) */
+  --d-confetti: 1800ms; /* queda dos confetes do MVP (segundo momento autoral) */
   --d-stagger: 40ms;  /* passo da onda: listas, vagas, entrada */
   --t-state: 100ms var(--ease-out);
 }
@@ -237,6 +238,18 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .mvp-faces { display: flex; gap: var(--gx); flex: none; }
 .mvp-names { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .mvp-row > .muted { flex: none; margin-left: auto; }
+
+/* Confetes do MVP (D-18): quadradinhos chapados em volta da foto e uma camada que cai sobre o cartão. A que cai é
+   escondida aqui e só aparece em prefers-reduced-motion: no-preference (bloco "Movimento"); as paradas ficam sempre. */
+.confetti { position: absolute; inset: 0; pointer-events: none; --fall: 320px; }
+.confetti .piece { position: absolute; left: var(--x); top: var(--y); width: 8px; height: 8px; }
+.confetti .piece:nth-child(3n) { width: 5px; height: 10px; }
+.confetti .c-home { background: var(--team-home); }
+.confetti .c-away { background: var(--team-away); }
+.confetti .c-accent { background: var(--accent); }
+.confetti .c-crown { background: var(--crown); }
+.confetti .rest { rotate: var(--spin); }
+.confetti .fall { display: none; }
 
 /* Tabela de elenco (lista estilo jogo de futebol 16-bit) */
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); }
@@ -735,6 +748,7 @@ div.spot, button.spot { min-width: 44px; }
 @keyframes spot-land { from { opacity: 0; scale: 0.4; translate: 0 -40px; } }
 @keyframes spot-appear { from { opacity: 0; scale: 0.6; } }
 @keyframes pitch-in { from { clip-path: inset(0 100% 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
+@keyframes confetti-fall { from { opacity: 0; translate: 0 -12px; rotate: 0deg; } 8% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--fall); rotate: var(--spin); } }
 @keyframes pitch-up { from { clip-path: inset(100% 0 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -816,6 +830,14 @@ div.spot, button.spot { min-width: 44px; }
   /* Avisos e confirmações (D-08): caem de onde nascem, com sobra. */
   .toast { animation: rise-in var(--d-state) var(--ease-snap) backwards; }
   .confirm, [aria-live] > .alert { animation: page-in var(--d-state) var(--ease-out) backwards; }
+
+  /* MVP (momento autoral, D-18): a coroa pousa logo depois do cartão e os confetes caem uma vez por ~2 s e param, em
+     onda curta (--i). O cartão em si não se move. Com o cartão do mês junto, a rajada dele começa um --d-moment depois
+     (uma por vez). Tudo reinicia a cada vez que o cartão monta. */
+  .mvp-card .crown { animation: pop-in var(--d-moment) var(--ease-snap) backwards; animation-delay: var(--d-state); }
+  .mvp-card.later .crown { animation-delay: calc(var(--d-moment) + var(--d-state)); }
+  .confetti .fall { display: block; animation: confetti-fall var(--d-confetti) linear both; animation-delay: calc(var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
+  .confetti.later .fall { animation-delay: calc(var(--d-moment) + var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
 
   /* Esqueleto de carregamento. */
   .bone { animation: bone 1.2s ease-in-out infinite alternate; }

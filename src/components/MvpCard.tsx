@@ -1,3 +1,4 @@
+import { Confetti } from '@/components/Confetti';
 import { Crowned } from '@/components/Crown';
 import { crownsText, dayLabel, monthLabel, mvpHeading, votesText, type MvpPerson } from '@/lib/mvp';
 
@@ -11,15 +12,18 @@ type Props =
  */
 export function MvpCard(props: Props) {
   const heading = props.kind === 'partida' ? mvpHeading(props.mvps.length) : 'MVP do mês';
+  const later = props.kind === 'mes' && props.later === true;
   const when = props.kind === 'partida' ? dayLabel(props.day) : monthLabel(props.month);
   return (
-    <section className="section mvp-card" aria-label={heading}>
+    <section className={`section mvp-card${later ? ' later' : ''}`} aria-label={heading}>
+      <Confetti layer="fall" later={later} />
       <span className="label accent">{heading}</span>
       <p className="muted">{when}</p>
       <div className="mvps">
         {props.mvps.map((p) => (
           <div className="mvp-one" key={p.user_id}>
             <div className="mvp-photo">
+              <Confetti layer="rest" />
               <Crowned src={p.avatar_url} name={p.name} size="lg" kind={props.kind} />
             </div>
             <span className="headline-md" style={{ overflowWrap: 'anywhere' }}>
