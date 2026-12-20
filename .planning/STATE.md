@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Movimento
 status: verifying
-stopped_at: Phase 6 executed; awaiting human verification (sortear, escalar no celular, reduzir movimento)
-last_updated: "2026-12-10T21:17:54.406Z"
+stopped_at: Phase 7 context gathered
+last_updated: "2026-12-20T02:05:22.273Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 06 (Movimento) planned and execution started
-state_head: bba5d3b37a5280d14140e498bc1f927866d210ad
+state_head: f6864dc2097548fce30ed8a82c4227b2514c5676
 progress:
-  total_phases: 4
+  total_phases: 10
   completed_phases: 0
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 44
+  completed_plans: 44
   percent: 0
 ---
 
@@ -55,6 +55,10 @@ Progress: [░░░░░░░░░░] 0%
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 7 added: MVP da partida (votação de quem jogou, MVP com foto, coroa inclinada e confetes)
+
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table.
@@ -81,6 +85,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:17:54.059Z
-Stopped at: Phase 2 executed; awaiting migration apply and human verification
-Resume file: .planning/phases/02-escalacao/02-VERIFICATION.md
+Last session: 2026-12-20T02:05:20.486Z
+Stopped at: Phase 7 context gathered
+Resume file: .planning/phases/FS-07-mvp-da-partida/07-CONTEXT.md
