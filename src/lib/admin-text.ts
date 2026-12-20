@@ -341,6 +341,29 @@ export function ratingsListLabel(n: number): string {
 
 export const RATINGS_GONE = 'Essas notas já tinham sido apagadas. A lista foi atualizada.';
 
+// ───────── MVP da partida (fase 7, D-19) ─────────
+
+export const MVP_ADMIN_TITLE = 'MVP das partidas';
+export const MVP_NOT_MANUAL = 'O MVP sai só dos votos. Aqui você vê quem votou em quem e pode apagar um voto; se a votação já fechou, a apuração é refeita.';
+export const MVP_READ_FAILED = 'Não foi possível ler a votação do MVP. Verifique a conexão e recarregue.';
+export const NO_VOTES_ADMIN = 'Nenhum voto de MVP neste time ainda.';
+export const VOTE_OPEN_TAG = 'Votação aberta';
+export const VOTE_CLOSED_TAG = 'Votação fechada';
+export const VOTE_NOT_COUNTED = 'Não contou';
+export const NO_MVP_ADMIN = 'Sem MVP';
+export const MONTH_ADMIN_TITLE = 'MVP do mês';
+
+export function voteLine(voter: string, voted: string): string {
+  return `${voter} votou em ${voted}`;
+}
+
+/** "MVP: Ana · 3 votos"; empate: "MVPs (empate): Ana, Caio e Bia · 2 votos" (os votos são os de cada um). */
+export function mvpAdminLine(names: string[], votes: number): string {
+  const count = `${votes} ${votes === 1 ? 'voto' : 'votos'}`;
+  if (names.length <= 1) return `MVP: ${names[0] ?? ''} · ${count}`;
+  return `MVPs (empate): ${names.slice(0, -1).join(', ')} e ${names[names.length - 1]} · ${count}`;
+}
+
 // ───────── Erros ─────────
 
 export type AdminScope = 'usuario' | 'acesso' | 'time' | 'convite' | 'apagar' | 'notas';

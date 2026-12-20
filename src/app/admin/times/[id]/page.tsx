@@ -12,6 +12,7 @@ import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { isUuid } from '@/lib/lineup';
+import { readAdminMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
@@ -21,6 +22,7 @@ import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
+import { MvpSection } from './MvpSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { TeamTab } from './TeamTab';
 import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
@@ -71,7 +73,7 @@ export default async function AdminTeamPage({
   const wantsSheets = view === 'elenco' || view === 'sorteio' || view === 'notas';
   // ?jogador= só vale para alguém do elenco; qualquer outro valor é ignorado e só a lista aparece.
   const openId = view === 'notas' && typeof jogador === 'string' && members.some((m) => m.user_id === jogador) ? jogador : null;
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes] = await Promise.all([
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -95,6 +97,8 @@ export default async function AdminTeamPage({
     readUser(supabase, team.owner_id),
     // A única leitura que diz quem deu cada nota (D-07): só aqui, só com alguém do elenco aberto.
     openId ? supabase.rpc('admin_player_ratings', { p_team: id, p_rated: openId }) : null,
+    // Quem votou em quem no MVP (D-09, D-19): só aqui. Devolve null em vez de lançar, então não entra na checagem de erro.
+    view === 'jogo' ? readAdminMvp(supabase, id) : null,
   ]);
   if (
     sportRes.error ||
@@ -142,15 +146,18 @@ export default async function AdminTeamPage({
   let content: React.ReactNode;
   if (view === 'jogo') {
     content = (
-      <GameSection
-        teamId={team.id}
-        game={game}
-        list={list}
-        past={past ?? { places: [], cancelled: false }}
-        players={players}
-        config={config}
-        now={localValue(new Date())}
-      />
+      <>
+        <GameSection
+          teamId={team.id}
+          game={game}
+          list={list}
+          past={past ?? { places: [], cancelled: false }}
+          players={players}
+          config={config}
+          now={localValue(new Date())}
+        />
+        <MvpSection teamId={team.id} data={mvp} />
+      </>
     );
   } else if (view === 'time') {
     const others = players.filter((p) => p.user_id !== team.owner_id);
