@@ -148,18 +148,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PWA-01 | Phase 5 | Complete |
 | PWA-02 | Phase 5 | Complete |
 | PWA-03 | Phase 5 | Complete |
-| MVP-01 | Phase 7 | Pending |
-| MVP-02 | Phase 7 | Pending |
-| MVP-03 | Phase 7 | Pending |
-| MVP-04 | Phase 7 | Pending |
+| MVP-01 | Phase 7 | Complete |
+| MVP-02 | Phase 7 | Complete |
+| MVP-03 | Phase 7 | Complete |
+| MVP-04 | Phase 7 | Complete |
 | MVP-05 | Phase 7 | Pending |
 | MVP-06 | Phase 7 | Pending |
 | MVP-07 | Phase 7 | Pending |
 | MVP-08 | Phase 7 | Pending |
-| MVP-09 | Phase 7 | Pending |
+| MVP-09 | Phase 7 | Complete |
 | MVP-10 | Phase 7 | Pending |
-| MVP-11 | Phase 7 | Pending |
-| MVP-12 | Phase 7 | Pending |
+| MVP-11 | Phase 7 | Complete |
+| MVP-12 | Phase 7 | Complete |
 
 **Coverage:**
 - v1 requirements: 39 total
@@ -180,15 +180,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [x] **MOV-06**: Regra permanente (CLAUDE.md/AGENTS.md, DESIGN.md, brief da impeccable) e guarda em teste
 
 ## MVP da partida (fase 7)
-- [ ] **MVP-01**: A votação do MVP abre no horário do jogo e fecha à meia-noite de Brasília do dia do jogo; jogo cancelado não tem votação; a virada do jogo semanal não apaga votos nem resultado
-- [ ] **MVP-02**: Só quem está confirmado com vaga vota e recebe voto; ninguém vota em si; um voto por partida, trocável enquanto a votação está aberta
-- [ ] **MVP-03**: Apuração ao fechar: mais votos é MVP, empate = todos, sem voto = sem MVP; a apuração usa a lista de quando a votação fecha e não muda depois
-- [ ] **MVP-04**: Voto secreto: durante a votação cada um vê só o próprio voto e "X de Y votaram"; o resultado só aparece ao fechar; só o admin do app vê quem votou em quem
+- [x] **MVP-01**: A votação do MVP abre no horário do jogo e fecha à meia-noite de Brasília do dia do jogo; jogo cancelado não tem votação; a virada do jogo semanal não apaga votos nem resultado
+- [x] **MVP-02**: Só quem está confirmado com vaga vota e recebe voto; ninguém vota em si; um voto por partida, trocável enquanto a votação está aberta
+- [x] **MVP-03**: Apuração ao fechar: mais votos é MVP, empate = todos, sem voto = sem MVP; a apuração usa a lista de quando a votação fecha e não muda depois
+- [x] **MVP-04**: Voto secreto: durante a votação cada um vê só o próprio voto e "X de Y votaram"; o resultado só aparece ao fechar; só o admin do app vê quem votou em quem
 - [ ] **MVP-05**: Aba Jogo: card de voto, card "MVP da partida" com foto, coroa e confetes, e histórico "MVPs das partidas"
 - [ ] **MVP-06**: Aviso "Vote no MVP" no topo da página do time para quem pode e ainda não votou
 - [ ] **MVP-07**: Perfil mostra "N× MVP", "N× MVP do mês" e as partidas em que a pessoa foi MVP
 - [ ] **MVP-08**: Coroa pequena no campinho e no elenco para o MVP da última partida até o próximo jogo começar
-- [ ] **MVP-09**: MVP do mês automático (mais coroas; desempate por votos; empate = todos; mês sem coroa = sem MVP), revelado no dia 1º, coroa maior
+- [x] **MVP-09**: MVP do mês automático (mais coroas; desempate por votos; empate = todos; mês sem coroa = sem MVP), revelado no dia 1º, coroa maior
 - [ ] **MVP-10**: Coroa pixel 16-bit própria inclinada para a direita e confetes só em CSS, como segundo momento autoral, com caminho para movimento reduzido
-- [ ] **MVP-11**: No `/admin/times/[id]` o admin vê os votos com autor, o MVP e o MVP do mês de cada partida, e apaga um voto (o MVP é recalculado)
-- [ ] **MVP-12**: Tudo com RLS, "conta bloqueada" e funções definer que conferem acesso com os helpers do banco
+- [x] **MVP-11**: No `/admin/times/[id]` o admin vê os votos com autor, o MVP e o MVP do mês de cada partida, e apaga um voto (o MVP é recalculado)
+- [x] **MVP-12**: Tudo com RLS, "conta bloqueada" e funções definer que conferem acesso com os helpers do banco

@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 7
 current_phase_name: MVP da partida
-status: verifying
-stopped_at: Phase 7 context gathered
-last_updated: "2026-12-20T02:55:24.385Z"
-last_activity: 2026-12-19
-last_activity_desc: Phase 06 (Movimento) planned and execution started
-state_head: 179b0974eabe99b9fcda4fb0f0df0dcd18b5651f
+status: executing
+stopped_at: Completed FS-07-01-PLAN.md
+last_updated: "2026-12-20T11:55:03.903Z"
+last_activity: 2026-12-20
+last_activity_desc: Phase 7 execution started
+state_head: f70eb781914ccd081e08e221f6d16516af9e7b85
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 52
-  completed_plans: 44
+  completed_plans: 45
   percent: 0
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Montar o time e ver o elenco escalado no campinho, com foto, número, posição e nota de cada jogador, num link que qualquer pessoa da pelada consegue abrir e entrar.
-**Current focus:** Phase 06 — Movimento
+**Current focus:** Phase 7 — MVP da partida
 
 ## Current Position
 
-Phase: 7 (MVP da partida) — READY TO EXECUTE
-Plan: 1 of 1
-Status: Plan complete — ready for verification
-Last activity: 2026-12-19 — Phase 06 planned (impeccable + skills do Emil)
+Phase: 7 (MVP da partida) — EXECUTING
+Plan: 2 of 8
+Status: Ready to execute
+Last activity: 2026-12-20 — Phase 7 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -52,6 +52,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 7 P01 | 1h30 | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -66,6 +71,10 @@ Recent decisions affecting current work:
 
 - [Init]: Base (login, times, convite, campinho) tratada como Validated; roadmap cobre só o que falta do briefing
 - [Init]: Fases em modo MVP (fatias verticais)
+- [Phase 7]: Votos ao vivo e resultado congelado ao fechar a votação (game_queue lê a formação e a presença de agora)
+- [Phase 7]: Janela do voto por mvp_vote_end/mvp_phase (meia-noite de Brasília), nunca game_phase
+- [Phase 7]: Remover voto não existe: p_voted nulo é 22023
+- [Phase 7]: vote_mvp recusa com PT410 se o jogo já foi apurado; settle_game_mvp interna devolve boolean
 
 ### Pending Todos
 
@@ -85,6 +94,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T02:05:20.486Z
-Stopped at: Phase 7 context gathered
-Resume file: .planning/phases/FS-07-mvp-da-partida/07-CONTEXT.md
+Last session: 2026-12-20T11:55:02.239Z
+Stopped at: Completed FS-07-01-PLAN.md
+Resume file: None
