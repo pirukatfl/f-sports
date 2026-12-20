@@ -278,11 +278,20 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 **Plans:** 8 plans
 
 Plans:
+**Wave 1**
 - [ ] 07-01-PLAN.md — banco: migration da votação, apuração congelada, MVP do mês, admin; prova local e 07-verify.sql — wave 1
 - [ ] 07-02-PLAN.md — regras e textos puros do MVP com testes (`src/lib/mvp.ts`) e leitura/gravação (`src/lib/mvp-write.ts`) — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 07-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 (TUDO CERTO) — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-04-PLAN.md — card de voto na aba Jogo, aviso "Vote no MVP" no topo do time e action `voteMvp` — wave 3
 - [ ] 07-05-PLAN.md — /admin: seção "MVP das partidas" na aba Jogo, quem votou em quem e apagar voto — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 07-06-PLAN.md — revelação: card do MVP com coroa pixel e confetes, MVP do mês e histórico; segundo momento autoral na regra — wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 07-07-PLAN.md — coroa no campinho, banco, elenco e painel do jogador até o próximo jogo (também no /admin) — wave 5
 - [ ] 07-08-PLAN.md — MVPs no /perfil e em /admin/usuarios/[id]; linha das telas do MVP no CLAUDE.md — wave 5
