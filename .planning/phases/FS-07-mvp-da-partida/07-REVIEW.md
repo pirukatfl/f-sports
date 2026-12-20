@@ -172,3 +172,5 @@ _Depth: standard_
 - **WR-02, corrigido.** `MvpVote` usa `aria-disabled` no lugar de `disabled`, e o voto escolhido continua aceso enquanto salva.
 - **WR-03, corrigido.** A coroa tem o texto "MVP da partida" (`CROWN_LABEL`) na linha do elenco e na ficha. Os nomes acessíveis do banco e da vaga do campinho editável também incluem o texto. Isso ganhou um teste em `tests/lineup.test.mjs`.
 - **IN-01, corrigido.** `MvpVote` agora recebe `key={gameId}`.
+
+- **Migration 20261224000000_mvp_congelado.sql aplicada no Supabase: sim** (2026-12-20). O usuário respondeu "Aplicado", que é o sinal combinado de que o bloco 1 deu TUDO CERTO.
