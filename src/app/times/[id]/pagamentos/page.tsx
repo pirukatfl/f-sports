@@ -6,7 +6,7 @@ import { Payments } from '@/components/Payments';
 import { TopBar } from '@/components/TopBar';
 import { isUuid } from '@/lib/lineup';
 import { PAY } from '@/lib/payments';
-import { readPayments } from '@/lib/payments-write';
+import { PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { markGamePaid, markMonthly, saveBilling, savePlan } from '../actions';
 
@@ -30,7 +30,15 @@ export default async function TeamPaymentsPage({ params }: Props) {
   const team = teamRes.data;
   if (!team) notFound();
   const manage = user != null && (team.owner_id === user.id || meRes?.data?.role === 'manager');
-  const data = await readPayments(supabase, team.id);
+  // Uma leitura que falha não derruba a página: mostra a etapa e o código (nunca o texto do banco) para a conferência.
+  let data: PaymentsData | null = null;
+  let failed: PaymentsReadError | null = null;
+  try {
+    data = await readPayments(supabase, team.id);
+  } catch (e) {
+    if (!(e instanceof PaymentsReadError)) throw e;
+    failed = e;
+  }
 
   const base = `/times/${team.id}`;
   return (
@@ -54,6 +62,11 @@ export default async function TeamPaymentsPage({ params }: Props) {
         </section>
         <section className="section roomy">
           <div style={{ maxWidth: 640, width: '100%' }}>
+            {failed ? (
+              <p className="muted">
+                Não foi possível ler os pagamentos agora. Tente de novo. Detalhe: {failed.step}, {failed.code ?? 'sem código'}.
+              </p>
+            ) : (
             <Payments
               teamId={team.id}
               manage={manage}
@@ -61,6 +74,7 @@ export default async function TeamPaymentsPage({ params }: Props) {
               data={data}
               actions={{ billing: saveBilling, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
             />
+            )}
           </div>
         </section>
       </main>
