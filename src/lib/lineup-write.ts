@@ -1,4 +1,4 @@
-// Escritas do elenco do time (escalação, posição, número, remoção), iguais para o dono e para o admin (fase 04.3, D-08).
+// Escritas do elenco do time (escalação, posições, número, remoção), iguais para o dono e para o admin (fase 04.3, D-08).
 // Módulo comum de servidor, sem a diretiva de Server Actions: só actions que já autenticaram chamam estas funções, e
 // quem atualiza a página depois é a action. Quem pode gravar é decidido no banco (RLS e 42501), nunca aqui.
 import {
@@ -8,9 +8,9 @@ import {
   managerError,
   numberTaken,
   parseNumber,
-  parsePosition,
+  parsePositions,
   parseSlot,
-  positionAllowed,
+  positionsError,
   type LineupResult,
 } from './lineup';
 import type { createClient } from './supabase/server';
@@ -57,43 +57,28 @@ export async function writeSlot(
   return { ok: true };
 }
 
-/** Define a posição do jogador. A RLS filtra quem não pode para 0 linhas, então "sem erro" não é sucesso: confere com .select(). */
-export async function writePosition(db: Db, teamId: string, userId: string, position: unknown, who: Who): Promise<LineupResult> {
-  const pos = parsePosition(position);
-  if (!isUuid(teamId) || !isUuid(userId) || pos === null) return fail(lineupError(undefined, who));
-
-  // Posição desativada não entra (WR-07): a FK só confere que a sigla existe no esporte, e uma aba aberta antes
-  // de o admin desativar ainda mostra o botão. Quem já tem a posição continua com ela. Checagem do app; o banco
-  // não exige `active` aqui (risco aceito, sem migration).
-  const { data: member, error: memberError } = await db
-    .from('team_members')
-    .select('sport, position')
-    .eq('team_id', teamId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (memberError) return fail(lineupError(memberError.code, who));
-  if (member && member.position !== pos) {
-    const { data: active, error: activeError } = await db
-      .from('positions')
-      .select('key')
-      .eq('sport', member.sport)
-      .eq('key', pos)
-      .eq('active', true)
-      .maybeSingle();
-    if (activeError) return fail(lineupError(activeError.code, who));
-    // Mesma resposta da sigla fora do esporte: a action atualiza a página com as posições de agora.
-    if (!positionAllowed(pos, member.position, active !== null)) return fail(lineupError('23503', who));
-  }
-
-  const { data, error } = await db
-    .from('team_members')
-    .update({ position: pos })
-    .eq('team_id', teamId)
-    .eq('user_id', userId)
-    .select('user_id');
-  // Sigla fora do esporte do time (team_members_position_fkey) cai em 23503; a action atualiza a página.
-  if (error) return fail(lineupError(error.code, who));
-  if (!data || data.length === 0) return noRows(who);
+/**
+ * Define a posição principal e as outras ("também joga") do jogador, de uma vez (set_member_positions). Quem pode é
+ * decidido no banco: o próprio jogador, o dono, os administradores do time e o admin (42501 nos outros casos). Sigla fora
+ * do esporte ou desativada (quem já a tinha continua com ela) volta 23503; a action atualiza a página.
+ */
+export async function writePositions(
+  db: Db,
+  teamId: string,
+  userId: string,
+  main: unknown,
+  extra: unknown,
+  who: Who,
+): Promise<LineupResult> {
+  const parsed = parsePositions(main, extra);
+  if (!isUuid(teamId) || !isUuid(userId) || parsed === null) return fail(positionsError(undefined, who));
+  const { error } = await db.rpc('set_member_positions', {
+    p_team: teamId,
+    p_user: userId,
+    p_main: parsed.main,
+    p_extra: parsed.extra,
+  });
+  if (error) return fail(positionsError(error.code, who), error.code === 'P0002' ? true : undefined);
   return { ok: true };
 }
 

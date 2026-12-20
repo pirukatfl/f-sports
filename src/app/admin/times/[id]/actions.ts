@@ -8,7 +8,7 @@ import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -129,10 +129,10 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
   return lineupWrite(supabase, teamId, () => writeSlot(supabase, teamId, userId, slot, side, 'admin'));
 }
 
-/** Posição de qualquer jogador de qualquer time (D-08). */
-export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+/** Posição principal e as outras de qualquer jogador de qualquer time (D-08). */
+export async function setPositions(teamId: string, userId: string, main: string, extra: string[]): Promise<LineupResult> {
   const supabase = await requireAdmin();
-  return lineupWrite(supabase, teamId, () => writePosition(supabase, teamId, userId, position, 'admin'));
+  return lineupWrite(supabase, teamId, () => writePositions(supabase, teamId, userId, main, extra, 'admin'));
 }
 
 /** Marca ou desmarca um administrador do time em qualquer time (D-14, D-01). O banco confere is_admin() de novo. */

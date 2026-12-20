@@ -1,14 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { CROWN_LABEL, Crowned } from '@/components/Crown';
 import { PlayerSheet } from '@/components/PlayerSheet';
+import { PositionsEditor } from '@/components/PositionsEditor';
 import { RosterPanel } from '@/components/RosterPanel';
+import { useToast } from '@/components/Toaster';
+import { alsoPlays, positionsDone, positionsError, type LineupResult } from '@/lib/lineup';
 import { shirtLine, type SheetData } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
 
-/** Elenco do membro (D-05): tocar num jogador só abre a ficha, num painel não modal. Sem ações de escrita. */
+/**
+ * Elenco do membro (D-05): tocar num jogador só abre a ficha, num painel não modal. A única escrita é a das próprias
+ * posições, na própria ficha (`positions` = as posições ativas do esporte; `savePositions` = a Server Action).
+ */
 export function TeamRoster({
   players,
   meId,
@@ -16,6 +22,8 @@ export function TeamRoster({
   sheets,
   teamId,
   teamName,
+  positions,
+  savePositions,
 }: {
   players: Player[];
   meId?: string;
@@ -23,8 +31,12 @@ export function TeamRoster({
   sheets: Record<string, SheetData>;
   teamId: string;
   teamName: string;
+  positions: { key: string; label: string }[];
+  savePositions: (teamId: string, userId: string, main: string, extra: string[]) => Promise<LineupResult>;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const toast = useToast();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const openerRef = useRef<Element | null>(null);
 
@@ -58,6 +70,21 @@ export function TeamRoster({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
+
+  function changePositions(main: string, extra: string[]) {
+    if (!sel || isPending) return;
+    const userId = sel.user_id;
+    startTransition(async () => {
+      let res: LineupResult;
+      try {
+        res = await savePositions(teamId, userId, main, extra);
+      } catch {
+        res = { ok: false, error: positionsError(undefined) }; // rede ou 5xx
+      }
+      if (res.ok) toast.success(positionsDone(main, extra));
+      else toast.show(res.gone ? 'warning' : 'error', res.error);
+    });
+  }
 
   // Mesma linha fecha; outra linha troca a ficha.
   function toggle(userId: string) {
@@ -95,6 +122,15 @@ export function TeamRoster({
           </div>
 
           <p className="muted">{shirtLine(sel.number, sel.position)}</p>
+          {alsoPlays(sel.extra) && <p className="muted">{alsoPlays(sel.extra)}</p>}
+
+          {/* Só na própria ficha: o jogador escolhe as posições dele. As dos outros, só quem administra o time. */}
+          {sel.user_id === meId && (
+            <>
+              <p role="status" aria-live="polite">{isPending ? 'Salvando…' : ''}</p>
+              <PositionsEditor positions={positions} main={sel.position} extra={sel.extra ?? []} pending={isPending} onPick={changePositions} />
+            </>
+          )}
 
           <PlayerSheet teamId={teamId} teamName={teamName} userId={sel.user_id} name={sel.name} meId={meId} data={data} />
         </section>

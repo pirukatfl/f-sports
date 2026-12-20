@@ -21,7 +21,7 @@ import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
-import { isUuid } from '@/lib/lineup';
+import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
@@ -40,7 +40,7 @@ import {
   setLineupTwo,
   setManager,
   setNumber,
-  setPosition,
+  setPositions,
   setRatingsVisible,
   voteMvp,
 } from './actions';
@@ -59,7 +59,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -68,6 +68,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
+    // As outras posições de cada jogador ("também joga"); a principal fica em team_members.position.
+    supabase.from('team_member_positions').select('user_id, position').eq('team_id', id),
     // Só agregados (D-01): a view devolve média e votos por habilidade, nunca notas individuais.
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
     // Último sorteio salvo: o time todo lê pela RLS.
@@ -79,7 +81,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     readMvp(supabase, id, ver === 'jogo' || ver === 'sorteio'),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
-  if (teamRes.error || teamsRes.error || membersRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
+  if (teamRes.error || teamsRes.error || membersRes.error || extraRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
     throw new Error('time: leitura falhou');
   }
   const team = teamRes.data;
@@ -134,12 +136,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
     members.map((m) => [m.user_id, buildSheet(skills, selfRes.data, avgsRes.data, m.user_id)]),
   );
 
+  const order = positionRes.data.map((p) => p.key);
   const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
       role: m.role,
       position: m.position,
+      extra: extraPositions(extraRes.data.filter((x) => x.user_id === m.user_id).map((x) => x.position), m.position, order),
       number: m.number,
       slot: m.slot,
       side: m.side === 2 ? 2 : 1,
@@ -399,7 +403,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   meId={user.id}
                   actions={{
                     move: moveToSlot,
-                    position: setPosition,
+                    positions: setPositions,
                     number: setNumber,
                     remove: removeMember,
                     formation: saveTeamFormation,
@@ -433,7 +437,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
                     {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
                   </section>
 
-                  <TeamRoster players={lineup} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
+                  <TeamRoster
+                    players={lineup}
+                    meId={user?.id}
+                    rosterHead={rosterHead}
+                    sheets={sheets}
+                    teamId={team.id}
+                    teamName={team.name}
+                    positions={config.positions}
+                    savePositions={setPositions}
+                  />
                 </div>
               )}
             </>

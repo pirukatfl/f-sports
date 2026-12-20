@@ -23,7 +23,8 @@ export type Player = {
   user_id: string;
   name: string;
   avatar_url: string | null;
-  position: Position | null;
+  position: Position | null; // a principal
+  extra?: Position[]; // as outras ("também joga"), sem a principal, na ordem do esporte
   number: number | null;
   slot: number | null; // 1..titulares do esporte = titular, null = banco
   role: 'owner' | 'manager' | 'member';

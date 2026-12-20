@@ -9,11 +9,13 @@ import { Avatar } from '@/components/Avatar';
 import { CROWN_LABEL, Crown, Crowned } from '@/components/Crown';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
+import { PositionsEditor } from '@/components/PositionsEditor';
 import { RosterPanel } from '@/components/RosterPanel';
 import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
 import { goalkeeperKey, teamPreviewLabel } from '@/lib/formation';
 import {
+  alsoPlays,
   benchLabel,
   canRemove,
   describeMove,
@@ -26,6 +28,7 @@ import {
   nowLine,
   ownerHint,
   parseNumber,
+  positionsDone,
   removeNote,
   removeQuestion,
   type LineupResult,
@@ -43,7 +46,8 @@ import { useLineupDrag } from './useLineupDrag';
  */
 export type LineupActions = {
   move: (teamId: string, userId: string, slot: number | null, side: 1 | 2) => Promise<LineupResult>;
-  position: (teamId: string, userId: string, position: string) => Promise<LineupResult>;
+  /** Posição principal e as outras ("também joga") de uma vez. */
+  positions: (teamId: string, userId: string, main: string, extra: string[]) => Promise<LineupResult>;
   number: (teamId: string, userId: string, raw: string) => Promise<LineupResult>;
   remove: (teamId: string, userId: string) => Promise<{ ok: boolean }>;
   formation: (teamId: string, form: FormData) => Promise<TeamResult>;
@@ -284,10 +288,10 @@ export function LineupBoard({
     return ownerHint(players, sel, who);
   }
 
-  function changePosition(pos: string) {
-    if (!sel || isPending || pos === sel.position) return;
+  function changePositions(main: string, extra: string[]) {
+    if (!sel || isPending) return;
     const userId = sel.user_id;
-    save(() => actions.position(teamId, userId, pos), `Posição salva: ${pos}.`);
+    save(() => actions.positions(teamId, userId, main, extra), positionsDone(main, extra));
   }
 
   function pick(slot: number) {
@@ -495,6 +499,7 @@ export function LineupBoard({
           </div>
 
           <p className="muted">{nowLine(sel)}</p>
+          {alsoPlays(sel.extra) && <p className="muted">{alsoPlays(sel.extra)}</p>}
 
           <p role="status" aria-live="polite">
             {isPending ? 'Salvando…' : ''}
@@ -538,26 +543,14 @@ export function LineupBoard({
               </div>
             </div>
 
-            <div className="stack-xs">
-              <span className="label muted">Posição</span>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--gs)' }}>
-                {/* Só as posições ativas do esporte, na ordem dele. Posição desativada não pressiona nada; "Agora" ainda a mostra. */}
-                {sport.positions.map((p) => (
-                  <button
-                    key={p.key}
-                    type="button"
-                    className="btn"
-                    style={{ minHeight: 44 }}
-                    aria-label={`${p.key}, ${p.label}`}
-                    aria-pressed={sel.position === p.key}
-                    aria-disabled={isPending || undefined}
-                    onClick={() => changePosition(p.key)}
-                  >
-                    {p.key}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Só as posições ativas do esporte, na ordem dele. Posição desativada não pressiona nada; "Agora" ainda a mostra. */}
+            <PositionsEditor
+              positions={sport.positions}
+              main={sel.position}
+              extra={sel.extra ?? []}
+              pending={isPending}
+              onPick={changePositions}
+            />
 
             <form
               noValidate
