@@ -87,6 +87,7 @@ Feito com a skill impeccable (`animate`) e as skills do Emil Kowalski (`animate`
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | entradas e retorno (padrão) |
 | `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | painel que sobe da borda |
 | `--ease-snap` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | encaixe curto do jogador na vaga; nunca em painel |
+| `--ease-type` | `steps(12, end)` | letreiro dos títulos (`h1`) em degraus |
 | `--d-press` / `--d-state` / `--d-overlay` / `--d-moment` | 120 / 240 / 340 / 560 ms | toque / estado e página / painel e campinho / cada jogador no sorteio |
 | `--d-confetti` | 1800 ms | queda dos confetes do MVP (segundo momento autoral) |
 | `--d-stagger` | 40 ms | passo da onda (listas, vagas, entrada); teto de 10 passos |
@@ -103,6 +104,7 @@ Feito com a skill impeccable (`animate`) e as skills do Emil Kowalski (`animate`
 | Escalação | jogador recém-posto (`.spot.saving`) encaixa e solta um anel; cursor 16-bit do selecionado pisca em degraus |
 | Sorteio (momento autoral) | `Pitch enter` + `--i`: jogadores caem nas vagas do gol para o ataque, Time A e B juntos (~1 s). Só no sorteio novo |
 | MVP (momento autoral) | cartão do MVP: a coroa pixel pousa na foto (`pop-in`, `--d-moment`), os confetes caem ~2 s (`--d-confetti`, `linear`) e param; alguns ficam parados em volta da foto. Com movimento reduzido só os parados. Repete a cada vez que o cartão aparece; cartão do mês junto: a rajada dele começa um `--d-moment` depois |
+| Telas todas (fase 6.1) | títulos em letreiro (`clip-path` em degraus); números do `.stat` encaixam; seções, cartões e habilidades entram ao rolar (`animation-timeline: view()`, só com suporte); ficha do painel em cascata; `<details>` abre com conteúdo caindo; aviso de instalar sobe; 404, erro e bloqueado em `.cascade` |
 | Login | vagas da placa aparecem em onda, uma vez |
 | Avisos | toast cai 24 px com sobra; `ConfirmInline` (`.confirm`) e alerta em região `aria-live` aparecem com a página |
 

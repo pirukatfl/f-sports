@@ -28,7 +28,7 @@ subcomando, como `animate` ou `polish` → `reference/craft-floor.md`) junto das
 `review-animations` antes do commit). Se faltarem, reinstale com `npx skills add emilkowalski/skills` (registro em
 `skills-lock.json`) e a impeccable de https://github.com/pbakaus/impeccable.
 - Brief da superfície em `.impeccable/surfaces/` (modo, tese, o que não anima); o do app é `app.md`.
-- Só os tokens e classes do bloco "Movimento" de `src/app/globals.css` (`--ease-out`, `--ease-drawer`, `--ease-snap`,
+- Só os tokens e classes do bloco "Movimento" de `src/app/globals.css` (`--ease-out`, `--ease-drawer`, `--ease-snap`, `--ease-type`,
   `--d-press`, `--d-state`, `--d-overlay`, `--d-moment`, `--d-confetti`, `--d-stagger`). Nenhuma curva ou duração solta, nenhuma biblioteca de animação.
 - Invioláveis: conteúdo nasce visível; toda animação dentro de `prefers-reduced-motion: no-preference`; só
   `transform`/`translate`/`scale`/`opacity`/`clip-path`; 100–150 ms retorno, 150–300 ms estado, 300–500 ms painel,

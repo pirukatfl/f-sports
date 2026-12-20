@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <div className="frame">
       <main className="grow">
-        <section className="section roomy">
+        <section className="section roomy cascade">
           <h1 className="headline">Página não encontrada</h1>
           <p className="muted">O endereço pode estar errado, ou o que estava aqui foi apagado.</p>
           <div className="row">

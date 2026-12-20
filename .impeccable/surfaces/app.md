@@ -11,3 +11,5 @@
 - **Não anima:** topo e barra de baixo, digitação, vagas do campinho editável na abertura (remontam a cada toque),
   nada em ação de teclado repetida.
 - **Reduzido:** sem deslocamento nem escala; conteúdo de primeira; confetes só parados.
+
+- **Fase 6.1 (2026-12-20):** mesma linguagem da home do lupa-vagas em todas as telas: letreiro nos títulos, placar dos `.stat`, entrada ao rolar (só com suporte), ficha em cascata, `<details>`, aviso de instalar, 404/erro/bloqueado em cascata. Sem blur e sem animar altura (o lupa faz; aqui o mundo é plano).
