@@ -5,8 +5,20 @@ import { BottomNav } from '@/components/BottomNav';
 import { PhotoControls } from '@/components/PhotoControls';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
-import { memberLine, photoCopy, userSince, userTeams } from '@/lib/admin-text';
+import {
+  MVP_USER_FAILED,
+  MVP_USER_TITLE,
+  NO_MVP_USER,
+  memberLine,
+  mvpMonthLine,
+  mvpUserCounts,
+  photoCopy,
+  userSince,
+  userTeams,
+} from '@/lib/admin-text';
 import { isUuid } from '@/lib/lineup';
+import { dayLabel, monthLabel, recentMvps } from '@/lib/mvp';
+import { readPlayerMvps } from '@/lib/mvp-write';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
 import { removeUserPhoto, saveUserPhoto } from './actions';
@@ -47,6 +59,10 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
     .filter((m) => names.has(m.team_id))
     .map((m) => ({ ...m, name: names.get(m.team_id) ?? '', owner: m.role === 'owner' }))
     .sort((a, b) => Number(b.owner) - Number(a.owner) || a.name.localeCompare(b.name, 'pt-BR'));
+
+  // Apura os jogos dos times da pessoa (o admin apura qualquer time) e lê a contagem; null = a leitura falhou.
+  const mvps = await readPlayerMvps(supabase, id, memberships.map((m) => m.team_id));
+  const mvpRows = mvps ? recentMvps(mvps) : [];
 
   const copy = photoCopy(user.name);
 
@@ -113,6 +129,32 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                 </ul>
               ) : (
                 <p className="muted">Esta pessoa ainda não está em nenhum time.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="section roomy">
+            <div className="stack">
+              <h2 className="label accent">{MVP_USER_TITLE}</h2>
+              {mvps === null ? (
+                <p className="muted">{MVP_USER_FAILED}</p>
+              ) : mvpRows.length === 0 ? (
+                <p className="muted">{NO_MVP_USER}</p>
+              ) : (
+                <>
+                  <p style={{ fontWeight: 500 }}>{mvpUserCounts(mvps.matches.length, mvps.months.length)}</p>
+                  <ul className="list cards">
+                    {mvpRows.map((e) => (
+                      <li key={`${e.kind}-${e.teamId}-${e.when}`}>
+                        <Link href={`/admin/times/${e.teamId}?ver=jogo`} prefetch={false} style={{ minHeight: 44 }}>
+                          <span style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+                            {e.kind === 'mes' ? mvpMonthLine(e.teamName, monthLabel(e.when)) : `${e.teamName} · ${dayLabel(e.when)}`}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
           </section>

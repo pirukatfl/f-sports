@@ -7,8 +7,11 @@ import {
   MVP_ADMIN_TITLE,
   MVP_NOT_MANUAL,
   MVP_READ_FAILED,
+  MVP_USER_FAILED,
+  MVP_USER_TITLE,
   NAME_ERROR,
   NO_MVP_ADMIN,
+  NO_MVP_USER,
   NO_VOTES_ADMIN,
   OWNER_BLOCKED_HELP,
   PAGE_EMPTY,
@@ -80,6 +83,8 @@ import {
   userTeams,
   voteLine,
   mvpAdminLine,
+  mvpMonthLine,
+  mvpUserCounts,
 } from '../src/lib/admin-text.ts';
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -402,4 +407,15 @@ test('MVP: apagar voto (D-19)', () => {
   assert.equal(adminFail('42501', 'mvp'), 'Só o admin pode mudar este time.');
   assert.equal(adminFail('P0002', 'mvp'), 'Este time não existe mais. Volte para a lista.');
   assert.equal(adminFail('XX000', 'mvp'), GENERIC);
+});
+
+test('MVP na página do usuário (D-13)', () => {
+  assert.equal(MVP_USER_TITLE, 'MVP');
+  assert.equal(NO_MVP_USER, 'Esta pessoa ainda não foi MVP.');
+  assert.equal(MVP_USER_FAILED, 'Não foi possível ler os MVPs desta pessoa. Recarregue a página.');
+  assert.equal(mvpUserCounts(0, 0), 'Nenhuma vez MVP');
+  assert.equal(mvpUserCounts(1, 0), '1× MVP');
+  assert.equal(mvpUserCounts(0, 1), '1× MVP do mês');
+  assert.equal(mvpUserCounts(3, 2), '3× MVP · 2× MVP do mês');
+  assert.equal(mvpMonthLine('Pelada', 'novembro de 2026'), 'MVP do mês · Pelada · novembro de 2026');
 });

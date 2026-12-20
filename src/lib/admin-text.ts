@@ -1,6 +1,8 @@
-// Textos e regras do painel /admin (fase 04.3). Só import de tipo: carregado direto pelo Node nos testes.
+// Textos e regras do painel /admin (fase 04.3). Só importa lib pura (mvp.ts): carregado direto pelo Node nos testes.
 // Toda frase que depende de dado, e todo texto de erro, mora aqui; os componentes só escolhem a função.
 // Cada bloco marcado com [P D-xx] é uma proposta do usuário: se ela cair, sai o bloco inteiro.
+
+import { mvpCounts } from './mvp.ts';
 
 // ───────── Busca e páginas (D-12, D-03) ─────────
 
@@ -415,4 +417,19 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
 /** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */
 export function adminFail(code: string | undefined, scope: AdminScope): string {
   return ERRORS.get(`${code}:${scope}`) ?? (scope === 'apagar' ? DELETE_GENERIC : GENERIC);
+}
+
+// ───────── MVP na página do usuário (fase 7, D-13) ─────────
+
+export const MVP_USER_TITLE = 'MVP';
+export const NO_MVP_USER = 'Esta pessoa ainda não foi MVP.';
+export const MVP_USER_FAILED = 'Não foi possível ler os MVPs desta pessoa. Recarregue a página.';
+
+/** "3× MVP · 2× MVP do mês"; sem nenhum: "Nenhuma vez MVP". */
+export function mvpUserCounts(matches: number, months: number): string {
+  return mvpCounts(matches, months) || 'Nenhuma vez MVP';
+}
+
+export function mvpMonthLine(team: string, month: string): string {
+  return `MVP do mês · ${team} · ${month}`;
 }
