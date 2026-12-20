@@ -13,8 +13,10 @@ import {
   dayLabel,
   monthLabel,
   monthOnTop,
+  mvpCounts,
   mvpError,
   mvpHeading,
+  recentMvps,
   showNotice,
   toAdminMvp,
   toMvpState,
@@ -225,6 +227,22 @@ test('toPlayerMvps: partidas e meses, do mais novo ao mais antigo; linha ruim ca
 test('countLabel', () => {
   assert.equal(countLabel(3, 'partida'), '3× MVP');
   assert.equal(countLabel(1, 'mes'), '1× MVP do mês');
+});
+
+test('mvpCounts e recentMvps: totais, partidas e meses juntos, do mais novo ao mais antigo, com teto', () => {
+  assert.equal(mvpCounts(0, 0), '');
+  assert.equal(mvpCounts(3, 0), '3× MVP');
+  assert.equal(mvpCounts(3, 1), '3× MVP · 1× MVP do mês');
+  const p = {
+    matches: [
+      { teamId: 't1', teamName: 'A', gameId: 'g2', day: '2026-12-10' },
+      { teamId: 't1', teamName: 'A', gameId: 'g1', day: '2026-11-05' },
+    ],
+    months: [{ teamId: 't1', teamName: 'A', month: '2026-11-01' }],
+  };
+  assert.deepEqual(recentMvps(p).map((e) => [e.kind, e.when]), [['partida', '2026-12-10'], ['partida', '2026-11-05'], ['mes', '2026-11-01']]);
+  assert.equal(recentMvps(p, 2).length, 2);
+  assert.deepEqual(recentMvps({ matches: [], months: [] }), []);
 });
 
 test('toAdminMvp: agrupa os votos por jogo e junta os MVPs do histórico', () => {

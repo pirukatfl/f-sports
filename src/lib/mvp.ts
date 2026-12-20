@@ -226,6 +226,21 @@ export function countLabel(n: number, kind: 'partida' | 'mes'): string {
   return `${n}× MVP${kind === 'mes' ? ' do mês' : ''}`;
 }
 
+/** As entradas mais novas do perfil, partidas e meses juntos (o mês pesa a data do dia 1). */
+export type MvpEntry = { kind: 'partida' | 'mes'; teamId: string; teamName: string; when: string };
+export function recentMvps(p: PlayerMvps, limit = 10): MvpEntry[] {
+  const all: MvpEntry[] = [
+    ...p.matches.map((m) => ({ kind: 'partida' as const, teamId: m.teamId, teamName: m.teamName, when: m.day })),
+    ...p.months.map((m) => ({ kind: 'mes' as const, teamId: m.teamId, teamName: m.teamName, when: m.month })),
+  ];
+  return newestFirst(all, (e) => e.when).slice(0, limit);
+}
+
+/** "3× MVP · 1× MVP do mês"; quem nunca foi MVP recebe "". */
+export function mvpCounts(matches: number, months: number): string {
+  return [matches > 0 && countLabel(matches, 'partida'), months > 0 && countLabel(months, 'mes')].filter(Boolean).join(' · ');
+}
+
 // ───────── Admin ─────────
 
 /** Votos por jogo (só o admin os recebe), com os MVPs que o histórico apurou para aquele jogo. */
