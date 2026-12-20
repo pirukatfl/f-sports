@@ -125,15 +125,15 @@ export function votersText(voters: number, eligible: number): string {
   return `${voters} de ${eligible} ${voters === 1 ? 'votou' : 'votaram'}`;
 }
 
-export const VOTE_UNTIL = 'A votação fecha à meia-noite.';
+export const VOTE_UNTIL = 'A votação fecha 24 horas depois do jogo.';
 export const NOTICE_LABEL = 'Vote no MVP';
-export const NOT_VOTER = 'Só quem jogou com vaga confirmada vota. O MVP aparece à meia-noite.';
+export const NOT_VOTER = 'Só quem jogou com vaga confirmada vota. O MVP aparece quando a votação fecha.';
 export const NO_MVP = 'Partida sem MVP: ninguém votou.';
 
 /** Confirmação do voto, pelo primeiro nome (D-11). */
 export function voteDone(name: string): string {
   const first = name.trim().split(/\s+/)[0] || name;
-  return `Voto em ${first} salvo. Dá para trocar até a meia-noite.`;
+  return `Voto em ${first} salvo. Dá para trocar até a votação fechar.`;
 }
 
 // ───────── Erros ─────────

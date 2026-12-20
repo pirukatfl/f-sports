@@ -148,7 +148,7 @@ export default async function PerfilPage({ searchParams }: Props) {
             ) : mvpCount === '' ? (
               <>
                 <h2 className="headline-md" id="meus-mvps">Ainda sem coroa</h2>
-                <p className="muted">Você ainda não foi MVP. A votação abre na hora de cada jogo e fecha à meia-noite.</p>
+                <p className="muted">Você ainda não foi MVP. A votação abre na hora de cada jogo e fica aberta por 24 horas.</p>
               </>
             ) : (
               <>

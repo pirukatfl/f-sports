@@ -101,15 +101,15 @@ test('votersText: quantos votaram de quantos', () => {
 });
 
 test('textos fixos do cartão de voto', () => {
-  assert.equal(VOTE_UNTIL, 'A votação fecha à meia-noite.');
+  assert.equal(VOTE_UNTIL, 'A votação fecha 24 horas depois do jogo.');
   assert.equal(NOTICE_LABEL, 'Vote no MVP');
-  assert.equal(NOT_VOTER, 'Só quem jogou com vaga confirmada vota. O MVP aparece à meia-noite.');
+  assert.equal(NOT_VOTER, 'Só quem jogou com vaga confirmada vota. O MVP aparece quando a votação fecha.');
   assert.equal(NO_MVP, 'Partida sem MVP: ninguém votou.');
 });
 
 test('voteDone confirma a pessoa escolhida pelo primeiro nome', () => {
-  assert.equal(voteDone('Rafael Mendes'), 'Voto em Rafael salvo. Dá para trocar até a meia-noite.');
-  assert.equal(voteDone('  Ana  '), 'Voto em Ana salvo. Dá para trocar até a meia-noite.');
+  assert.equal(voteDone('Rafael Mendes'), 'Voto em Rafael salvo. Dá para trocar até a votação fechar.');
+  assert.equal(voteDone('  Ana  '), 'Voto em Ana salvo. Dá para trocar até a votação fechar.');
 });
 
 test('mvpError: texto fixo por código, nunca texto do banco', () => {
