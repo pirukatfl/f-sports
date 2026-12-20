@@ -19,6 +19,7 @@ import {
   SEARCH_FAILED,
   SEARCH_MAX,
   VOTE_CLOSED_TAG,
+  VOTE_GONE,
   VOTE_NOT_COUNTED,
   VOTE_OPEN_TAG,
   accessBlocked,
@@ -33,6 +34,9 @@ import {
   deleteRatingsQuestion,
   deleteTeamQuestion,
   deleteTeamText,
+  deleteVoteLabel,
+  deleteVoteQuestion,
+  voteDeleted,
   emptyHelp,
   inviteBy,
   inviteUntil,
@@ -335,7 +339,7 @@ test('adminFail: texto fixo por código e escopo', () => {
   // 42501
   assert.equal(adminFail('42501', 'usuario'), 'Só o admin pode mudar isto.');
   assert.equal(adminFail('42501', 'acesso'), 'Só o admin pode mudar isto.');
-  for (const scope of ['time', 'convite', 'apagar', 'notas']) {
+  for (const scope of ['time', 'convite', 'apagar', 'notas', 'mvp']) {
     assert.equal(adminFail('42501', scope), 'Só o admin pode mudar este time.');
   }
   // usuário sumiu
@@ -349,7 +353,7 @@ test('adminFail: texto fixo por código e escopo', () => {
   assert.equal(adminFail('23514', 'usuario'), NAME_ERROR);
   assert.equal(adminFail('23514', 'time'), NAME_ERROR);
   // time sumiu
-  for (const scope of ['time', 'convite', 'apagar', 'notas']) assert.equal(adminFail('P0002', scope), TEAM_GONE);
+  for (const scope of ['time', 'convite', 'apagar', 'notas', 'mvp']) assert.equal(adminFail('P0002', scope), TEAM_GONE);
   // o que não está na tabela cai no texto genérico do escopo
   assert.equal(adminFail('23514', 'acesso'), GENERIC);
   assert.equal(adminFail('23514', 'convite'), GENERIC);
@@ -357,7 +361,7 @@ test('adminFail: texto fixo por código e escopo', () => {
   assert.equal(adminFail('23503', 'time'), GENERIC);
   // código desconhecido, ausente ou perigoso: nunca o texto do banco
   for (const code of ['XX000', undefined, '', '__proto__', 'constructor', 'toString', 'relation "teams" does not exist']) {
-    for (const scope of ['usuario', 'acesso', 'time', 'convite', 'notas']) assert.equal(adminFail(code, scope), GENERIC);
+    for (const scope of ['usuario', 'acesso', 'time', 'convite', 'notas', 'mvp']) assert.equal(adminFail(code, scope), GENERIC);
     assert.equal(adminFail(code, 'apagar'), DELETE_GENERIC);
   }
   // escopo desconhecido também cai no genérico
@@ -385,4 +389,17 @@ test('mvpAdminLine: um MVP, empate de dois e de três', () => {
   assert.equal(mvpAdminLine(['Ana'], 1), 'MVP: Ana · 1 voto');
   assert.equal(mvpAdminLine(['Ana', 'Caio'], 2), 'MVPs (empate): Ana e Caio · 2 votos');
   assert.equal(mvpAdminLine(['A', 'B', 'C'], 2), 'MVPs (empate): A, B e C · 2 votos');
+});
+
+test('MVP: apagar voto (D-19)', () => {
+  assert.equal(
+    deleteVoteQuestion('Ana Souza', 'Caio Lima'),
+    'Apagar o voto de Ana Souza em Caio Lima? Se a votação já fechou, o MVP pode mudar.',
+  );
+  assert.equal(deleteVoteLabel('Ana Souza', 'Caio Lima'), 'Apagar o voto de Ana Souza em Caio Lima');
+  assert.equal(voteDeleted('Ana Souza', 'Caio Lima'), 'Voto de Ana Souza em Caio Lima apagado.');
+  assert.equal(VOTE_GONE, 'Esse voto já tinha sido apagado. A lista foi atualizada.');
+  assert.equal(adminFail('42501', 'mvp'), 'Só o admin pode mudar este time.');
+  assert.equal(adminFail('P0002', 'mvp'), 'Este time não existe mais. Volte para a lista.');
+  assert.equal(adminFail('XX000', 'mvp'), GENERIC);
 });

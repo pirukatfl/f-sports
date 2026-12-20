@@ -353,6 +353,8 @@ export const VOTE_NOT_COUNTED = 'Não contou';
 export const NO_MVP_ADMIN = 'Sem MVP';
 export const MONTH_ADMIN_TITLE = 'MVP do mês';
 
+export const VOTE_GONE = 'Esse voto já tinha sido apagado. A lista foi atualizada.';
+
 export function voteLine(voter: string, voted: string): string {
   return `${voter} votou em ${voted}`;
 }
@@ -364,9 +366,22 @@ export function mvpAdminLine(names: string[], votes: number): string {
   return `MVPs (empate): ${names.slice(0, -1).join(', ')} e ${names[names.length - 1]} · ${count}`;
 }
 
+export function deleteVoteQuestion(voter: string, voted: string): string {
+  return `Apagar o voto de ${voter} em ${voted}? Se a votação já fechou, o MVP pode mudar.`;
+}
+
+/** Nome acessível do botão "Apagar voto" de cada linha. */
+export function deleteVoteLabel(voter: string, voted: string): string {
+  return `Apagar o voto de ${voter} em ${voted}`;
+}
+
+export function voteDeleted(voter: string, voted: string): string {
+  return `Voto de ${voter} em ${voted} apagado.`;
+}
+
 // ───────── Erros ─────────
 
-export type AdminScope = 'usuario' | 'acesso' | 'time' | 'convite' | 'apagar' | 'notas';
+export type AdminScope = 'usuario' | 'acesso' | 'time' | 'convite' | 'apagar' | 'notas' | 'mvp';
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
 const DELETE_GENERIC = 'Não foi possível apagar o time. Verifique a conexão e tente de novo.';
@@ -382,6 +397,7 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['42501:convite', ONLY_ADMIN_TEAM],
   ['42501:apagar', ONLY_ADMIN_TEAM],
   ['42501:notas', ONLY_ADMIN_TEAM],
+  ['42501:mvp', ONLY_ADMIN_TEAM],
   ['P0002:usuario', USER_GONE],
   ['P0002:acesso', USER_GONE],
   ['23503:usuario', USER_GONE],
@@ -393,6 +409,7 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['P0002:convite', TEAM_GONE],
   ['P0002:apagar', TEAM_GONE],
   ['P0002:notas', TEAM_GONE],
+  ['P0002:mvp', TEAM_GONE],
 ]);
 
 /** Texto fixo em pt-BR para um código SQLSTATE; nunca devolve texto do banco. */
