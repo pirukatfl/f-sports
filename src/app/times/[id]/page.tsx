@@ -20,6 +20,7 @@ import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { isUuid } from '@/lib/lineup';
+import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, showNotice } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
@@ -244,6 +245,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
+          {/* D-12: lembrete nas duas abas até o voto sair (a action revalida a página). Só aqui: /times não mostra nada. */}
+          {mvp && showNotice(mvp) && (
+            <section className="section" style={{ gap: 'var(--gs)' }} aria-label="Votação do MVP">
+              <Link className="btn btn-accent btn-block" href={`${base}?ver=jogo#mvp`} style={{ minHeight: 44 }}>
+                {NOTICE_LABEL}
+              </Link>
+              <p className="small muted">{VOTE_UNTIL}</p>
+            </section>
+          )}
+
           <div className="section">
             <nav className="tabs label-lg" aria-label="Ver">
               <Link href={`/times/${team.id}?ver=escalacao`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
@@ -264,6 +275,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
                 {mvp?.game?.phase === 'open' && <MvpVote game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {/* D-07: jogo fechado sem nenhum voto. Fechado com votos é o cartão do MVP (plano 07-06): entra aqui. */}
+                {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
+                  <section className="section">
+                    <p className="muted">{NO_MVP}</p>
+                  </section>
+                )}
               </div>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
