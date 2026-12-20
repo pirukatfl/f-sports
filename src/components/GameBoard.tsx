@@ -306,7 +306,7 @@ export function GameBoard({
                 <ConfirmInline
                   key="cancelar"
                   trigger="Cancelar jogo"
-                  question={cancelQuestion(live.starts_at, live.weekly)}
+                  question={cancelQuestion(live.starts_at, live.weekly === true, now)}
                   confirmLabel="Cancelar jogo"
                   cancelLabel="Manter jogo"
                   pendingLabel="Cancelando…"

@@ -59,6 +59,16 @@ mecânico; nada de sombra crescendo, brilho ou mola em painel.
   `prefers-reduced-motion: no-preference` (ou é `none`), que não há `transition: all`, `ease-in` puro nem
   `cubic-bezier(` fora dos tokens, e que nada anima `width`/`height`/`top`/`left`.
 
+- **D-12 Mais forte (2026-12-19, pedido do responsável: "preciso de animações mais chamativas", escolha "Tudo + listas"):**
+  durações sobem um degrau (`--d-state` 240, `--d-overlay` 340, `--d-moment` 560 ms) e entra `--d-stagger` 40 ms.
+  Toque encolhe mais e volta com `--ease-snap`; `:hover` sobe 2 px só com mouse. Listas (`.list`, tabela, `.todo`,
+  `.teams`) entram em onda (teto de 10 passos); rostos e banco pulam. Login e convite em cascata (`.cascade`). Aba atual
+  e presença respondida pulam. Campinho se desenha ao abrir (`clip-path`); só leitura com jogadores em onda; no editável
+  não (as vagas remontam a cada toque). Jogador escalado encaixa com anel. Sorteio: jogadores caem de 40 px com sobra,
+  onda de ~1 s. Toast cai 24 px com sobra. Continua plano: sem sombra, brilho ou blur.
+- **D-13 Campinho em pé no celular (2026-12-19):** até 639 px o campinho fica em pé, o próprio gol embaixo atacando para
+  cima; dois times, A embaixo e B em cima, sem rolagem lateral. `Pitch` passa `--x`/`--y`; o CSS troca os eixos e
+  redesenha cada traço girado. No celular o campinho se desenha de baixo para cima.
+
 ## Fora desta fase
 - View Transitions do React/Next (experimental). Animação de saída de toast e de painel (exigiria estado de saída).
-- Stagger em listas do dia a dia (Meus times, elenco, presença): abrem muitas vezes por dia (skill `choreograph`).

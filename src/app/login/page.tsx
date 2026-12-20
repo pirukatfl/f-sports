@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: Props) {
 
       <main className="workspace w-5-7">
         <section className="main section roomy" style={{ justifyContent: 'space-between' }}>
-          <div className="stack" style={{ gap: 'var(--gl)' }}>
+          <div className="stack cascade" style={{ gap: 'var(--gl)' }}>
             <div className="stack" style={{ gap: 'var(--gs)' }}>
               <span className="label accent">Entrar na quadra</span>
               <h1 className="display">Sua turma de futsal, organizada toda semana.</h1>

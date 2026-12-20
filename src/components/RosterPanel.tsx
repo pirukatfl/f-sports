@@ -2,6 +2,7 @@ import type { DragSource } from '@/lib/drag';
 import { fmt, SOURCE_LABEL } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
 import { Avatar } from './Avatar';
+import { CROWN_LABEL, Crowned } from './Crown';
 
 type Pick = { selectedId?: string | null; onSelect?: (userId: string) => void; disabled?: boolean };
 type Grip = { sourceProps: DragSource; liftingId: string | null; disabled?: boolean };
@@ -11,7 +12,7 @@ function Row({ p, me, selectedId, onSelect, disabled, grip }: { p: Player; me: b
   const cls = [me ? 'me' : '', selected ? 'sel' : '', grip?.liftingId === p.user_id ? 'lifting' : ''].filter(Boolean).join(' ') || undefined;
   const content = (
     <>
-      <Avatar src={p.avatar_url} name={p.name} />
+      {p.crown ? <Crowned src={p.avatar_url} name={p.name} kind="partida" label={CROWN_LABEL} /> : <Avatar src={p.avatar_url} name={p.name} />}
       {p.name}
       {me && <span className="muted"> (você)</span>}
       {p.role === 'owner' && <span className="tag tag-outline">Dono</span>}

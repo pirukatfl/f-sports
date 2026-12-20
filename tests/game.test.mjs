@@ -9,6 +9,7 @@ import {
   addDays,
   buttonNote,
   cancelQuestion,
+  weekAfter,
   cancelledText,
   checkGame,
   everyWeek,
@@ -740,7 +741,7 @@ test('textos do jogo: último, aberto, atualizado, cancelado e encerrado', () =>
   assert.equal(savedText('atualizado', '2026-12-17T20:00', 14), 'Jogo atualizado: qui, 17/12 às 20:00, 14 vagas.');
   assert.equal(cancelledText(THU), 'Jogo de qui, 17/12 às 20:00 cancelado.');
   assert.equal(
-    cancelQuestion(THU),
+    cancelQuestion(THU, false, '2026-12-16T12:00'),
     'Cancelar o jogo de qui, 17/12 às 20:00? A lista de presença é apagada e o time vê que foi cancelado.',
   );
   assert.equal(
@@ -842,7 +843,12 @@ test('jogo semanal: textos pelo dia da semana e checkGame só aceita true', () =
   const form = { day: '2026-12-29', time: '20:00', place: 'Quadra do Zé', reserves: '4' };
   assert.equal(checkGame({ ...form, weekly: true }, '2026-12-16T12:00', null).value.weekly, true);
   assert.equal(checkGame({ ...form, weekly: 'true' }, '2026-12-16T12:00', null).value.weekly, false);
-  assert.match(cancelQuestion('2026-12-15T20:00', true), /semana seguinte/);
+  assert.match(cancelQuestion('2026-12-15T20:00', true, '2026-12-16T12:00'), /semana seguinte/);
+  // Cancelar antes do jogo: abre a semana seguinte, nunca a própria data; depois de várias semanas, pula até passar de agora.
+  assert.equal(weekAfter('2026-12-15T20:00', '2026-12-15T10:00'), '2026-12-22T20:00');
+  assert.equal(weekAfter('2026-12-15T20:00', '2026-12-30T12:00'), '2027-01-05T20:00');
+  assert.match(cancelQuestion('2026-12-15T20:00', true, '2026-12-15T10:00'), /semana seguinte, .*22\/12.*20:00, já fica aberto, com a lista vazia/);
+  assert.doesNotMatch(cancelQuestion('2026-12-15T20:00', false, '2026-12-15T10:00'), /semana seguinte/);
   assert.match(closeQuestion('2026-12-15T20:00', true), /lista vazia/);
   assert.equal(
     presenceText('Os Boleiros', null, 'https://x/times/1/jogo'),

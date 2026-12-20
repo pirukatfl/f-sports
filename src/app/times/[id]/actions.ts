@@ -7,8 +7,10 @@ import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { createClient } from '@/lib/supabase/server';
-import { isUuid, lineupError, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
+import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { mvpError, type MvpResult } from '@/lib/mvp';
+import { writeVote } from '@/lib/mvp-write';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation } from '@/lib/team-write';
@@ -40,11 +42,14 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
   return result;
 }
 
-/** Define a posição do jogador (a RLS filtra quem não é dono para 0 linhas; writePosition confere). */
-export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+/**
+ * Posição principal e as outras do jogador. O próprio jogador muda as dele; o dono e os administradores do time, as de
+ * qualquer um (decidido em set_member_positions, 42501 nos outros casos).
+ */
+export async function setPositions(teamId: string, userId: string, main: string, extra: string[]): Promise<LineupResult> {
   const auth = await signedIn();
-  if (!auth) return { ok: false, error: lineupError('42501') };
-  const result = await writePosition(auth.supabase, teamId, userId, position, 'dono');
+  if (!auth) return { ok: false, error: positionsError('42501') };
+  const result = await writePositions(auth.supabase, teamId, userId, main, extra, 'dono');
   refreshTeam(teamId);
   return result;
 }
@@ -173,6 +178,19 @@ export async function markPresence(teamId: string, gameId: string, userId: strin
   if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: gameError(undefined, who, 'presenca') };
   const result = await writePresence(auth.supabase, gameId, userId, answer, who);
   refreshGame(teamId);
+  return result;
+}
+
+/**
+ * Voto no MVP da partida (D-06): um por jogador, trocável até a meia-noite. Quem vota nunca é argumento: vote_mvp usa a
+ * sessão (active_uid). Janela, vaga de quem vota e de quem recebe, e voto em si mesmo são recusados pelo banco.
+ */
+export async function voteMvp(teamId: string, gameId: string, votedId: string): Promise<MvpResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(votedId)) return { ok: false, msg: mvpError(undefined) };
+  const result = await writeVote(auth.supabase, gameId, votedId);
+  refreshTeam(teamId);
   return result;
 }
 

@@ -21,6 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [x] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 - [ ] **Phase 6: Movimento** - App inteiro animado com a impeccable e as skills de movimento do Emil Kowalski (mesmo padrão da fase 52 do lupa-vagas)
+- [ ] **Phase 7: MVP da partida** - Quem jogou vota no MVP no dia do jogo; o MVP aparece com foto, coroa pixel e confetes; MVP do mês, coroa no campinho, perfil e controle no /admin
 
 ## Phase Details
 
@@ -268,3 +269,29 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 4. Vários esportes e painel admin | 0/TBD | Not started | - |
 | 5. PWA e produção | 0/TBD | Not started | - |
 | 6. Movimento | 1/1 | Awaiting verification | - |
+
+### Phase 7: MVP da partida
+
+**Goal:** Quando o jogo termina no dia, quem participou vota no MVP da partida; os MVPs das partidas aparecem sempre com a foto de perfil, uma coroa na cabeça caída um pouco para a direita e confetes
+**Requirements**: MVP-01, MVP-02, MVP-03, MVP-04, MVP-05, MVP-06, MVP-07, MVP-08, MVP-09, MVP-10, MVP-11, MVP-12
+**Depends on:** Phase 6
+**Plans:** 8/8 plans executed
+
+Plans:
+**Wave 1**
+- [x] 07-01-PLAN.md — banco: migration da votação, apuração congelada, MVP do mês, admin; prova local e 07-verify.sql — wave 1
+- [x] 07-02-PLAN.md — regras e textos puros do MVP com testes (`src/lib/mvp.ts`) e leitura/gravação (`src/lib/mvp-write.ts`) — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 07-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 (TUDO CERTO) — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 07-04-PLAN.md — card de voto na aba Jogo, aviso "Vote no MVP" no topo do time e action `voteMvp` — wave 3
+- [x] 07-05-PLAN.md — /admin: seção "MVP das partidas" na aba Jogo, quem votou em quem e apagar voto — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 07-06-PLAN.md — revelação: card do MVP com coroa pixel e confetes, MVP do mês e histórico; segundo momento autoral na regra — wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 07-07-PLAN.md — coroa no campinho, banco, elenco e painel do jogador até o próximo jogo (também no /admin) — wave 5
+- [x] 07-08-PLAN.md — MVPs no /perfil e em /admin/usuarios/[id]; linha das telas do MVP no CLAUDE.md — wave 5

@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import {
   BLOCK_KEEPS,
   CUT_SEARCH,
+  MONTH_ADMIN_TITLE,
+  MVP_ADMIN_TITLE,
+  MVP_NOT_MANUAL,
+  MVP_READ_FAILED,
+  MVP_USER_FAILED,
+  MVP_USER_TITLE,
   NAME_ERROR,
+  NO_MVP_ADMIN,
+  NO_MVP_USER,
+  NO_VOTES_ADMIN,
   OWNER_BLOCKED_HELP,
   PAGE_EMPTY,
   PAGE_SIZE,
@@ -12,6 +21,10 @@ import {
   REVOKE_GONE,
   SEARCH_FAILED,
   SEARCH_MAX,
+  VOTE_CLOSED_TAG,
+  VOTE_GONE,
+  VOTE_NOT_COUNTED,
+  VOTE_OPEN_TAG,
   accessBlocked,
   accessFreed,
   accessSince,
@@ -24,6 +37,9 @@ import {
   deleteRatingsQuestion,
   deleteTeamQuestion,
   deleteTeamText,
+  deleteVoteLabel,
+  deleteVoteQuestion,
+  voteDeleted,
   emptyHelp,
   inviteBy,
   inviteUntil,
@@ -65,6 +81,10 @@ import {
   userCardLabel,
   userSince,
   userTeams,
+  voteLine,
+  mvpAdminLine,
+  mvpMonthLine,
+  mvpUserCounts,
 } from '../src/lib/admin-text.ts';
 
 const GENERIC = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -324,7 +344,7 @@ test('adminFail: texto fixo por código e escopo', () => {
   // 42501
   assert.equal(adminFail('42501', 'usuario'), 'Só o admin pode mudar isto.');
   assert.equal(adminFail('42501', 'acesso'), 'Só o admin pode mudar isto.');
-  for (const scope of ['time', 'convite', 'apagar', 'notas']) {
+  for (const scope of ['time', 'convite', 'apagar', 'notas', 'mvp']) {
     assert.equal(adminFail('42501', scope), 'Só o admin pode mudar este time.');
   }
   // usuário sumiu
@@ -338,7 +358,7 @@ test('adminFail: texto fixo por código e escopo', () => {
   assert.equal(adminFail('23514', 'usuario'), NAME_ERROR);
   assert.equal(adminFail('23514', 'time'), NAME_ERROR);
   // time sumiu
-  for (const scope of ['time', 'convite', 'apagar', 'notas']) assert.equal(adminFail('P0002', scope), TEAM_GONE);
+  for (const scope of ['time', 'convite', 'apagar', 'notas', 'mvp']) assert.equal(adminFail('P0002', scope), TEAM_GONE);
   // o que não está na tabela cai no texto genérico do escopo
   assert.equal(adminFail('23514', 'acesso'), GENERIC);
   assert.equal(adminFail('23514', 'convite'), GENERIC);
@@ -346,9 +366,56 @@ test('adminFail: texto fixo por código e escopo', () => {
   assert.equal(adminFail('23503', 'time'), GENERIC);
   // código desconhecido, ausente ou perigoso: nunca o texto do banco
   for (const code of ['XX000', undefined, '', '__proto__', 'constructor', 'toString', 'relation "teams" does not exist']) {
-    for (const scope of ['usuario', 'acesso', 'time', 'convite', 'notas']) assert.equal(adminFail(code, scope), GENERIC);
+    for (const scope of ['usuario', 'acesso', 'time', 'convite', 'notas', 'mvp']) assert.equal(adminFail(code, scope), GENERIC);
     assert.equal(adminFail(code, 'apagar'), DELETE_GENERIC);
   }
   // escopo desconhecido também cai no genérico
   assert.equal(adminFail('42501', '__proto__'), GENERIC);
+});
+
+test('MVP da partida: textos do painel (D-19)', () => {
+  assert.equal(MVP_ADMIN_TITLE, 'MVP das partidas');
+  assert.equal(
+    MVP_NOT_MANUAL,
+    'O MVP sai só dos votos. Aqui você vê quem votou em quem e pode apagar um voto; se a votação já fechou, a apuração é refeita.',
+  );
+  assert.equal(MVP_READ_FAILED, 'Não foi possível ler a votação do MVP. Verifique a conexão e recarregue.');
+  assert.equal(NO_VOTES_ADMIN, 'Nenhum voto de MVP neste time ainda.');
+  assert.equal(VOTE_OPEN_TAG, 'Votação aberta');
+  assert.equal(VOTE_CLOSED_TAG, 'Votação fechada');
+  assert.equal(VOTE_NOT_COUNTED, 'Não contou');
+  assert.equal(NO_MVP_ADMIN, 'Sem MVP');
+  assert.equal(MONTH_ADMIN_TITLE, 'MVP do mês');
+  assert.equal(voteLine('Ana Souza', 'Caio Lima'), 'Ana Souza votou em Caio Lima');
+});
+
+test('mvpAdminLine: um MVP, empate de dois e de três', () => {
+  assert.equal(mvpAdminLine(['Ana'], 3), 'MVP: Ana · 3 votos');
+  assert.equal(mvpAdminLine(['Ana'], 1), 'MVP: Ana · 1 voto');
+  assert.equal(mvpAdminLine(['Ana', 'Caio'], 2), 'MVPs (empate): Ana e Caio · 2 votos');
+  assert.equal(mvpAdminLine(['A', 'B', 'C'], 2), 'MVPs (empate): A, B e C · 2 votos');
+});
+
+test('MVP: apagar voto (D-19)', () => {
+  assert.equal(
+    deleteVoteQuestion('Ana Souza', 'Caio Lima'),
+    'Apagar o voto de Ana Souza em Caio Lima? Se a votação já fechou, o MVP pode mudar.',
+  );
+  assert.equal(deleteVoteLabel('Ana Souza', 'Caio Lima'), 'Apagar o voto de Ana Souza em Caio Lima');
+  assert.equal(voteDeleted('Ana Souza', 'Caio Lima'), 'Voto de Ana Souza em Caio Lima apagado.');
+  assert.equal(VOTE_GONE, 'Esse voto já tinha sido apagado. A lista foi atualizada.');
+  assert.equal(adminFail('42501', 'mvp'), 'Só o admin pode mudar este time.');
+  assert.equal(adminFail('P0002', 'mvp'), 'Este time não existe mais. Volte para a lista.');
+  assert.equal(adminFail('XX000', 'mvp'), GENERIC);
+});
+
+test('MVP na página do usuário (D-13)', () => {
+  assert.equal(MVP_USER_TITLE, 'MVP');
+  assert.equal(NO_MVP_USER, 'Esta pessoa ainda não foi MVP.');
+  assert.equal(MVP_USER_FAILED, 'Não foi possível ler os MVPs desta pessoa. Recarregue a página.');
+  assert.equal(mvpUserCounts(0, 0), 'Nenhuma vez MVP');
+  assert.equal(mvpUserCounts(1, 0), '1× MVP');
+  assert.equal(mvpUserCounts(0, 1), '1× MVP do mês');
+  assert.equal(mvpUserCounts(3, 2), '3× MVP · 2× MVP do mês');
+  assert.equal(mvpMonthLine('Pelada', 'novembro de 2026'), 'MVP do mês · Pelada · novembro de 2026');
 });

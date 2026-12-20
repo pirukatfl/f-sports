@@ -11,7 +11,9 @@ import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameDate, localValue } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
-import { isUuid } from '@/lib/lineup';
+import { extraPositions, isUuid } from '@/lib/lineup';
+import { crownedIds } from '@/lib/mvp';
+import { readAdminMvp, readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
@@ -21,9 +23,10 @@ import { GameSection } from './GameSection';
 import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
+import { MvpSection } from './MvpSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPosition } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -53,7 +56,7 @@ export default async function AdminTeamPage({
   const base = `/admin/times/${id}`;
 
   // Por função: a RLS de `teams` só mostra os times do próprio admin, e "Seus times" depende disso.
-  const [teamRes, membersRes] = await Promise.all([
+  const [teamRes, membersRes, extraRes] = await Promise.all([
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
       .from('team_members')
@@ -61,8 +64,10 @@ export default async function AdminTeamPage({
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
+    // As outras posições de cada jogador ("também joga"); a principal fica em team_members.position.
+    supabase.from('team_member_positions').select('user_id, position').eq('team_id', id),
   ]);
-  if (teamRes.error || membersRes.error) throw new Error('admin: leitura falhou');
+  if (teamRes.error || membersRes.error || extraRes.error) throw new Error('admin: leitura falhou');
   const team = teamRes.data as AdminTeamRow | null;
   if (!team) notFound();
   const members = membersRes.data;
@@ -71,7 +76,7 @@ export default async function AdminTeamPage({
   const wantsSheets = view === 'elenco' || view === 'sorteio' || view === 'notas';
   // ?jogador= só vale para alguém do elenco; qualquer outro valor é ignorado e só a lista aparece.
   const openId = view === 'notas' && typeof jogador === 'string' && members.some((m) => m.user_id === jogador) ? jogador : null;
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes] = await Promise.all([
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp, crownMvp] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -95,6 +100,10 @@ export default async function AdminTeamPage({
     readUser(supabase, team.owner_id),
     // A única leitura que diz quem deu cada nota (D-07): só aqui, só com alguém do elenco aberto.
     openId ? supabase.rpc('admin_player_ratings', { p_team: id, p_rated: openId }) : null,
+    // Quem votou em quem no MVP (D-09, D-19): só aqui. Devolve null em vez de lançar, então não entra na checagem de erro.
+    view === 'jogo' ? readAdminMvp(supabase, id) : null,
+    // Coroa do MVP da última partida na aba Elenco (D-14): mesma leitura da página do time. Devolve null em vez de lançar.
+    view === 'elenco' ? readMvp(supabase, id, false) : null,
   ]);
   if (
     sportRes.error ||
@@ -123,12 +132,15 @@ export default async function AdminTeamPage({
   const sheets: Record<string, SheetData> = Object.fromEntries(
     members.map((m) => [m.user_id, buildSheet(skills, selfRes?.data ?? [], statsRes?.data ?? [], m.user_id)]),
   );
+  const crowned = new Set(crownedIds(crownMvp));
+  const order = positionsRes.data.map((p) => p.key);
   const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
       role: m.role,
       position: m.position,
+      extra: extraPositions(extraRes.data.filter((x) => x.user_id === m.user_id).map((x) => x.position), m.position, order),
       number: m.number,
       slot: m.slot,
       side: m.side === 2 ? 2 : 1,
@@ -136,21 +148,25 @@ export default async function AdminTeamPage({
       avatar_url: prof?.avatar_url ?? null,
       overall: sheets[m.user_id].shown,
       source: sheets[m.user_id].source,
+      crown: crowned.has(m.user_id),
     };
   });
 
   let content: React.ReactNode;
   if (view === 'jogo') {
     content = (
-      <GameSection
-        teamId={team.id}
-        game={game}
-        list={list}
-        past={past ?? { places: [], cancelled: false }}
-        players={players}
-        config={config}
-        now={localValue(new Date())}
-      />
+      <>
+        <GameSection
+          teamId={team.id}
+          game={game}
+          list={list}
+          past={past ?? { places: [], cancelled: false }}
+          players={players}
+          config={config}
+          now={localValue(new Date())}
+        />
+        <MvpSection teamId={team.id} data={mvp} />
+      </>
     );
   } else if (view === 'time') {
     const others = players.filter((p) => p.user_id !== team.owner_id);
@@ -231,7 +247,7 @@ export default async function AdminTeamPage({
         lineupTwo={team.lineup_two}
         teamName={team.name}
         players={players}
-        actions={{ move: moveToSlot, position: setPosition, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo, manager: setManager }}
+        actions={{ move: moveToSlot, positions: setPositions, number: setNumber, remove: removeMember, formation: saveTeamFormation, two: setLineupTwo, manager: setManager }}
         who="admin"
         legend={<span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>}
         rosterHead={

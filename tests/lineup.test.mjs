@@ -13,9 +13,13 @@ import {
   destLabel,
   ownerHint,
   parsePosition,
+  parsePositions,
+  extraPositions,
+  alsoPlays,
+  positionsDone,
+  positionsError,
   parseNumber,
   numberTaken,
-  positionAllowed,
 } from '../src/lib/lineup.ts';
 
 const base = { avatar_url: null, overall: null };
@@ -92,6 +96,10 @@ test('spotLabel com a sugestão da vaga (textos da fase 2)', () => {
   assert.equal(spotLabel(3, FUTSAL[3], undefined, undefined), 'Slot 3, ALA: vago.');
 });
 
+test('spotLabel diz quem é o MVP da partida (a coroa sozinha não é lida)', () => {
+  assert.equal(spotLabel(1, FUTSAL[1], { ...A, crown: true }, undefined), 'Slot 1, GOL: Ana Souza, número 10, MVP da partida. Selecionar.');
+});
+
 test('spotLabel sem sugestão omite a posição', () => {
   assert.equal(spotLabel(3, null, undefined, undefined), 'Slot 3: vago.');
   assert.equal(spotLabel(3, null, undefined, C), 'Mandar Caio Reis para o slot 3 (vago).');
@@ -141,12 +149,36 @@ test('numberTaken', () => {
   assert.equal(numberTaken('Bruno Lima'), 'Número já usado por Bruno Lima. Escolha outro.');
 });
 
-test('positionAllowed: só posição ativa, ou a que o jogador já tem (WR-07)', () => {
-  assert.equal(positionAllowed('ALA', 'FIX', true), true);
-  assert.equal(positionAllowed('ALA', 'FIX', false), false);
-  assert.equal(positionAllowed('ALA', null, false), false);
-  // Quem já tem a posição desativada continua com ela.
-  assert.equal(positionAllowed('ALA', 'ALA', false), true);
+// Várias posições: a regra "só posição ativa, ou a que o jogador já tem" (WR-07) mora em set_member_positions
+// (.planning/quick/prova-posicoes.mjs); aqui ficam o formato e os textos.
+test('parsePositions: principal no formato certo, as outras sem ela e sem repetir', () => {
+  assert.deepEqual(parsePositions('ALA', ['GOL', 'ALA', 'GOL', 'PIV']), { main: 'ALA', extra: ['GOL', 'PIV'] });
+  assert.deepEqual(parsePositions('GOL', []), { main: 'GOL', extra: [] });
+  for (const [m, e] of [[null, []], ['gol', []], ['ALA', null], ['ALA', 'GOL'], ['ALA', ['gol']], ['ALA', [1]], ['ALA', Array(16).fill('GOL')]]) {
+    assert.equal(parsePositions(m, e), null, JSON.stringify([m, e]));
+  }
+});
+
+test('extraPositions: na ordem do esporte, sem a principal; desativada no fim', () => {
+  assert.deepEqual(extraPositions(['PIV', 'GOL', 'ALA', 'PIV'], 'ALA', ['GOL', 'FIX', 'ALA', 'PIV']), ['GOL', 'PIV']);
+  assert.deepEqual(extraPositions(['ZAG', 'PIV', 'ABC'], null, ['GOL', 'PIV']), ['PIV', 'ABC', 'ZAG']);
+  assert.deepEqual(extraPositions([], 'GOL', ['GOL']), []);
+});
+
+test('alsoPlays, positionsDone e positionsError', () => {
+  assert.equal(alsoPlays(undefined), null);
+  assert.equal(alsoPlays([]), null);
+  assert.equal(alsoPlays(['GOL']), 'Também joga GOL.');
+  assert.equal(alsoPlays(['ALA', 'GOL']), 'Também joga ALA e GOL.');
+  assert.equal(alsoPlays(['FIX', 'ALA', 'GOL']), 'Também joga FIX, ALA e GOL.');
+  assert.equal(positionsDone('ALA', []), 'Posição salva: ALA.');
+  assert.equal(positionsDone('ALA', ['GOL', 'PIV']), 'Posições salvas: ALA, GOL, PIV.');
+  assert.equal(positionsError('42501'), 'Só o próprio jogador, o dono e os administradores do time mudam as posições.');
+  assert.equal(positionsError('42501', 'admin'), 'Só o admin pode mudar este time.');
+  assert.equal(positionsError('23503'), 'Essa posição não existe neste esporte. A lista foi atualizada.');
+  assert.equal(positionsError('22023'), 'Escolha a posição principal.');
+  assert.equal(positionsError('P0002'), 'Esse jogador não está mais no time. A lista foi atualizada.');
+  assert.equal(positionsError(undefined), 'Não foi possível salvar. Verifique a conexão e tente de novo.');
 });
 
 // Fase 04.3 (plano 02): as mesmas regras servem ao dono e ao admin, com a voz de quem usa.
@@ -260,4 +292,26 @@ test('goalBlock: a vaga do gol é do goleiro', () => {
   assert.equal(put('g', null, null, inGoal), null);
   const swapped = inGoal.map((p) => (p.user_id === 'g' ? { ...p, slot: 2 } : p.user_id === 'b' ? { ...p, slot: 1 } : p));
   assert.match(lineup.goalBlock(inGoal, swapped, 'GOL', null), /Gil/);
+});
+
+test('goalBlock: goleiro também é quem tem a posição de goleiro entre as outras', () => {
+  const squad = [
+    { user_id: 'f', name: 'Fábio Reis', position: 'ALA', extra: ['GOL'], slot: null },
+    { user_id: 'a', name: 'Ana', position: 'ALA', slot: null },
+    { user_id: 'b', name: 'Bia', position: 'PIV', extra: ['FIX'], slot: 2 },
+  ];
+  const put = (who, slot, list = null) =>
+    lineup.goalBlock(squad, squad.map((p) => (p.user_id === who ? { ...p, slot } : p)), 'GOL', list);
+  // Fábio tem GOL nas outras: está disponível para o gol, e ele mesmo pode ir.
+  assert.match(put('a', 1), /Fábio está disponível/);
+  assert.equal(put('f', 1), null);
+  assert.equal(put('f', 101), null);
+  // Outras posições sem GOL não contam.
+  assert.match(put('b', 1), /Fábio/);
+  // Com jogo: quem confirmou na linha não é goleiro neste jogo; sem confirmação, não está disponível.
+  assert.equal(put('a', 1, [{ user_id: 'f', answer: 'line', wait: 0 }]), null);
+  assert.equal(put('a', 1, []), null);
+  // Sem goleiro nenhum, qualquer um.
+  const none = squad.map((p) => ({ ...p, extra: [] }));
+  assert.equal(lineup.goalBlock(none, none.map((p) => (p.user_id === 'a' ? { ...p, slot: 1 } : p)), 'GOL', null), null);
 });

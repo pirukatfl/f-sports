@@ -563,8 +563,17 @@ export function cancelledText(when: string): string {
   return `Jogo de ${gameDate(when)} cancelado.`;
 }
 
-export function cancelQuestion(when: string, weekly = false): string {
-  const next = weekly ? ' O da semana seguinte abre sozinho.' : '';
+/** O jogo semanal que abre ao cancelar `when`: 7 dias depois, pulando semanas até passar de `now` (igual a cancel_team_game). */
+export function weekAfter(when: string, now: string): string {
+  const local = toLocal(when);
+  const time = local.slice(11, 16);
+  let day = addDays(local.slice(0, 10), 7);
+  while (`${day}T${time}` <= now) day = addDays(day, 7);
+  return `${day}T${time}`;
+}
+
+export function cancelQuestion(when: string, weekly: boolean, now: string): string {
+  const next = weekly ? ` O da semana seguinte, ${gameDate(weekAfter(when, now))}, já fica aberto, com a lista vazia.` : '';
   return `Cancelar o jogo de ${gameDate(when)}? A lista de presença é apagada e o time vê que foi cancelado.${next}`;
 }
 

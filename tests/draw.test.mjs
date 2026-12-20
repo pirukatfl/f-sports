@@ -10,6 +10,7 @@ import {
   DRAW_STALE,
   balanceText,
   draw,
+  gamePositions,
   movePick,
   drawDate,
   drawStale,
@@ -164,10 +165,12 @@ test('melhores: só o lado 1, com as T notas mais altas', () => {
     const score = new Map(players.map((p) => [p.id, p.score ?? 70]));
     const picks = draw(players, 'melhores', FUTSAL, rng);
     assert.equal(onSide(picks, 2).length, 0);
-    assert.equal(onSide(picks, 1).length, Math.min(n, 5));
+    // Goleiro que só joga no gol e sobrou fica nas reservas: só um deles entra.
+    const pure = players.filter((p) => p.position === 'GOL').length;
+    assert.equal(onSide(picks, 1).length, Math.min(n - Math.max(0, pure - 1), 5));
     // O melhor goleiro entra no gol qualquer que seja a nota; a regra das notas vale para os outros.
     const lowestIn = Math.min(...onSide(picks, 1).filter((p) => !(p.slot === 1 && players.find((q) => q.id === p.user_id).position === 'GOL')).map((p) => score.get(p.user_id)));
-    const highestOut = Math.max(0, ...onSide(picks, null).map((p) => score.get(p.user_id)));
+    const highestOut = Math.max(0, ...onSide(picks, null).filter((p) => players.find((q) => q.id === p.user_id).position !== 'GOL').map((p) => score.get(p.user_id)));
     assert.ok(lowestIn >= highestOut);
   }
 });
@@ -413,4 +416,127 @@ test('movePick: leva para a vaga, troca com quem estava e manda para as reservas
   assert.deepEqual(movePick(picks, 'c', 3)[2], { user_id: 'c', side: 1, slot: 3 });
   assert.deepEqual(movePick(picks, 'b', null)[1], { user_id: 'b', side: null, slot: null });
   assert.deepEqual(movePick(picks, 'x', 1), picks);
+});
+
+// ───────── Várias posições: o gol é de quem tem a sigla do goleiro ─────────
+
+const P = (n, score, position, extra) => ({ id: id(n), score, position, ...(extra ? { extra } : {}) });
+const where = (picks, n) => picks.find((p) => p.user_id === id(n));
+
+test('goleiro que só joga no gol e sobrou vai para as reservas, em todos os modos', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const players = [P(1, 60, 'GOL'), P(2, 90, 'GOL'), P(3, 80, 'GOL'), ...[50, 55, 60, 65, 70, 75, 85].map((s, i) => P(i + 4, s, 'ALA'))];
+    for (const mode of MODES) {
+      const picks = draw(players, mode, FUTSAL, mulberry32(seed));
+      const gks = [1, 2, 3].map((n) => where(picks, n));
+      const inGoal = gks.filter((p) => p.slot === 1);
+      assert.equal(inGoal.length, mode === 'melhores' ? 1 : 2, `semente ${seed} ${mode}`);
+      // Nenhum goleiro puro na linha: ou no gol, ou nas reservas.
+      for (const g of gks) assert.ok(g.slot === 1 || g.side === null, `semente ${seed} ${mode}: goleiro na linha`);
+      if (mode !== 'melhores') assert.deepEqual(inGoal.map((p) => p.side).sort(), [1, 2]);
+    }
+  }
+  // Melhores: o goleiro de nota mais alta.
+  const best = draw([P(1, 60, 'GOL'), P(2, 90, 'GOL'), P(3, 70, 'ALA'), P(4, 70, 'PIV')], 'melhores', FUTSAL, mulberry32(1));
+  assert.deepEqual(where(best, 2), { user_id: id(2), side: 1, slot: 1 });
+  assert.deepEqual(where(best, 1), { user_id: id(1), side: null, slot: null });
+});
+
+test('goleiro que também joga na linha vai para a linha quando o gol já tem dono', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    // 2 goleiros puros, 1 GOL + ALA e 7 de linha: 10 jogadores, todos jogam.
+    const players = [P(1, 60, 'GOL'), P(2, 70, 'GOL'), P(3, 99, 'GOL', ['ALA']), ...[50, 55, 60, 65, 70, 75, 85].map((s, i) => P(i + 4, s, 'FIX'))];
+    for (const mode of ['equilibrado', 'aleatorio']) {
+      const picks = draw(players, mode, FUTSAL, mulberry32(seed));
+      assert.deepEqual([where(picks, 1).slot, where(picks, 2).slot], [1, 1], `semente ${seed} ${mode}`);
+      assert.notEqual(where(picks, 1).side, where(picks, 2).side);
+      const flex = where(picks, 3);
+      assert.ok(flex.side !== null && flex.slot !== 1, `semente ${seed} ${mode}: GOL + ALA joga na linha`);
+    }
+    // Melhores: o goleiro puro no gol, e o GOL + ALA entra pela nota (a mais alta), na linha.
+    const best = draw(players, 'melhores', FUTSAL, mulberry32(seed));
+    assert.equal(where(best, 2).slot, 1);
+    assert.equal(where(best, 1).side, null);
+    assert.ok(where(best, 3).side === 1 && where(best, 3).slot !== 1);
+  }
+  // Na linha, ele vai para a vaga sugerida de uma das outras posições (ALA = vaga 3 ou 4).
+  const line = draw([P(1, 50, 'GOL'), P(2, 99, 'GOL', ['ALA']), P(3, 40, 'FIX'), P(4, 40, 'PIV'), P(5, 40, null)], 'melhores', FUTSAL, mulberry32(2));
+  assert.equal(where(line, 1).slot, 1);
+  assert.ok([3, 4].includes(where(line, 2).slot));
+});
+
+test('com 2 ou mais goleiros, um de cada lado em todos os modos de 2 times (principal ou não)', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const rng = mulberry32(seed);
+    const n = 4 + Math.floor(rng() * 14);
+    const players = Array.from({ length: n }, (_, i) => {
+      const score = 40 + Math.floor(rng() * 60);
+      if (i === 0) return P(1, score, 'GOL');
+      if (i === 1) return P(2, score, 'ALA', ['GOL']); // goleiro só nas outras posições
+      if (i === 2 && seed % 2) return P(3, score, 'GOL', ['PIV']);
+      return P(i + 1, score, ['FIX', 'ALA', 'PIV', null][Math.floor(rng() * 4)]);
+    });
+    const keeper = (p) => p.position === 'GOL' || (p.extra ?? []).includes('GOL');
+    for (const mode of ['equilibrado', 'aleatorio']) {
+      const picks = draw(players, mode, FUTSAL, rng);
+      for (const side of [1, 2]) {
+        const goal = onSide(picks, side).find((p) => p.slot === 1);
+        assert.ok(goal && keeper(players.find((q) => q.id === goal.user_id)), `semente ${seed} ${mode}: lado ${side} sem goleiro no gol`);
+      }
+    }
+  }
+});
+
+test('sem goleiro, o gol é de qualquer um; com 1 goleiro, só um lado tem goleiro', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const none = [50, 60, 70, 80, 90, 55, 65, 75, 85, 95].map((s, i) => P(i + 1, s, ['FIX', 'ALA', 'PIV'][i % 3], ['ALA']));
+    for (const mode of MODES) {
+      const picks = draw(none, mode, FUTSAL, mulberry32(seed));
+      for (const side of mode === 'melhores' ? [1] : [1, 2]) assert.ok(onSide(picks, side).some((p) => p.slot === 1), `${mode} lado ${side}`);
+    }
+    const one = [P(1, 50, 'ALA', ['GOL']), ...[60, 70, 80, 90, 55, 65, 75, 85, 95].map((s, i) => P(i + 2, s, 'FIX'))];
+    const picks = draw(one, 'equilibrado', FUTSAL, mulberry32(seed));
+    assert.equal(where(picks, 1).slot, 1);
+    const other = where(picks, 1).side === 1 ? 2 : 1;
+    assert.ok(onSide(picks, other).some((p) => p.slot === 1));
+  }
+});
+
+test('vagas do lado: a posição sugerida casa primeiro com a principal, depois com as outras', () => {
+  const players = [
+    P(1, 70, 'GOL'),
+    P(2, 99, 'ALA', ['PIV']), // ALA principal: fica com uma vaga de ALA
+    P(3, 50, 'FIX', ['PIV']), // FIX principal: a vaga 2, mesmo com PIV vaga nas outras
+    P(4, 60, null),
+    P(5, 80, 'ALA'),
+  ];
+  const slots = draw(players, 'melhores', FUTSAL, mulberry32(4)).map((p) => p.slot);
+  assert.equal(slots[0], 1);
+  assert.equal(slots[2], 2); // FIX principal vence a outra posição dele
+  assert.deepEqual([slots[1], slots[4]].sort(), [3, 4]);
+  assert.equal(slots[3], 5);
+  // Sem FIX principal, a vaga 2 vai para quem tem FIX nas outras, mesmo com nota mais baixa.
+  const extras = draw([P(1, 70, 'GOL'), P(2, 40, 'ALA', ['FIX']), P(3, 90, 'ALA'), P(4, 85, 'ALA'), P(5, 80, null)], 'melhores', FUTSAL, mulberry32(4));
+  assert.equal(where(extras, 2).slot, 2);
+});
+
+test('gamePositions: posições do sorteio de um jogo, a principal primeiro', () => {
+  const present = [
+    { user_id: 'a', position: 'GOL', extra: ['ALA'] }, // sem resposta: conta como goleiro enquanto faltar
+    { user_id: 'b', position: 'ALA', extra: ['GOL'] }, // respondeu linha: o gol sai
+    { user_id: 'c', position: 'FIX' }, // confirmou no gol: só o gol, neste jogo
+    { user_id: 'd', position: 'PIV', extra: ['GOL', 'PIV'] }, // sem resposta, mas já há 2 goleiros
+    { user_id: 'e', position: null },
+  ];
+  const list = [
+    { user_id: 'b', answer: 'line', wait: 0 },
+    { user_id: 'c', answer: 'goal', wait: 0 },
+  ];
+  const got = gamePositions(present, list, 'GOL');
+  assert.deepEqual(Object.fromEntries(got), { a: ['GOL', 'ALA'], b: ['ALA'], c: ['GOL'], d: ['PIV'], e: [] });
+  // Sem sigla de goleiro: todas, sem mudar nada.
+  assert.deepEqual(gamePositions(present, list, null).get('b'), ['ALA', 'GOL']);
+  // Na espera do gol: não tem vaga no gol, conta pelas posições enquanto faltar goleiro.
+  const wait = gamePositions([{ user_id: 'x', position: 'ALA', extra: ['GOL'] }], [{ user_id: 'x', answer: 'goal', wait: 1 }], 'GOL');
+  assert.deepEqual(wait.get('x'), ['ALA', 'GOL']);
 });

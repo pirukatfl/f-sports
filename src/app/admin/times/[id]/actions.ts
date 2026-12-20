@@ -3,12 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, adminFail, isMissingRpc, isStamp, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked } from '@/lib/admin-text';
+import { NAME_ERROR, RATINGS_GONE, REVOKE_GONE, VOTE_GONE, adminFail, isMissingRpc, isStamp, nameSaved, passBlocked, passLeft, passed, ratingsDeleted, revoked, voteDeleted } from '@/lib/admin-text';
 import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
-import { writeLineupTwo, writeManager, writeNumber, writePosition, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -129,10 +129,10 @@ export async function moveToSlot(teamId: string, userId: string, slot: number | 
   return lineupWrite(supabase, teamId, () => writeSlot(supabase, teamId, userId, slot, side, 'admin'));
 }
 
-/** Posição de qualquer jogador de qualquer time (D-08). */
-export async function setPosition(teamId: string, userId: string, position: string): Promise<LineupResult> {
+/** Posição principal e as outras de qualquer jogador de qualquer time (D-08). */
+export async function setPositions(teamId: string, userId: string, main: string, extra: string[]): Promise<LineupResult> {
   const supabase = await requireAdmin();
-  return lineupWrite(supabase, teamId, () => writePosition(supabase, teamId, userId, position, 'admin'));
+  return lineupWrite(supabase, teamId, () => writePositions(supabase, teamId, userId, main, extra, 'admin'));
 }
 
 /** Marca ou desmarca um administrador do time em qualquer time (D-14, D-01). O banco confere is_admin() de novo. */
@@ -347,4 +347,36 @@ export async function deleteRatings(teamId: string, raterId: string, ratedId: st
   if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'notas') };
   if (data === 0) return { ok: false, gone: true, msg: RATINGS_GONE };
   return { ok: true, msg: ratingsDeleted(nameOf(raterId), nameOf(ratedId)) };
+}
+
+// ───────── Votos do MVP (D-19) ─────────
+
+export type MvpVoteResult = { ok: boolean; msg: string; /** O voto já não existia: a lista foi atualizada, não é falha. */ gone?: boolean };
+
+/**
+ * Apaga o voto de `voterId` no MVP de um jogo. Só admin_delete_mvp_vote apaga; se a votação já fechou, o banco refaz a
+ * apuração. Não existe action para escolher um MVP: ele sai só dos votos. Os nomes da frase vêm do banco, nunca da tela.
+ */
+export async function deleteMvpVote(teamId: string, gameId: string, voterId: string): Promise<MvpVoteResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(voterId)) return { ok: false, msg: adminFail(undefined, 'mvp') };
+  const found = await anyTeam(supabase, teamId);
+  if (!found.team) {
+    refresh(teamId);
+    return { ok: false, msg: adminFail(found.code, 'mvp') };
+  }
+  // Antes de apagar: depois, a linha e o nome de quem recebeu o voto já não se leem.
+  const { data: vote } = await supabase.from('game_mvp_votes').select('voted_id').eq('game_id', gameId).eq('voter_id', voterId).maybeSingle();
+  const votedId = (vote as { voted_id: string } | null)?.voted_id;
+  const ids = votedId ? [voterId, votedId] : [voterId];
+  const { data: people } = await supabase.from('profiles').select('id, name').in('id', ids);
+  const nameOf = (id: string | undefined) => (people as { id: string; name: string }[] | null)?.find((p) => p.id === id)?.name ?? 'Esta pessoa';
+
+  const { data, error } = await supabase.rpc('admin_delete_mvp_vote', { p_game: gameId, p_voter: voterId });
+  // Com ou sem sucesso: a lista da tela pode estar velha. Contagens de MVP do perfil mudam com o resultado.
+  refresh(teamId);
+  revalidatePath('/perfil');
+  if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'mvp') };
+  if (data === 0) return { ok: false, gone: true, msg: VOTE_GONE };
+  return { ok: true, msg: voteDeleted(nameOf(voterId), nameOf(votedId)) };
 }

@@ -7,6 +7,9 @@ import { GameBoard } from '@/components/GameBoard';
 import { GameStrip } from '@/components/GameStrip';
 import { InviteButton } from '@/components/InviteButton';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
+import { MvpCard } from '@/components/MvpCard';
+import { MvpHistory } from '@/components/MvpHistory';
+import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { RatingsOpen } from '@/components/RatingsOpen';
@@ -18,7 +21,9 @@ import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
-import { isUuid } from '@/lib/lineup';
+import { extraPositions, isUuid } from '@/lib/lineup';
+import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
+import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
@@ -35,8 +40,9 @@ import {
   setLineupTwo,
   setManager,
   setNumber,
-  setPosition,
+  setPositions,
   setRatingsVisible,
+  voteMvp,
 } from './actions';
 import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
@@ -53,7 +59,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!isUuid(id)) notFound();
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [teamRes, teamsRes, membersRes, avgsRes, drawRes, drawPlayersRes, { game, list }] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -62,6 +68,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
+    // As outras posições de cada jogador ("também joga"); a principal fica em team_members.position.
+    supabase.from('team_member_positions').select('user_id, position').eq('team_id', id),
     // Só agregados (D-01): a view devolve média e votos por habilidade, nunca notas individuais.
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
     // Último sorteio salvo: o time todo lê pela RLS.
@@ -69,9 +77,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
     // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
     readGame(supabase, id),
+    // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
+    readMvp(supabase, id, ver === 'jogo' || ver === 'sorteio'),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
-  if (teamRes.error || teamsRes.error || membersRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
+  if (teamRes.error || teamsRes.error || membersRes.error || extraRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
     throw new Error('time: leitura falhou');
   }
   const team = teamRes.data;
@@ -89,6 +99,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const view = ver === 'jogo' || ver === 'sorteio' ? 'jogo' : 'escalacao';
 
   const now = localValue(new Date());
+  // Cartão do MVP: só jogo fechado e apurado, com ao menos um MVP (D-14). O do mês entra no mês seguinte (D-16).
+  const matchCard = mvp?.game?.phase === 'closed' && mvp.game.settled && mvp.game.mvps.length > 0;
+  const monthCards = mvp ? monthOnTop(mvp.months, now) : [];
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
   // Milissegundos até o jogo (negativo = já começou).
   const until = game ? Date.parse(game.starts_at) - new Date().getTime() : 0;
@@ -123,12 +136,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
     members.map((m) => [m.user_id, buildSheet(skills, selfRes.data, avgsRes.data, m.user_id)]),
   );
 
+  const order = positionRes.data.map((p) => p.key);
   const players: SidedPlayer[] = members.map((m) => {
     const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
     return {
       user_id: m.user_id,
       role: m.role,
       position: m.position,
+      extra: extraPositions(extraRes.data.filter((x) => x.user_id === m.user_id).map((x) => x.position), m.position, order),
       number: m.number,
       slot: m.slot,
       side: m.side === 2 ? 2 : 1,
@@ -138,6 +153,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
       source: sheets[m.user_id].source,
     };
   });
+  // Coroa no campinho e no elenco da Escalação (D-14): o MVP da última partida, até o próximo jogo começar (team_mvp passa a
+  // apontar para ele). Sem leitura do MVP (null) ou com voto aberto, ninguém usa a coroa. O sorteio e a lista de presença
+  // seguem com `players`, sem coroa.
+  const crowned = new Set(crownedIds(mvp));
+  const lineup: SidedPlayer[] = players.map((p) => (crowned.has(p.user_id) ? { ...p, crown: true } : p));
   const starters = players.filter((p) => p.slot).length;
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
@@ -239,6 +259,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
+          {/* D-12: lembrete nas duas abas até o voto sair (a action revalida a página). Só aqui: /times não mostra nada. */}
+          {mvp && showNotice(mvp) && (
+            <section className="section" style={{ gap: 'var(--gs)' }} aria-label="Votação do MVP">
+              <Link className="btn btn-accent btn-block" href={`${base}?ver=jogo#mvp`} style={{ minHeight: 44 }}>
+                {NOTICE_LABEL}
+              </Link>
+              <p className="small muted">{VOTE_UNTIL}</p>
+            </section>
+          )}
+
           <div className="section">
             <nav className="tabs label-lg" aria-label="Ver">
               <Link href={`/times/${team.id}?ver=escalacao`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
@@ -256,6 +286,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {view === 'jogo' ? (
             <>
+              {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
+              <div id="mvp">
+                {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
+                {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
+                  <section className="section">
+                    <p className="muted">{NO_MVP}</p>
+                  </section>
+                )}
+                {matchCard && mvp?.game && <MvpCard kind="partida" day={mvp.game.day} mvps={mvp.game.mvps} />}
+                {monthCards.map((m) => (
+                  <MvpCard key={m.month} kind="mes" month={m.month} mvps={m.mvps} later={matchCard} />
+                ))}
+                {mvp && <MvpHistory matches={mvp.history} />}
+              </div>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
                 <div className="row between" style={{ flexWrap: 'nowrap' }}>
@@ -354,11 +399,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   teamId={team.id}
                   lineupTwo={team.lineup_two}
                   teamName={team.name}
-                  players={players}
+                  players={lineup}
                   meId={user.id}
                   actions={{
                     move: moveToSlot,
-                    position: setPosition,
+                    positions: setPositions,
                     number: setNumber,
                     remove: removeMember,
                     formation: saveTeamFormation,
@@ -382,17 +427,26 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       {legend}
                       <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
                     </div>
-                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
                     {(team.lineup_two || players.some((p) => p.slot && p.side === 2)) && (
                       <>
                         <span className="label muted">Time B</span>
-                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={players.filter((p) => p.slot && p.side === 2)} label="Time B" />
+                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => p.slot && p.side === 2)} label="Time B" />
                       </>
                     )}
                     {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
                   </section>
 
-                  <TeamRoster players={players} meId={user?.id} rosterHead={rosterHead} sheets={sheets} teamId={team.id} teamName={team.name} />
+                  <TeamRoster
+                    players={lineup}
+                    meId={user?.id}
+                    rosterHead={rosterHead}
+                    sheets={sheets}
+                    teamId={team.id}
+                    teamName={team.name}
+                    positions={config.positions}
+                    savePositions={setPositions}
+                  />
                 </div>
               )}
             </>

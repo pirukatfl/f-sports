@@ -3,9 +3,12 @@ import { Flash } from '@/components/Flash';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { Crowned } from '@/components/Crown';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
+import { dayLabel, monthLabel, mvpCounts, recentMvps } from '@/lib/mvp';
+import { readPlayerMvps } from '@/lib/mvp-write';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { removeAvatar, saveAvatar, updateName } from './actions';
@@ -35,6 +38,7 @@ export default async function PerfilPage({ searchParams }: Props) {
     { data: selfData, error: selfError },
     { data: avgData },
     { data: adminData, error: adminError },
+    mvps,
   ] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -45,6 +49,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     supabase.from('team_skill_averages').select('team_id, skill, avg_score, votes').eq('user_id', user.id),
     // A função do banco decide; quem não é admin não recebe a seção no HTML.
     supabase.rpc('is_admin'),
+    // Nunca lança; null = a leitura falhou. Sem time: apura os jogos de todos os times da pessoa, inclusive os que ela deixou.
+    readPlayerMvps(supabase, user.id),
   ]);
   // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
   if (selfError) throw new Error('perfil: leitura falhou');
@@ -94,6 +100,11 @@ export default async function PerfilPage({ searchParams }: Props) {
   });
   const isAdmin = !adminError && adminData === true;
 
+  // MVPs (D-13): os totais contam também times que a pessoa deixou; só os atuais viram link.
+  const mvpCount = mvps ? mvpCounts(mvps.matches.length, mvps.months.length) : '';
+  const mvpRows = mvps ? recentMvps(mvps) : [];
+  const currentTeams = new Set(teams.map((t) => t.id));
+
   const name = profile?.name ?? '';
   const via = user.app_metadata.provider === 'google' ? 'Google' : 'e-mail';
   const times = !count ? 'Ainda sem times' : count === 1 ? 'Participa de 1 time' : `Participa de ${count} times`;
@@ -123,6 +134,51 @@ export default async function PerfilPage({ searchParams }: Props) {
               <span className="muted">{`Conectado via ${via} · ${times}`}</span>
             </div>
           </PhotoControls>
+        </section>
+
+        <section className="section roomy" aria-labelledby={mvps ? 'meus-mvps' : undefined}>
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <span className="label accent">MVP</span>
+            {mvps === null ? (
+              <p className="muted">Não foi possível ler seus MVPs agora.</p>
+            ) : mvpCount === '' ? (
+              <>
+                <h2 className="headline-md" id="meus-mvps">Ainda sem coroa</h2>
+                <p className="muted">Você ainda não foi MVP. A votação abre na hora de cada jogo e fecha à meia-noite.</p>
+              </>
+            ) : (
+              <>
+                <div className="row" style={{ flexWrap: 'nowrap', gap: 'var(--gm)' }}>
+                  <Crowned src={profile?.avatar_url ?? null} name={name} size="lg" kind={mvps.months.length > 0 ? 'mes' : 'partida'} />
+                  <h2 className="headline-md" id="meus-mvps" style={{ minWidth: 0 }}>
+                    {mvpCount}
+                  </h2>
+                </div>
+                <ul className="list">
+                  {mvpRows.map((e) => {
+                    const row = (
+                      <div className="stack-xs" style={{ minWidth: 0 }}>
+                        <span style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+                          {e.kind === 'mes' ? `MVP do mês · ${e.teamName} · ${monthLabel(e.when)}` : `${e.teamName} · ${dayLabel(e.when)}`}
+                        </span>
+                      </div>
+                    );
+                    return (
+                      <li key={`${e.kind}-${e.teamId}-${e.when}`}>
+                        {currentTeams.has(e.teamId) ? (
+                          <Link href={`/times/${e.teamId}?ver=jogo#mvp`} prefetch={false} style={{ minHeight: 44 }}>
+                            {row}
+                          </Link>
+                        ) : (
+                          <div className="item" style={{ minHeight: 44 }}>{row}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
         </section>
 
         <section className="section roomy">

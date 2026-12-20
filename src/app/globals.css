@@ -28,6 +28,8 @@
   --on-surface-variant: #475569;
   --outline: #64748b;
   --outline-variant: #cbd5e1;
+  --crown: #f5b301;       /* coroa do MVP: ouro */
+  --crown-shade: #b7791f; /* coroa do MVP: ouro escuro (a faixa de baixo) */
 
   /* Espaçamento */
   --gx: 4px; --gs: 8px; --gm: 16px; --gl: 24px; --gxl: 32px; --section: 48px;
@@ -40,9 +42,11 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* painel que sobe da borda */
   --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1); /* encaixe curto (jogador na vaga); nunca em painel */
   --d-press: 120ms;   /* retorno de toque */
-  --d-state: 200ms;   /* troca de estado, página, aviso */
-  --d-overlay: 280ms; /* painel */
-  --d-moment: 420ms;  /* cada jogador no sorteio (momento autoral) */
+  --d-state: 240ms;   /* troca de estado, página, aviso */
+  --d-overlay: 340ms; /* painel, campinho se desenhando */
+  --d-moment: 560ms;  /* cada jogador no sorteio (momento autoral) */
+  --d-confetti: 1800ms; /* queda dos confetes do MVP (segundo momento autoral) */
+  --d-stagger: 40ms;  /* passo da onda: listas, vagas, entrada */
   --t-state: 100ms var(--ease-out);
 }
 
@@ -210,6 +214,45 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .avatar.lg { width: 64px; height: 64px; font: 500 28px/32px var(--font-display), sans-serif; }
 @media (min-width: 1024px) { .avatar.lg { width: 80px; height: 80px; } }
 
+/* Coroa do MVP (fase 7, D-17): pixel art de retângulos inteiros, plana. --u é o lado de uma célula do desenho, sempre em
+   pixels inteiros (1, 2 ou 3), para as arestas ficarem nítidas. A coroa cai 15° para a direita e fica em cima da foto. */
+.crowned { --u: 2px; --cw: calc(16 * var(--u)); --ch: calc(10 * var(--u)); position: relative; display: inline-block; flex: none; padding-top: calc(7 * var(--u)); z-index: 1; }
+.crowned.sm { --u: 1px; }
+.crowned.md { --u: 1px; padding-top: 0; } /* avatar padrão (28px): a coroa fica sobre o alto da foto, sem aumentar a linha */
+.crowned.md > .crown { top: calc(-5 * var(--u)); }
+@media (min-width: 1024px) { .crowned.lg { --u: 3px; } }
+.crowned.lg.mes { --u: 3px; } /* a do mês é maior (D-16) */
+.crowned.mes { --cw: calc(19 * var(--u)); }
+.crowned > img.avatar { display: block; } /* só a foto: as iniciais (.center) seguem em grade, centradas */
+.crowned > .crown { position: absolute; top: 0; left: calc(50% - var(--cw) / 2 + var(--u) * 4); width: var(--cw); height: var(--ch); rotate: 15deg; transform-origin: 50% 100%; pointer-events: none; }
+.crown .ink { fill: var(--primary); }
+.crown .gold { fill: var(--crown); }
+.crown .shade { fill: var(--crown-shade); }
+.crown .jewel { fill: var(--team-home); }
+
+/* Cartão do MVP (D-11, D-16) e histórico. O cartão corta o que passar da borda (os confetes). */
+.mvp-card { position: relative; overflow: hidden; background: var(--accent-container); }
+.mvp-card > :not(.confetti) { position: relative; z-index: 1; }
+.mvps { display: flex; flex-wrap: wrap; gap: var(--gm); justify-content: center; }
+.mvp-one { display: flex; flex-direction: column; align-items: center; gap: var(--gx); text-align: center; min-width: 0; max-width: 100%; }
+.mvp-photo { position: relative; display: grid; place-items: center; padding: var(--gm) var(--gl); }
+.mvp-row { justify-content: flex-start; }
+.mvp-faces { display: flex; gap: var(--gx); flex: none; }
+.mvp-names { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mvp-row > .muted { flex: none; margin-left: auto; }
+
+/* Confetes do MVP (D-18): quadradinhos chapados em volta da foto e uma camada que cai sobre o cartão. A que cai é
+   escondida aqui e só aparece em prefers-reduced-motion: no-preference (bloco "Movimento"); as paradas ficam sempre. */
+.confetti { position: absolute; inset: 0; pointer-events: none; --fall: 320px; }
+.confetti .piece { position: absolute; left: var(--x); top: var(--y); width: 8px; height: 8px; }
+.confetti .piece:nth-child(3n) { width: 5px; height: 10px; }
+.confetti .c-home { background: var(--team-home); }
+.confetti .c-away { background: var(--team-away); }
+.confetti .c-accent { background: var(--accent); }
+.confetti .c-crown { background: var(--crown); }
+.confetti .rest { rotate: var(--spin); }
+.confetti .fall { display: none; }
+
 /* Tabela de elenco (lista estilo jogo de futebol 16-bit) */
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); }
 .table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -303,6 +346,8 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
 .pitch.dense { min-height: max(260px, calc(min(var(--depth) - 2, 1) * var(--tall-dense)), calc(var(--depth) * 76px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+/* --x = ao longo do campo (0 = o próprio gol), --y = de lado a lado (Pitch). Deitado aqui; em pé no celular (abaixo). */
+.pitch .spot { left: var(--x); top: var(--y); }
 .spot .dot, .ghost .dot {
   width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
@@ -310,7 +355,11 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 }
 .spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 16px; border-radius: 4px; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .spot .dot.face { position: relative; }
-.spot .dot.face > :not(.no, .answer), .ghost .dot.face > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.spot .dot.face > :not(.no, .answer, .crown), .ghost .dot.face > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* Coroa do MVP da última partida (fase 7, D-14): sobre o alto da foto, caída 15° para a direita, sem alterar o tamanho da
+   bolinha. Parada: é uma marca de estado, vista muitas vezes por dia (Operate). Cresce com a bolinha: ~metade da largura. */
+.spot .dot.face > .crown { position: absolute; top: 0; left: 50%; width: 30px; height: auto; aspect-ratio: 16 / 10; translate: -25% -65%; rotate: 15deg; transform-origin: 50% 100%; pointer-events: none; z-index: 1; }
+.pitch.dense .spot .dot.face > .crown { width: 22px; }
 .spot .no {
   position: absolute; right: -8px; bottom: -4px; height: 16px; min-width: 20px; padding: 0 4px;
   display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--on-primary);
@@ -522,6 +571,53 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .spot.away:not(.empty) .dot { background: var(--team-away); } /* sem foto, as iniciais ficam na cor do time */
 .spot.home .name { background: var(--team-home); color: #fff; }
 .spot.away .name { background: var(--team-away); color: #fff; }
+
+/* Celular: campinho em pé. O próprio gol fica embaixo e o time ataca para cima; com dois times, A embaixo e B em cima.
+   As vagas trocam de eixo (--x vira altura, --y vira largura) e cada traço da quadra é redesenhado girado.
+   A altura mínima segue as linhas da formação (--cols), não mais a maior linha: elas agora se empilham. */
+@media (max-width: 639px) {
+  .pitch .spot { left: var(--y); top: calc(100% - var(--x)); }
+  .pitch, .pitch.dense { aspect-ratio: 3 / 5; min-height: max(360px, calc((var(--cols, 4) - 1) * 126px)); }
+  .pitch.campo, .pitch.society, .pitch.futebol_areia { aspect-ratio: 2 / 3; }
+  .pitch.basquete { aspect-ratio: 15 / 26; }
+  .pitch.duo { aspect-ratio: 9 / 16; min-width: 0; min-height: max(520px, calc((var(--cols, 8) - 2) * 97px)); }
+  .plate { padding-block: var(--section); }
+  .plate .pitch { width: min(100%, 200px); min-height: 0; }
+
+  .pitch .line { inset: auto; border-width: 0; transform: none; margin: 0; }
+  .pitch .mid { inset-inline: 0; top: 50%; border-top-width: 2px; }
+  .pitch .circle { top: 50%; left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
+  .pitch.campo .circle, .pitch.society .circle, .pitch.basquete .circle { width: 24%; height: auto; }
+  .pitch .box { left: 50%; width: 112px; height: 40px; transform: translateX(-50%); border-width: 2px; }
+  .pitch.campo .box, .pitch.society .box { width: 56%; height: 12%; }
+  /* Os lados .l/.r do desenho deitado têm mais peso que .pitch .line: cada um repõe left/right aqui. */
+  .pitch .box.l, .pitch .goal.l, .pitch .key.l, .pitch .six.l, .pitch .nine.l { left: 50%; bottom: 0; border-bottom-width: 0; }
+  .pitch .box.r, .pitch .goal.r, .pitch .key.r, .pitch .six.r, .pitch .nine.r { left: 50%; right: auto; top: 0; border-top-width: 0; }
+  .pitch.quadra .box.l, .pitch .six.l, .pitch .nine.l { border-radius: 999px 999px 0 0; }
+  .pitch.quadra .box.r, .pitch .six.r, .pitch .nine.r { border-radius: 0 0 999px 999px; }
+  .pitch .goal { left: 50%; width: 28%; height: 4%; transform: translateX(-50%); border-width: 2px; }
+  .pitch.handebol .goal { width: 15%; height: 1.5%; }
+  .pitch .net { inset-inline: 0; top: 50%; margin-top: -3px; border-top: 6px dashed var(--pitch-line); }
+  .pitch .net.r { inset-inline: 0; top: 0; margin-top: 0; }
+  .pitch .net::before, .pitch .net::after { top: -3px; bottom: auto; left: 0; width: 8px; height: 12px; }
+  .pitch .net::after { left: auto; right: 0; }
+  .pitch .atk { inset-inline: 0; border-top-width: 2px; }
+  .pitch .atk.l { left: 0; top: 66.67%; }
+  .pitch .atk.r { left: 0; top: 33.33%; }
+  .pitch .atk.solo { left: 0; top: 40%; }
+  .pitch .key { left: 50%; width: 32.7%; height: 19%; transform: translateX(-50%); border-width: 2px; }
+  .pitch .arc { left: 50%; width: 90%; height: auto; transform: translate(-50%, -50%); border-width: 2px; }
+  .pitch .arc.l, .pitch .hoop.l { left: 50%; top: 95.5%; }
+  .pitch .arc.r, .pitch .hoop.r { left: 50%; top: 4.5%; }
+  .pitch .hoop { left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
+  .pitch .hoop::before { top: auto; right: auto; left: 50%; width: 28px; height: 2px; margin: 0 0 0 -14px; }
+  .pitch .hoop.l::before, .pitch .hoop.r::before { left: 50%; right: auto; margin: 0 0 0 -14px; }
+  .pitch .hoop.l::before { top: 100%; margin-top: 4px; }
+  .pitch .hoop.r::before { bottom: 100%; margin-bottom: 4px; }
+  .pitch .six, .pitch .nine { left: 50%; transform: translateX(-50%); border-width: 2px; }
+  .pitch .six { width: 75%; height: 12%; }
+  .pitch .nine { width: 105%; height: 18%; }
+}
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
 @media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
@@ -530,6 +626,9 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs); }
 .rsvp > .btn { min-height: 44px; padding-inline: var(--gs); }
 .rsvp > :nth-child(3):last-child { grid-column: 1 / -1; }
+/* Fase 7: candidatos ao MVP, quem jogou com a pessoa. Quebra em quantas linhas precisar. */
+.vote { display: flex; flex-wrap: wrap; gap: var(--gs); }
+.vote > .btn { min-height: 44px; padding-inline: var(--gs); }
 @media (min-width: 640px) {
   .rsvp { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 480px; }
   .rsvp > :nth-child(3):last-child { grid-column: auto; }
@@ -573,8 +672,10 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 /* Telas largas: bolinhas ainda maiores, sobretudo no sorteio, onde o campinho ocupa a coluna toda. */
 @media (min-width: 1024px) {
   .spot .dot, .ghost .dot { width: 64px; height: 64px; font-size: 13px; }
+  .spot .dot.face > .crown { width: 34px; }
   .spot .name, .ghost .name { font-size: 13px; line-height: 18px; max-width: 140px; }
   .pitch.dense .spot .dot, .pitch.duo .spot .dot { width: 56px; height: 56px; }
+  .pitch.dense .spot .dot.face > .crown, .pitch.duo .spot .dot.face > .crown { width: 28px; }
   .pitch.duo .spot .name, .pitch.dense .spot .name { max-width: 72px; }
 }
 
@@ -592,7 +693,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bone { border-radius: var(--r-md); background: var(--surface-container); }
 .tinted .bone { background: var(--surface-lowest); }
 .faces { display: flex; align-items: center; gap: var(--gx); flex-wrap: wrap; }
-.rsvp > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
+:is(.rsvp, .vote) > .btn[aria-pressed='true'][aria-disabled='true'] { opacity: 1; }
 .todo { list-style: none; padding: 0; }
 .todo a, .todo .done { display: flex; align-items: center; gap: var(--gs); min-height: 44px; }
 .todo .done { color: var(--on-surface-variant); text-decoration: line-through; }
@@ -635,51 +736,116 @@ div.spot, button.spot { min-width: 44px; }
 .toast-close { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: transparent; font-size: 20px; cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid var(--accent); }
 
-/* ===== Movimento (fase 6, .planning/phases/06-movimento/06-CONTEXT.md) =====
-   Tese: as coisas encaixam, como num menu de jogo 16-bit. Conteúdo nasce visível; animação só parte de um "antes"
-   (fill backwards/both), sempre dentro de no-preference. Só transform/translate/scale/opacity/clip-path.
-   Guarda em tests/motion-css.test.mjs. */
+/* ===== Movimento (fase 6, .planning/phases/06-movimento/06-CONTEXT.md; mais forte em 2026-12-19, D-12) =====
+   Tese: as coisas encaixam, como num menu de jogo 16-bit, agora com mais energia: encaixe com sobra (--ease-snap),
+   listas entram em onda, o campinho se desenha ao abrir. Conteúdo nasce visível; animação só parte de um "antes"
+   (fill backwards/both), sempre dentro de no-preference. Só transform/translate/scale/opacity/clip-path; sem sombra,
+   brilho ou blur. Guarda em tests/motion-css.test.mjs. */
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; translate: 0 4px; } }
-@keyframes rise-in { from { opacity: 0; translate: 0 -8px; } }
+@keyframes page-in { from { opacity: 0; translate: 0 16px; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 -24px; scale: 0.96; } }
 @keyframes sheet-up { from { translate: 0 100%; } }
-@keyframes snap { from { scale: 0.8; } }
-@keyframes cursor-bob { 50% { translate: 0 -2px; } }
+@keyframes slide-in { from { opacity: 0; translate: 24px 0; } }
+@keyframes row-in { from { opacity: 0; translate: -16px 0; } }
+@keyframes pop { from { scale: 0.86; } }
+@keyframes pop-in { from { opacity: 0; scale: 0.6; } }
+@keyframes snap { from { scale: 0.5; } }
+@keyframes ring { from { opacity: 1; scale: 0.7; } to { opacity: 0; scale: 1.9; } }
+@keyframes cursor-bob { 50% { translate: 0 -3px; } }
 @keyframes bone { to { opacity: 0.45; } }
-@keyframes spot-land { from { opacity: 0; scale: 0.6; translate: 0 -10px; } }
-@keyframes spot-appear { from { opacity: 0; scale: 0.85; } }
+@keyframes spot-land { from { opacity: 0; scale: 0.4; translate: 0 -40px; } }
+@keyframes spot-appear { from { opacity: 0; scale: 0.6; } }
+@keyframes pitch-in { from { clip-path: inset(0 100% 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
+@keyframes confetti-fall { from { opacity: 0; translate: 0 -12px; rotate: 0deg; } 8% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--fall); rotate: var(--spin); } }
+@keyframes pitch-up { from { clip-path: inset(100% 0 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Página: só o conteúdo; topo e barra de baixo ficam parados (D-03). backwards: nada sobra depois do fim. */
   .frame > main { animation: page-in var(--d-state) var(--ease-out) backwards; }
 
-  /* Retorno de toque (D-04). :active é toque de verdade no celular; sem :hover com movimento. */
-  .btn { transition: background-color var(--t-state), border-color var(--t-state), color var(--t-state), scale var(--d-press) var(--ease-out); }
-  .btn:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
-  :is(.pitch, .bench) .spot .dot { transition: scale var(--d-press) var(--ease-out); }
-  button.spot:active:not(:disabled) .dot { scale: 0.94; }
-  .range::-webkit-slider-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-out); }
-  .range::-moz-range-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-out); }
-  .range:active::-webkit-slider-thumb { scale: 1.2; }
-  .range:active::-moz-range-thumb { scale: 1.2; }
+  /* Porta de entrada (login, convite): os blocos entram um depois do outro. */
+  .cascade > * { animation: page-in var(--d-overlay) var(--ease-out) backwards; }
+  .cascade > *:nth-child(2) { animation-delay: calc(var(--d-stagger) * 1); }
+  .cascade > *:nth-child(3) { animation-delay: calc(var(--d-stagger) * 2); }
+  .cascade > *:nth-child(4) { animation-delay: calc(var(--d-stagger) * 3); }
+  .cascade > *:nth-child(5) { animation-delay: calc(var(--d-stagger) * 4); }
+  .cascade > *:nth-child(6) { animation-delay: calc(var(--d-stagger) * 5); }
+  .cascade > *:nth-child(n+7) { animation-delay: calc(var(--d-stagger) * 6); }
 
-  /* Painel do jogador (D-05): sobe da borda no celular; no desktop é faixa fixa e só aparece. Fecha na hora. */
-  .picker { animation: fade-in var(--d-state) var(--ease-out) backwards; }
+  /* Listas do dia a dia em onda (D-12): linhas deslizam da esquerda, rostos e banco pulam. Teto de 10 passos. */
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *) { animation: row-in var(--d-state) var(--ease-out) backwards; }
+  :is(.faces > *, .bench > .spot) { animation: pop-in var(--d-state) var(--ease-snap) backwards; }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(2) { animation-delay: calc(var(--d-stagger) * 1); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(3) { animation-delay: calc(var(--d-stagger) * 2); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(4) { animation-delay: calc(var(--d-stagger) * 3); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(5) { animation-delay: calc(var(--d-stagger) * 4); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(6) { animation-delay: calc(var(--d-stagger) * 5); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(7) { animation-delay: calc(var(--d-stagger) * 6); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(8) { animation-delay: calc(var(--d-stagger) * 7); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(9) { animation-delay: calc(var(--d-stagger) * 8); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(10) { animation-delay: calc(var(--d-stagger) * 9); }
+  :is(.list > li, .table tbody tr, .todo > li, .teams > *):nth-child(n+11) { animation-delay: calc(var(--d-stagger) * 10); }
+  :is(.faces > *, .bench > .spot):nth-child(2) { animation-delay: calc(var(--d-stagger) * 1); }
+  :is(.faces > *, .bench > .spot):nth-child(3) { animation-delay: calc(var(--d-stagger) * 2); }
+  :is(.faces > *, .bench > .spot):nth-child(4) { animation-delay: calc(var(--d-stagger) * 3); }
+  :is(.faces > *, .bench > .spot):nth-child(5) { animation-delay: calc(var(--d-stagger) * 4); }
+  :is(.faces > *, .bench > .spot):nth-child(6) { animation-delay: calc(var(--d-stagger) * 5); }
+  :is(.faces > *, .bench > .spot):nth-child(7) { animation-delay: calc(var(--d-stagger) * 6); }
+  :is(.faces > *, .bench > .spot):nth-child(8) { animation-delay: calc(var(--d-stagger) * 7); }
+  :is(.faces > *, .bench > .spot):nth-child(9) { animation-delay: calc(var(--d-stagger) * 8); }
+  :is(.faces > *, .bench > .spot):nth-child(10) { animation-delay: calc(var(--d-stagger) * 9); }
+  :is(.faces > *, .bench > .spot):nth-child(n+11) { animation-delay: calc(var(--d-stagger) * 10); }
+
+  /* Retorno de toque (D-04): encolhe mais e volta com sobra. Movimento no :hover só com mouse. */
+  .btn { transition: background-color var(--t-state), border-color var(--t-state), color var(--t-state), scale var(--d-state) var(--ease-snap), translate var(--d-press) var(--ease-out); }
+  .btn:active:not(:disabled, [aria-disabled='true']) { scale: 0.94; transition-duration: var(--d-press); }
+  @media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled, [aria-disabled='true']) { translate: 0 -2px; } }
+  :is(.pitch, .bench) .spot .dot { transition: scale var(--d-state) var(--ease-snap); }
+  button.spot:active:not(:disabled) .dot { scale: 0.86; transition-duration: var(--d-press); }
+  .range::-webkit-slider-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-snap); }
+  .range::-moz-range-thumb { transition: background-color var(--t-state), scale var(--d-press) var(--ease-snap); }
+  .range:active::-webkit-slider-thumb { scale: 1.35; }
+  .range:active::-moz-range-thumb { scale: 1.35; }
+
+  /* Escolha marcada: aba atual, presença respondida e a marca de resposta na lista pulam ao aparecer. */
+  .tabs > [aria-selected='true'], .rsvp > .btn[aria-pressed='true'], .vote > .btn[aria-pressed='true'] { animation: pop var(--d-state) var(--ease-snap); }
+  .spot .dot .answer { animation: pop-in var(--d-state) var(--ease-snap) backwards; }
+
+  /* Painel do jogador (D-05): sobe da borda no celular; no desktop entra pela direita. Fecha na hora. */
+  .picker { animation: slide-in var(--d-overlay) var(--ease-out) backwards; }
   @media (max-width: 1023px) { .picker { animation: sheet-up var(--d-overlay) var(--ease-drawer) backwards; } }
 
-  /* Escalação (D-06): quem acabou de ser posto na vaga encaixa; o cursor 16-bit do selecionado pisca em degraus. */
+  /* Campinho: se desenha ao abrir, do próprio gol para o ataque (em pé no celular, de baixo para cima). */
+  .pitch { animation: pitch-in var(--d-overlay) var(--ease-out) backwards; }
+  @media (max-width: 639px) { .pitch { animation-name: pitch-up; } }
+  /* Só leitura: os jogadores aparecem em onda logo depois. No editável não, porque as vagas remontam a cada toque. */
+  .pitch[role='img']:not(.enter) .spot { animation: spot-appear var(--d-state) var(--ease-snap) backwards; animation-delay: calc(var(--d-press) + min(var(--i, 0), 10) * var(--d-stagger)); }
+
+  /* Escalação (D-06): quem acabou de ser posto na vaga encaixa e solta um anel; o cursor 16-bit pisca em degraus. */
   .spot.saving .dot { animation: snap var(--d-state) var(--ease-snap) backwards; }
+  .spot.saving .dot.face::after {
+    content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--pitch-line); pointer-events: none;
+    animation: ring var(--d-overlay) var(--ease-out) both;
+  }
   .spot.sel::before { animation: cursor-bob 800ms steps(1) infinite; }
 
   /* Sorteio entra em campo (D-07, momento autoral) e placa do login (D-09): .pitch.enter só existe no sorteio novo
-     e na entrada. --i = ordem da vaga (do gol para o ataque), Time A e B juntos; teto de 10 passos. */
-  .pitch.enter .spot { animation: spot-land var(--d-moment) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 10) * 28ms); }
+     e na entrada. O campo se desenha, e os jogadores caem nas vagas do gol para o ataque, Time A e B juntos. */
+  .pitch.enter .spot { animation: spot-land var(--d-moment) var(--ease-snap) both; animation-delay: calc(var(--d-press) + min(var(--i, 0), 8) * var(--d-stagger)); }
   .pitch.enter .spot.empty { animation-name: spot-appear; }
-  .draw-teams.enter { animation: page-in var(--d-state) var(--ease-out) both; animation-delay: var(--d-overlay); }
+  .draw-teams.enter { animation: page-in var(--d-overlay) var(--ease-out) both; animation-delay: var(--d-moment); }
 
-  /* Avisos e confirmações (D-08): aparecem de onde nascem. */
-  .toast { animation: rise-in var(--d-state) var(--ease-out) backwards; }
+  /* Avisos e confirmações (D-08): caem de onde nascem, com sobra. */
+  .toast { animation: rise-in var(--d-state) var(--ease-snap) backwards; }
   .confirm, [aria-live] > .alert { animation: page-in var(--d-state) var(--ease-out) backwards; }
+
+  /* MVP (momento autoral, D-18): a coroa pousa logo depois do cartão e os confetes caem uma vez por ~2 s e param, em
+     onda curta (--i). O cartão em si não se move. Com o cartão do mês junto, a rajada dele começa um --d-moment depois
+     (uma por vez). Tudo reinicia a cada vez que o cartão monta. */
+  .mvp-card .crown { animation: pop-in var(--d-moment) var(--ease-snap) backwards; animation-delay: var(--d-state); }
+  .mvp-card.later .crown { animation-delay: calc(var(--d-moment) + var(--d-state)); }
+  .confetti .fall { display: block; animation: confetti-fall var(--d-confetti) linear both; animation-delay: calc(var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
+  .confetti.later .fall { animation-delay: calc(var(--d-moment) + var(--d-state) + min(var(--i, 0), 10) * var(--d-stagger)); }
 
   /* Esqueleto de carregamento. */
   .bone { animation: bone 1.2s ease-in-out infinite alternate; }
