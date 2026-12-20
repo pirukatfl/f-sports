@@ -9,6 +9,8 @@ import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { payError, type PayResult, type Plan } from '@/lib/payments';
+import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -39,6 +41,7 @@ function refresh(teamId: string) {
   revalidatePath('/admin');
   revalidatePath(`/admin/times/${teamId}`);
   revalidatePath(`/times/${teamId}`);
+  revalidatePath(`/times/${teamId}/pagamentos`);
   revalidatePath('/admin/times');
   revalidatePath('/times');
 }
@@ -379,4 +382,39 @@ export async function deleteMvpVote(teamId: string, gameId: string, voterId: str
   if (error || typeof data !== 'number') return { ok: false, msg: adminFail(error?.code, 'mvp') };
   if (data === 0) return { ok: false, gone: true, msg: VOTE_GONE };
   return { ok: true, msg: voteDeleted(nameOf(voterId), nameOf(votedId)) };
+}
+
+// ───────── Pagamentos (fase 9) ─────────
+// Mesmas escritas do dono; a barreira real é is_admin() nas funções do banco.
+
+/** Como qualquer time cobra: por jogo ou mensal; "off" desliga. */
+export async function saveBilling(teamId: string, form: FormData): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) ? await writeBilling(supabase, teamId, form) : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
+}
+
+export async function savePlan(teamId: string, userId: string, plan: Plan): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) && isUuid(userId) ? await writePlan(supabase, teamId, userId, plan) : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
+}
+
+export async function markMonthly(teamId: string, userId: string, paid: boolean): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) && isUuid(userId) ? await writeMonthly(supabase, teamId, userId, paid) : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
+}
+
+export async function markGamePaid(teamId: string, gameId: string, userId: string, paid: boolean): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result =
+    isUuid(teamId) && isUuid(gameId) && isUuid(userId)
+      ? await writeGamePaid(supabase, gameId, userId, paid)
+      : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
 }
