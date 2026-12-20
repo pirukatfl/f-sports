@@ -21,6 +21,7 @@ import { teamFitting } from '@/lib/fitting';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { PAY } from '@/lib/payments';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
@@ -499,6 +500,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
           {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+
+          <Link className="btn btn-sm" href={`${base}/pagamentos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+            {PAY.link}
+          </Link>
 
           <section className="stack" style={{ gap: 'var(--gs)' }}>
             <span className="label accent">Convite</span>

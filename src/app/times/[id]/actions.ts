@@ -10,6 +10,8 @@ import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { mvpError, type MvpResult } from '@/lib/mvp';
+import { payError, type PayResult, type Plan } from '@/lib/payments';
+import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -209,4 +211,52 @@ export async function setRatingsVisible(teamId: string, open: boolean): Promise<
   revalidatePath(`/times/${teamId}/notas`);
   revalidatePath('/avaliar');
   return error ? { ok: false, msg: ratingsOpenError(error.code) } : { ok: true, msg: ratingsOpenDone(open) };
+}
+
+// ───────── Pagamentos (fase 9) ─────────
+// Quem pode marcar é decidido no banco (dono, administrador do time ou admin); aqui só autentica e confere os formatos.
+
+/** Em qualquer desfecho: uma recusa quer dizer que a tela estava velha. */
+function refreshPay(teamId: string) {
+  if (isUuid(teamId)) revalidatePath(`/times/${teamId}/pagamentos`);
+}
+
+/** Como o time cobra: por jogo ou mensal, valores e dia limite; "off" desliga. */
+export async function saveBilling(teamId: string, form: FormData): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { ok: false, msg: payError('42501') };
+  const result = await writeBilling(auth.supabase, teamId, form);
+  refreshPay(teamId);
+  return result;
+}
+
+/** Mensalista ou por jogo, um jogador de cada vez. */
+export async function savePlan(teamId: string, userId: string, plan: Plan): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, msg: payError(undefined) };
+  const result = await writePlan(auth.supabase, teamId, userId, plan);
+  refreshPay(teamId);
+  return result;
+}
+
+/** Marca ou desmarca a mensalidade do mês de hoje de um jogador. */
+export async function markMonthly(teamId: string, userId: string, paid: boolean): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(userId)) return { ok: false, msg: payError(undefined) };
+  const result = await writeMonthly(auth.supabase, teamId, userId, paid);
+  refreshPay(teamId);
+  return result;
+}
+
+/** Marca ou desmarca o pagamento de um jogo que passou, de um jogador. */
+export async function markGamePaid(teamId: string, gameId: string, userId: string, paid: boolean): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: payError(undefined) };
+  const result = await writeGamePaid(auth.supabase, gameId, userId, paid);
+  refreshPay(teamId);
+  return result;
 }

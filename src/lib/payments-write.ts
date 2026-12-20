@@ -1,0 +1,132 @@
+// Leituras e escritas dos pagamentos do time, iguais para o jogador, o dono e o admin (fase 9).
+// Módulo comum de servidor, sem a diretiva de Server Actions: só páginas e actions que já autenticaram chamam estas
+// funções. Quem pode marcar é do banco (20261229); o texto do erro dele nunca sai daqui.
+import { gameDate, localValue } from './game';
+import {
+  PAY,
+  checkBilling,
+  gameRows,
+  monthStart,
+  payError,
+  planOf,
+  toBilling,
+  type Billing,
+  type GameRow,
+  type PayResult,
+  type Plan,
+} from './payments';
+import type { createClient } from './supabase/server';
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+
+/** Jogos passados mostrados na tela (sem paginação). */
+const GAMES = 6;
+
+export type PayMember = { id: string; name: string; avatar: string | null; plan: Plan; monthPaid: boolean };
+export type PayGame = { id: string; label: string; rows: GameRow[] };
+export type PaymentsData = {
+  billing: Billing | null;
+  /** "AAAA-MM-01" do mês de hoje (Brasília) e o dia de hoje. */
+  month: string;
+  today: string;
+  members: PayMember[];
+  games: PayGame[];
+};
+
+/**
+ * Tudo da tela de pagamentos. Quem não administra recebe só as próprias linhas (RLS e team_game_payments), então a
+ * mesma leitura serve ao jogador. Devolve null se o banco ainda não tem a migration 20261229; qualquer outra falha
+ * interrompe a página: mostrar "ninguém deve" no lugar do erro faria o time achar que está tudo pago.
+ */
+export async function readPayments(db: Db, teamId: string): Promise<PaymentsData | null> {
+  const today = localValue(new Date()).slice(0, 10);
+  const month = monthStart(today);
+  const billingRes = await db.from('team_billing').select('mode, due_day, game_cents, month_cents').eq('team_id', teamId).maybeSingle();
+  if (billingRes.error?.code === 'PGRST205' || billingRes.error?.code === '42P01') return null;
+  if (billingRes.error) throw new Error('pagamentos: leitura falhou');
+  const billing = toBilling(billingRes.data);
+
+  const [membersRes, plansRes, paidRes, gamesRes] = await Promise.all([
+    db
+      .from('team_members')
+      .select('user_id, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .eq('team_id', teamId)
+      .order('joined_at')
+      .order('user_id'),
+    db.from('team_member_billing').select('user_id, plan').eq('team_id', teamId),
+    db.from('monthly_payments').select('user_id').eq('team_id', teamId).eq('month', month),
+    // Só jogos que já começaram e não foram cancelados: os outros ainda não têm o que cobrar.
+    db
+      .from('team_games')
+      .select('id, starts_at')
+      .eq('team_id', teamId)
+      .neq('status', 'cancelled')
+      .lte('starts_at', new Date().toISOString())
+      .order('starts_at', { ascending: false })
+      .limit(GAMES),
+  ]);
+  if (membersRes.error || plansRes.error || paidRes.error || gamesRes.error) throw new Error('pagamentos: leitura falhou');
+
+  const plans = new Map(plansRes.data.map((p) => [p.user_id as string, planOf(p.plan as string)]));
+  const paid = new Set(paidRes.data.map((p) => p.user_id as string));
+  const members: PayMember[] = membersRes.data
+    .map((m) => {
+      const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
+      const id = m.user_id as string;
+      return { id, name: prof?.name ?? '?', avatar: prof?.avatar_url ?? null, plan: plans.get(id) ?? 'monthly', monthPaid: paid.has(id) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+  // Sem cobrança ligada não há o que listar por jogo.
+  const lists = billing
+    ? await Promise.all(gamesRes.data.map((g) => db.rpc('team_game_payments', { p_game: g.id as string })))
+    : [];
+  if (lists.some((l) => l.error || !Array.isArray(l.data))) throw new Error('pagamentos: leitura falhou');
+  const games: PayGame[] = billing
+    ? gamesRes.data.map((g, i) => ({
+        id: g.id as string,
+        label: gameDate(g.starts_at as string),
+        rows: gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean }[]),
+      }))
+    : [];
+  return { billing, month, today, members, games };
+}
+
+const fail = (code: string | undefined): PayResult => ({ ok: false, msg: payError(code) });
+
+/** Como o time cobra (ou desliga). `form` vem do navegador: conferido aqui, e de novo no banco. */
+export async function writeBilling(db: Db, teamId: string, form: unknown): Promise<PayResult> {
+  const checked = checkBilling(form);
+  if (!checked.ok) return checked;
+  const v = checked.value;
+  const { error } = await db.rpc('set_team_billing', {
+    p_team: teamId,
+    p_mode: v.mode,
+    p_due_day: v.dueDay,
+    p_game_cents: v.gameCents,
+    p_month_cents: v.monthCents,
+  });
+  return error ? fail(error.code) : { ok: true, msg: v.mode === 'off' ? PAY.disabled : PAY.saved };
+}
+
+/** Mensalista ou por jogo. */
+export async function writePlan(db: Db, teamId: string, userId: string, plan: unknown): Promise<PayResult> {
+  if (plan !== 'monthly' && plan !== 'game') return fail('22023');
+  const { error } = await db.rpc('set_member_plan', { p_team: teamId, p_user: userId, p_plan: plan });
+  return error ? fail(error.code) : { ok: true };
+}
+
+/** Pagou (ou não) a mensalidade do mês de hoje. O mês é sempre o de Brasília, nunca um argumento do navegador. */
+export async function writeMonthly(db: Db, teamId: string, userId: string, paid: unknown): Promise<PayResult> {
+  if (typeof paid !== 'boolean') return fail('22023');
+  const month = monthStart(localValue(new Date()).slice(0, 10));
+  const { error } = await db.rpc('set_monthly_paid', { p_team: teamId, p_user: userId, p_month: month, p_paid: paid });
+  return error ? fail(error.code) : { ok: true };
+}
+
+/** Pagou (ou não) um jogo que passou. */
+export async function writeGamePaid(db: Db, gameId: string, userId: string, paid: unknown): Promise<PayResult> {
+  if (typeof paid !== 'boolean') return fail('22023');
+  const { error } = await db.rpc('set_game_paid', { p_game: gameId, p_user: userId, p_paid: paid });
+  return error ? fail(error.code) : { ok: true };
+}
