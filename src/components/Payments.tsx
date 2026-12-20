@@ -261,7 +261,7 @@ function BillingForm({
       )}
       {mode !== 'off' && (
         <label className="stack-xs">
-          <span className="label">{mode === 'monthly' ? 'Valor do jogo, para quem paga por jogo (R$)' : 'Valor do jogo (R$)'}</span>
+          <span className="label">{mode === 'monthly' ? 'Valor de cada jogo, para quem não é mensalista (R$)' : 'Valor do jogo (R$)'}</span>
           <input className="input" name="game" inputMode="decimal" defaultValue={moneyField(billing?.gameCents ?? 0)} style={{ minHeight: 44 }} />
         </label>
       )}

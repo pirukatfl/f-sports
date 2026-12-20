@@ -47,7 +47,7 @@ export function checkBilling(form: unknown): BillingCheck {
   if (mode === 'off') return { ok: true, value: { mode: 'off', dueDay: null, gameCents: 0, monthCents: 0 } };
   if (mode !== 'game' && mode !== 'monthly') return { ok: false, msg: 'Escolha como o time cobra.' };
   const gameCents = parseMoney(form.get('game'), MAX_GAME_CENTS);
-  if (gameCents === null) return { ok: false, msg: 'Valor do jogo inválido. Use números, como 15 ou 15,50.' };
+  if (gameCents === null || gameCents === 0) return { ok: false, msg: 'Informe o valor do jogo, como 15 ou 15,50.' };
   let monthCents = 0;
   let dueDay: number | null = null;
   if (mode === 'monthly') {
@@ -162,7 +162,7 @@ export function billingLine(b: Billing): string {
   if (b.mode === 'game') return `Por jogo · ${formatMoney(b.gameCents)}`;
   const parts = ['Mensal', `vence dia ${b.dueDay}`];
   if (b.monthCents > 0) parts.push(formatMoney(b.monthCents));
-  if (b.gameCents > 0) parts.push(`quem paga por jogo: ${formatMoney(b.gameCents)}`);
+  parts.push(`jogo avulso: ${formatMoney(b.gameCents)}`);
   return parts.join(' · ');
 }
 
