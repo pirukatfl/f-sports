@@ -21,6 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.3: Admin completo** - Painel /admin com controle total do que já existe: usuários, times, elenco, convites e avaliações
 - [x] **Phase 5: PWA e produção** - Instalação, ícones, tela offline e deploy na Vercel com Supabase de produção
 - [ ] **Phase 6: Movimento** - App inteiro animado com a impeccable e as skills de movimento do Emil Kowalski (mesmo padrão da fase 52 do lupa-vagas)
+- [ ] **Phase 7: MVP da partida**
 
 ## Phase Details
 
@@ -268,3 +269,13 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 4. Vários esportes e painel admin | 0/TBD | Not started | - |
 | 5. PWA e produção | 0/TBD | Not started | - |
 | 6. Movimento | 1/1 | Awaiting verification | - |
+
+### Phase 7: MVP da partida
+
+**Goal:** Quando o jogo termina no dia, quem participou vota no MVP da partida; os MVPs das partidas aparecem sempre com a foto de perfil, uma coroa na cabeça caída um pouco para a direita e confetes
+**Requirements**: TBD
+**Depends on:** Phase 6
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 7 to break down)
