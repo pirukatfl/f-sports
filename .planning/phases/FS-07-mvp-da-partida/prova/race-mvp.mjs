@@ -11,7 +11,7 @@ const pick = (a) => a[R(a.length)];
 const c = await fresh('mvprace');
 await seed(c);
 await waitForSafeClock(c);
-const conns = await Promise.all(Array.from({ length: 10 }, () => client('mvprace')));
+const conns = await Promise.all(Array.from({ length: 11 }, () => client('mvprace')));
 const BRT = `(now() at time zone 'America/Sao_Paulo')`;
 const brt = (await c.query(`select (extract(hour from ${BRT}) * 60 + extract(minute from ${BRT}))::int m`)).rows[0].m;
 const lateGame = brt <= 11 * 60; // há como ter um jogo "depois da meia-noite" ainda corrigível
@@ -82,6 +82,8 @@ for (let round = 0; round < rounds; round++) {
     () => (R(5) === 0 ? run(conns[7], U(20), 'select public.admin_delete_team($1)', [id])
                       : run(conns[7], U(20), 'select public.admin_delete_mvp_vote($1,$2)', [gp, U(4 + R(3))])),
   ];
+  // 20261224: mudar a formação do time apura o jogo de ontem antes (time, depois jogo)
+  ops.push(() => run(conns[10], U(1), 'select public.set_team_formation($1,$2)', [id, pick(['1-1-1', '2-2', null])]));
   if (late) {
     ops.push(() => run(conns[8], U(1), 'select * from public.set_game_presence($1,$2,$3)', [late.gq, U(2 + R(5)), pick(['line', 'out'])]));
     ops.push(() => run(conns[9], U(3), 'select public.settle_team_mvps($1)', [late.id]));

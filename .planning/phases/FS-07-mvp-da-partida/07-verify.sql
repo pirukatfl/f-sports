@@ -55,7 +55,7 @@ union all select 7, 'Existe pelo menos um admin', case when tem_admin then 'ok' 
 order by ordem;
 
 
--- 1. Conferência, DEPOIS do arquivo · só lê · esperado: uma linha só, "TUDO CERTO"
+-- 1. Conferência, DEPOIS do arquivo (e da 20261224000000_mvp_congelado.sql) · só lê · esperado: uma linha só, "TUDO CERTO"
 --    (toda outra linha é um problema: tabela sem a regra "conta bloqueada", função que não confere bloqueio,
 --    função aberta a quem não entrou na conta, função que mostra e-mail ou autor de nota, função repetida,
 --    time sem dono único, coluna de perfil aberta demais, regra que mostra notas de outra pessoa;
@@ -135,7 +135,9 @@ with funcoes as (
   select 13, 'MVP: função interna aberta: ' || p.oid::regprocedure::text
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace
-     and p.proname in ('mvp_vote_end', 'mvp_phase', 'settle_game_mvp', 'mvp_month_winners', 'team_games_reset_mvp')
+     and p.proname in ('mvp_vote_end', 'mvp_phase', 'settle_game_mvp', 'mvp_month_winners', 'team_games_reset_mvp',
+                       'mvp_pending_games', 'settle_mvp_before_leave', 'settle_mvp_before_reserves',
+                       'settle_mvp_before_team_formation', 'settle_mvp_before_sport')
      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
   union all
   select 14, 'MVP: falta a função: ' || f.assinatura
@@ -143,6 +145,12 @@ with funcoes as (
                  ('team_mvp_history(uuid,integer)'), ('team_month_mvps(uuid)'), ('player_mvps(uuid)'),
                  ('admin_team_mvp_votes(uuid,integer)'), ('admin_delete_mvp_vote(uuid,uuid)')) f(assinatura)
    where to_regprocedure('public.' || f.assinatura) is null
+  union all
+  -- 20261224000000_mvp_congelado.sql: sair do time, mudar reservas ou formação apura antes (a lista de quando fechou)
+  select 15, 'MVP: falta o gatilho (aplique 20261224000000_mvp_congelado.sql): ' || g.nome
+    from (values ('settle_mvp_before_leave'), ('settle_mvp_before_reserves'), ('settle_mvp_before_team_formation'),
+                 ('settle_mvp_before_sport')) g(nome)
+   where not exists (select 1 from pg_trigger t where t.tgname = g.nome and not t.tgisinternal)
 )
 select ordem, problema as resultado from problemas
 union all
