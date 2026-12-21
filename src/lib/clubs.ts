@@ -10,9 +10,9 @@ export const PATTERN_LABEL: Record<Pattern, string> = {
   half: 'Metade e metade',
 };
 
-export type Club = { key: string; name: string; state: string; city: string; pattern: Pattern; colors: string[]; active: boolean };
+export type Club = { key: string; name: string; state: string; city: string; pattern: Pattern; colors: string[]; active: boolean; crest_url: string | null };
 
-export const CLUB_FIELDS = 'key, name, state, city, pattern, colors, active';
+export const CLUB_FIELDS = 'key, name, state, city, pattern, colors, active, crest_url';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 export const isHex = (v: unknown): v is string => typeof v === 'string' && HEX.test(v);
@@ -36,3 +36,10 @@ export const isState = (v: unknown): v is string => typeof v === 'string' && /^[
 
 /** Sem acento e em minúsculas, para a busca. */
 export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Endereço do escudo: arquivo em /escudos ou https. Vazio = sem escudo (null); inválido = undefined. */
+export function parseCrest(v: unknown): string | null | undefined {
+  if (typeof v !== 'string' || v.trim() === '') return null;
+  const u = v.trim();
+  return u.length <= 200 && /^(\/escudos\/[a-z0-9-]+\.svg|https:\/\/\S+)$/.test(u) ? u : undefined;
+}

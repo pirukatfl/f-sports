@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
-import { cleanClubName, isClubKey, isPattern, isState, parseColors } from '@/lib/clubs';
+import { cleanClubName, isClubKey, isPattern, isState, parseColors, parseCrest } from '@/lib/clubs';
 
 // Toda action começa com requireAdmin(); a barreira real é a RLS "admin cuida dos clubes".
 const BACK = '/admin/clubes';
@@ -18,8 +18,9 @@ function parseClub(f: FormData) {
   const pattern = str(f, 'pattern');
   const state = str(f, 'state').trim().toUpperCase();
   const city = str(f, 'city').trim().slice(0, 60);
-  if (!name || !colors || !isPattern(pattern) || !isState(state)) return null;
-  return { name, colors, pattern, state, city, active: f.get('active') === 'on' };
+  const crest_url = parseCrest(str(f, 'crest'));
+  if (!name || !colors || !isPattern(pattern) || !isState(state) || crest_url === undefined) return null;
+  return { name, colors, pattern, state, city, crest_url, active: f.get('active') === 'on' };
 }
 
 export async function createClub(f: FormData) {

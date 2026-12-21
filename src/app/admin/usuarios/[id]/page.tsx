@@ -121,7 +121,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               <h2 className="label accent">Time do coração</h2>
               {myClub ? (
                 <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} />
+                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} crest={myClub.crest_url} />
                   <span>{myClub.name}</span>
                 </div>
               ) : (

@@ -40,6 +40,7 @@ function Fields({ c }: { c?: Club }) {
           </label>
         ))}
       </div>
+      <label className="field"><span>Escudo (opcional: /escudos/chave.svg ou https)</span><input className="input" name="crest" maxLength={200} defaultValue={c?.crest_url ?? ''} /></label>
       <label className="row"><input type="checkbox" name="active" defaultChecked={c ? c.active : true} /><span>Aparece na escolha do perfil</span></label>
     </>
   );
@@ -84,7 +85,7 @@ export default async function AdminClubsPage({ searchParams }: Props) {
                 <li key={c.key}>
                   <details>
                     <summary className="row" style={{ minHeight: 44, flexWrap: 'nowrap', gap: 12 }}>
-                      <ClubFlag pattern={c.pattern} colors={c.colors} />
+                      <ClubFlag pattern={c.pattern} colors={c.colors} crest={c.crest_url} />
                       <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{c.name}</span>
                       <span className="muted">{c.active ? c.state : `${c.state} · oculto`}</span>
                     </summary>
