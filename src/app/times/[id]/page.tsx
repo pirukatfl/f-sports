@@ -14,6 +14,7 @@ import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { ClassicCard } from '@/components/ClassicCard';
+import { GameClassic } from '@/components/GameClassic';
 import { ClubMark } from '@/components/ClubFlag';
 import { CLASSIC_SELECT, normalizeClassics, versus } from '@/lib/classics';
 import { RatingsOpen } from '@/components/RatingsOpen';
@@ -48,6 +49,7 @@ import {
   setNumber,
   setPositions,
   setClassic,
+  setGameClassic,
   setRatingsVisible,
   voteMvp,
 } from './actions';
@@ -131,6 +133,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const classicsRes = await supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name');
   const classics = normalizeClassics(classicsRes.data);
   const teamClassic = classics.find((c) => c.id === team.classic_id) ?? null;
+  const gameClassicRes = live ? await supabase.rpc('game_is_classic', { p_game: live.game_id }) : null;
+  const gameIsClassic = gameClassicRes?.data === true;
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
     throw new Error('time: leitura falhou');
   }
@@ -319,6 +323,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 ))}
                 {mvp && <MvpHistory matches={mvp.history} />}
               </div>
+              {live && (
+                <div className="section">
+                  <GameClassic
+                    gameId={live.game_id}
+                    classic={teamClassic}
+                    value={gameIsClassic}
+                    canSet={canManage}
+                    action={setGameClassic.bind(null, team.id)}
+                  />
+                </div>
+              )}
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
                 <div className="row between" style={{ flexWrap: 'nowrap' }}>

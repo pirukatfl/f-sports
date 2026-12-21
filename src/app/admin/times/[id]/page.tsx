@@ -29,9 +29,10 @@ import { MvpSection } from './MvpSection';
 import { PaymentsSection } from './PaymentsSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { ClassicCard } from '@/components/ClassicCard';
+import { GameClassic } from '@/components/GameClassic';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -163,20 +164,29 @@ export default async function AdminTeamPage({
   // Clássico do time: o admin não lê `teams`, então o id vem da função team_classic.
   let classics: ReturnType<typeof normalizeClassics> = [];
   let classicId: string | null = null;
-  if (view === 'time') {
-    const [cRes, idRes] = await Promise.all([
+  let gameIsClassic = false;
+  if (view === 'time' || view === 'jogo') {
+    const [cRes, idRes, gRes] = await Promise.all([
       supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name'),
       supabase.rpc('team_classic', { p_team: id }),
+      live ? supabase.rpc('game_is_classic', { p_game: live.game_id }) : null,
     ]);
-    if (cRes.error || idRes.error) throw new Error('admin: leitura falhou');
+    if (cRes.error || idRes.error || gRes?.error) throw new Error('admin: leitura falhou');
     classics = normalizeClassics(cRes.data);
     classicId = typeof idRes.data === 'string' ? idRes.data : null;
+    gameIsClassic = gRes?.data === true;
   }
 
   let content: React.ReactNode;
   if (view === 'jogo') {
+    const teamClassic = classics.find((c) => c.id === classicId) ?? null;
     content = (
       <>
+        {live && (
+          <section className="section">
+            <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} />
+          </section>
+        )}
         <GameSection
           teamId={team.id}
           game={game}
