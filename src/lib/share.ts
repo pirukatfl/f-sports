@@ -9,7 +9,15 @@ export function inviteText(sport: string, team: string, url: string): string {
 export function drawShareText(
   team: string,
   when: string | null,
-  sides: { a: readonly { name: string }[]; b: readonly { name: string }[]; out: readonly { name: string }[] },
+  sides: {
+    a: readonly { name: string }[];
+    b: readonly { name: string }[];
+    out: readonly { name: string }[];
+    /** Banco de cada time, quando o sorteio o separou; `free` = reservas de ninguém. */
+    benchA?: readonly { name: string }[];
+    benchB?: readonly { name: string }[];
+    free?: readonly { name: string }[];
+  },
 ): string {
   const block = (title: string, people: readonly { name: string }[]) =>
     people.length ? [`*${title}*`, ...people.map((p) => p.name)].join('\n') : null;
@@ -17,7 +25,9 @@ export function drawShareText(
     when ? `Times do ${team} · ${when}` : `Times do ${team}`,
     block(sides.b.length ? 'Time A' : 'Titulares', sides.a),
     block('Time B', sides.b),
-    block('Reservas', sides.out),
+    ...(sides.benchA || sides.benchB
+      ? [block('Reservas do Time A', sides.benchA ?? []), block('Reservas do Time B', sides.benchB ?? []), block('Reservas', sides.free ?? [])]
+      : [block('Reservas', sides.out)]),
   ]
     .filter(Boolean)
     .join('\n\n');

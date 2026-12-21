@@ -11,16 +11,17 @@ type Result = { picks: readonly DrawPick[]; mode: DrawMode; players: readonly Pl
 
 /** Times na ordem do campinho. Sem nota conta como START, igual ao sorteio; a média é a mesma em todo lugar da tela. */
 function sidesOf({ picks, mode, players }: Result) {
-  const { a, b, out } = splitSides(picks, players);
+  const { a, b, out, benchA, benchB, free } = splitSides(picks, players);
+  // A média de cada time conta os titulares e o banco (as reservas fazem parte do sorteio).
   const average = (ps: Player[]) => sideAverage(ps.map((p) => p.overall), START);
   const teams =
     mode === 'melhores'
-      ? [{ name: 'Time dos melhores', label: 'Time dos melhores', color: '', list: a, average: average(a) }]
+      ? [{ name: 'Time dos melhores', label: 'Time dos melhores', color: '', list: a, bench: [] as Player[], average: average(a) }]
       : [
-          { name: 'Time A', label: 'Time A · colete vermelho', color: '', list: a, average: average(a) },
-          { name: 'Time B', label: 'Time B · colete azul', color: ' away', list: b, average: average(b) },
+          { name: 'Time A', label: 'Time A · colete vermelho', color: '', list: a, bench: benchA, average: average([...a, ...benchA]) },
+          { name: 'Time B', label: 'Time B · colete azul', color: ' away', list: b, bench: benchB, average: average([...b, ...benchB]) },
         ];
-  return { teams, out };
+  return { teams, out: free };
 }
 
 /** Campinho do sorteio. A formação e o goleiro são os do dia do sorteio, não os de agora. Com picks vazio, só vagas. */
@@ -141,7 +142,7 @@ export function DrawTeams({ enter, ...result }: Result & { enter?: boolean }) {
                     <span className={`legend${t.color}`} style={{ flex: 'none' }} />
                     <span className="label">{t.label}</span>
                   </span>
-                  <span className="muted num">{t.list.length} {t.list.length === 1 ? 'jogador' : 'jogadores'}</span>
+                  <span className="muted num">{`${t.list.length} ${t.list.length === 1 ? 'jogador' : 'jogadores'}${t.bench.length > 0 ? ` + ${t.bench.length} no banco` : ''}`}</span>
                 </div>
                 <span className="row" style={{ flexWrap: 'nowrap' }}>
                   <span className="label muted">Média</span>
@@ -150,10 +151,18 @@ export function DrawTeams({ enter, ...result }: Result & { enter?: boolean }) {
               </div>
             </li>
             {t.list.map((p) => <PlayerRow key={p.user_id} player={p} slot={p.slot} />)}
+            {t.bench.length > 0 && (
+              <>
+                <li>
+                  <div className="item" style={head}><span className="label num">{`Reservas do ${t.name} (${t.bench.length})`}</span></div>
+                </li>
+                {t.bench.map((p) => <PlayerRow key={p.user_id} player={p} />)}
+              </>
+            )}
           </ul>
         ))}
         {out.length > 0 && (
-          // Uma lista só, do jogo inteiro: ninguém é reserva de um dos times (D-02).
+          // Só quem não é banco de nenhum time (1 time com os melhores, ou sorteio antigo).
           <ul className="list" aria-label={`Reservas (${out.length})`}>
             <li>
               <div className="item" style={head}><span className="label num">Reservas ({out.length})</span></div>

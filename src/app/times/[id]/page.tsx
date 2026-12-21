@@ -73,7 +73,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url, club:clubs(name, pattern, colors, crest_url))')
+      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url, club:clubs(key, name, pattern, colors, crest_url))')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
@@ -83,7 +83,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id),
     // Último sorteio salvo: o time todo lê pela RLS.
     supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
-    supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id),
+    supabase.from('team_draw_players').select('user_id, side, slot, bench').eq('team_id', id),
     // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
     readGame(supabase, id),
     // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
@@ -388,6 +388,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       saved={saved}
                       save={saveDraw.bind(null, team.id)}
                       game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '#jogo' } : undefined}
+                      classic={gameIsClassic && teamClassic?.a && teamClassic.b ? { a: teamClassic.a.key, b: teamClassic.b.key } : null}
                     />
                   ) : (
                     saved && (

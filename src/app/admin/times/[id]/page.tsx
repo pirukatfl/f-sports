@@ -66,7 +66,7 @@ export default async function AdminTeamPage({
     supabase.rpc('admin_team', { p_team: id }).maybeSingle(),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url, club:clubs(name, pattern, colors, crest_url))')
+      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url, club:clubs(key, name, pattern, colors, crest_url))')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
@@ -97,7 +97,7 @@ export default async function AdminTeamPage({
     view === 'sorteio'
       ? supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle()
       : null,
-    view === 'sorteio' ? supabase.from('team_draw_players').select('user_id, side, slot').eq('team_id', id) : null,
+    view === 'sorteio' ? supabase.from('team_draw_players').select('user_id, side, slot, bench').eq('team_id', id) : null,
     readGame(supabase, id),
     view === 'jogo' ? readPlaces(supabase, id) : null,
     // Só o final de cada link (ref): admin_team_invites nunca devolve o token (D-13).
@@ -165,7 +165,7 @@ export default async function AdminTeamPage({
   let classics: ReturnType<typeof normalizeClassics> = [];
   let classicId: string | null = null;
   let gameIsClassic = false;
-  if (view === 'time' || view === 'jogo') {
+  if (view === 'time' || view === 'jogo' || view === 'sorteio') {
     const [cRes, idRes, gRes] = await Promise.all([
       supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name'),
       supabase.rpc('team_classic', { p_team: id }),
@@ -270,6 +270,7 @@ export default async function AdminTeamPage({
         config={config}
         saved={toSavedDraw(drawRes?.data ?? null, drawPlayersRes?.data ?? [])}
         game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
+        classic={gameIsClassic && classics.find((c) => c.id === classicId)?.a && classics.find((c) => c.id === classicId)?.b ? { a: classics.find((c) => c.id === classicId)!.a!.key, b: classics.find((c) => c.id === classicId)!.b!.key } : null}
       />
     );
   } else {

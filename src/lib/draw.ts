@@ -3,13 +3,21 @@ export type DrawMode = 'equilibrado' | 'melhores' | 'aleatorio';
 /** `position` = a principal; `extra` = as outras ("também joga"), sem a principal. */
 export type DrawPlayer = { id: string; score: number | null; position: string | null; extra?: readonly string[] };
 /** Um jogador no sorteio; mesmo formato que save_team_draw lê do jsonb. side 1 = Time A, 2 = Time B, null = nas reservas. */
-export type DrawPick = { user_id: string; side: 1 | 2 | null; slot: number | null };
+export type DrawPick = {
+  user_id: string;
+  side: 1 | 2 | null;
+  slot: number | null;
+  /** Só nas reservas (side null): de qual time é o banco. Ausente/null = reserva de ninguém (1 time, ou sorteio antigo). */
+  bench?: 1 | 2 | null;
+};
 export type Rng = () => number;
 export type DrawSetup = {
   starters: number; // T: titulares do time
   gkKey: string | null; // sigla do goleiro (goalkeeperKey do esporte) ou null
   suggest: Record<number, string | null>; // sugestões do time (vazio com formação própria)
   neutral: number; // nota de quem não tem nota (START = 70)
+  /** Jogo clássico: id → lado do time do coração (1 = primeiro time do clássico, 2 = o outro). Quem não está aqui é neutro. */
+  fans?: Readonly<Record<string, 1 | 2>>;
 };
 /** Formação e goleiro com que a prévia foi sorteada. */
 export type DrawnWith = {
@@ -144,36 +152,122 @@ export function draw(players: readonly DrawPlayer[], mode: DrawMode, setup: Draw
   }
   // Dois times: um goleiro de cada lado quando há 2 ou mais. Quem joga (até 2T) é sorteado antes, mantendo os goleiros
   // (UI-SPEC: as reservas não são sempre os piores). Goleiro que só joga no gol e sobrou fica nas reservas.
-  const keepers = byKeeper(shuffle(ps, rng)).slice(0, 2);
-  for (const k of keepers) k.keeper = true;
-  const others = shuffle(ps.filter((p) => !p.keeper && !p.pure), rng);
-  const playing = [...keepers, ...others].slice(0, 2 * T);
+  // Depois, as reservas ganham um banco (Time A ou B), e a média de cada time conta o banco também.
   let A: S[];
   let B: S[];
-  if (mode === 'aleatorio') {
-    const fa = keepers.length >= 2 ? [keepers[0]] : [];
-    const fb = keepers.length >= 2 ? [keepers[1]] : [];
-    const rest = shuffle(playing.filter((p) => !fa.includes(p) && !fb.includes(p)), rng);
-    const capA = Math.ceil(playing.length / 2);
-    A = [...fa];
-    B = [...fb];
-    for (const p of rest) (A.length < capA ? A : B).push(p);
+  if (setup.fans && Object.keys(setup.fans).length > 0) {
+    [A, B] = byFans(ps, mode, setup, rng, tries);
   } else {
-    const cands = Array.from({ length: tries }, () => attempt(playing, rng));
-    const best = Math.min(...cands.map(([a, b]) => gap(a, b)));
-    const ok = cands.filter(([a, b]) => gap(a, b) <= Math.max(best + 1e-9, CLOSE));
-    [A, B] = ok[Math.floor(rng() * ok.length)];
+    const keepers = byKeeper(shuffle(ps, rng)).slice(0, 2);
+    for (const k of keepers) k.keeper = true;
+    const others = shuffle(ps.filter((p) => !p.keeper && !p.pure), rng);
+    const playing = [...keepers, ...others].slice(0, 2 * T);
+    if (mode === 'aleatorio') {
+      const fa = keepers.length >= 2 ? [keepers[0]] : [];
+      const fb = keepers.length >= 2 ? [keepers[1]] : [];
+      const rest = shuffle(playing.filter((p) => !fa.includes(p) && !fb.includes(p)), rng);
+      const capA = Math.ceil(playing.length / 2);
+      A = [...fa];
+      B = [...fb];
+      for (const p of rest) (A.length < capA ? A : B).push(p);
+    } else {
+      const cands = Array.from({ length: tries }, () => attempt(playing, rng));
+      const best = Math.min(...cands.map(([a, b]) => gap(a, b)));
+      const ok = cands.filter(([a, b]) => gap(a, b) <= Math.max(best + 1e-9, CLOSE));
+      [A, B] = ok[Math.floor(rng() * ok.length)];
+    }
+    if (rng() < 0.5) [A, B] = [B, A];
   }
-  if (rng() < 0.5) [A, B] = [B, A];
   const sa = placeSide(A, setup);
   const sb = placeSide(B, setup);
+  const benchOf = benchSides(ps.filter((p) => !sa.has(p.id) && !sb.has(p.id)), A, B, setup.fans);
   return ps.map((p) =>
     sa.has(p.id)
       ? { user_id: p.id, side: 1, slot: sa.get(p.id)! }
       : sb.has(p.id)
         ? { user_id: p.id, side: 2, slot: sb.get(p.id)! }
-        : { user_id: p.id, side: null, slot: null },
+        : { user_id: p.id, side: null, slot: null, bench: benchOf.get(p.id) ?? null },
   );
+}
+
+/**
+ * Jogo clássico: quem torce para o primeiro time do clássico joga no Time A, quem torce para o outro, no Time B. Os
+ * neutros completam e equilibram (até T de cada lado). Um goleiro por lado quando dá: o torcedor primeiro, senão um neutro.
+ */
+function byFans(ps: S[], mode: DrawMode, setup: DrawSetup, rng: Rng, tries: number): [S[], S[]] {
+  const T = setup.starters;
+  const fans = setup.fans ?? {};
+  const byKeeper = (xs: S[]) => [...xs.filter((p) => p.pure), ...xs.filter((p) => p.gk && !p.pure)];
+  const side = (n: 1 | 2) => shuffle(ps.filter((p) => fans[p.id] === n), rng);
+  const neutral = shuffle(ps.filter((p) => fans[p.id] === undefined), rng);
+  const fa = side(1);
+  const fb = side(2);
+  const A: S[] = [];
+  const B: S[] = [];
+  // O goleiro de cada lado: o torcedor (quem só joga no gol primeiro); sem torcedor goleiro, um neutro.
+  for (const [team, mine] of [[A, fa], [B, fb]] as const) {
+    const k = byKeeper(mine)[0] ?? byKeeper(neutral)[0];
+    if (k && setup.gkKey !== null) {
+      k.keeper = true;
+      team.push(k);
+      const pool = mine.includes(k) ? mine : neutral;
+      pool.splice(pool.indexOf(k), 1);
+    }
+  }
+  // Goleiro que só joga no gol e sobrou nunca vai para a linha.
+  const field = (xs: S[]) => xs.filter((p) => !p.pure);
+  for (const p of field(fa)) if (A.length < T) A.push(p);
+  for (const p of field(fb)) if (B.length < T) B.push(p);
+  const pinnedA = A.length;
+  const pinnedB = B.length;
+  for (const p of field(neutral)) {
+    if (A.length >= T && B.length >= T) break;
+    (A.length <= B.length ? (A.length < T ? A : B) : B.length < T ? B : A).push(p);
+  }
+  if (mode === 'equilibrado') {
+    // Só os neutros trocam de lado; torcedores e goleiros ficam onde estão.
+    for (let it = 0; it < 100 && gap(A, B) > CLOSE; it++) {
+      let best = gap(A, B);
+      let bi = -1;
+      let bj = -1;
+      for (let i = pinnedA; i < A.length; i++)
+        for (let j = pinnedB; j < B.length; j++) {
+          const a2 = A.slice();
+          const b2 = B.slice();
+          a2[i] = B[j];
+          b2[j] = A[i];
+          const g = gap(a2, b2);
+          if (g < best - 1e-9) {
+            best = g;
+            bi = i;
+            bj = j;
+          }
+        }
+      if (bi < 0) break;
+      [A[bi], B[bj]] = [B[bj], A[bi]];
+    }
+  }
+  void tries;
+  return [A, B];
+}
+
+/**
+ * O banco de cada reserva: torcedor vai para o banco do time dele; os outros, um a um (nota mais alta primeiro), para o
+ * time de menor média, contando o banco que já foi montado. Assim a média de cada time inclui as reservas.
+ */
+function benchSides(rest: S[], A: S[], B: S[], fans?: Readonly<Record<string, 1 | 2>>): Map<string, 1 | 2> {
+  const out = new Map<string, 1 | 2>();
+  const squad: [S[], S[]] = [[...A], [...B]];
+  const order = [...rest].sort((x, y) => y.s - x.s);
+  for (const p of order) {
+    const fan = fans?.[p.id];
+    // Sem time do coração: o plantel menor recebe; com plantéis do mesmo tamanho, o de média mais baixa.
+    const smaller = squad[0].length !== squad[1].length ? (squad[0].length < squad[1].length ? 1 : 2) : avg(squad[0]) <= avg(squad[1]) ? 1 : 2;
+    const side: 1 | 2 = fan ?? smaller;
+    squad[side - 1].push(p);
+    out.set(p.id, side);
+  }
+  return out;
 }
 
 /** Resposta de presença, como em lib/game (repetida aqui: um import de runtime entre módulos puros quebra o node --test). */
@@ -243,13 +337,14 @@ export function parsePicks(v: unknown): DrawPick[] | null {
   const places = new Set<string>();
   for (const item of v as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
-    const { user_id, side, slot } = item as Record<string, unknown>;
+    const { user_id, side, slot, bench } = item as Record<string, unknown>;
     if (typeof user_id !== 'string' || !UUID.test(user_id)) return null;
     const id = user_id.toLowerCase(); // para o banco, maiúsculas e minúsculas são o mesmo uuid
     if (ids.has(id)) return null;
     ids.add(id);
     if (side === null && slot === null) {
-      out.push({ user_id: id, side, slot });
+      // Banco de um dos times só vale para quem está nas reservas.
+      out.push(bench === 1 || bench === 2 ? { user_id: id, side, slot, bench } : { user_id: id, side, slot });
       continue;
     }
     if (side !== 1 && side !== 2) return null;
@@ -278,16 +373,20 @@ export function movePick(picks: readonly DrawPick[], userId: string, target: num
   if (!me) return [...picks];
   const side: DrawPick['side'] = target === null ? null : target > 100 ? 2 : 1;
   const slot = target === null ? null : target > 100 ? target - 100 : target;
+  // Quem vai para as reservas fica no banco do time que deixou (ou no que já era o dele).
+  const bench = target === null ? (me.side ?? me.bench ?? null) : null;
+  const inherit = (to: DrawPick): DrawPick =>
+    to.side === null ? { user_id: to.user_id, side: null, slot: null, ...(me.bench ? { bench: me.bench } : me.side ? { bench: me.side } : {}) } : to;
   return picks.map((p) => {
-    if (p === me) return { user_id: userId, side, slot };
-    return slot !== null && p.side === side && p.slot === slot ? { user_id: p.user_id, side: me.side, slot: me.slot } : p;
+    if (p === me) return bench ? { user_id: userId, side, slot, bench } : { user_id: userId, side, slot };
+    return slot !== null && p.side === side && p.slot === slot ? inherit({ user_id: p.user_id, side: me.side, slot: me.slot }) : p;
   });
 }
 
 /** Último sorteio a partir das linhas de team_draws e team_draw_players; null = nenhum salvo. */
 export function toSavedDraw(
   row: { mode: string; formation: string; has_goalkeeper: boolean; created_at: string } | null,
-  players: { user_id: string; side: number | null; slot: number | null }[],
+  players: { user_id: string; side: number | null; slot: number | null; bench?: number | null }[],
 ): SavedDraw | null {
   const mode = row && parseMode(row.mode);
   if (!row || !mode) return null;
@@ -296,8 +395,12 @@ export function toSavedDraw(
     formation: row.formation,
     goalkeeper: row.has_goalkeeper,
     createdAt: row.created_at,
-    picks: players.map(({ user_id, side, slot }) =>
-      (side === 1 || side === 2) && slot !== null ? { user_id, side, slot } : { user_id, side: null, slot: null },
+    picks: players.map(({ user_id, side, slot, bench }) =>
+      (side === 1 || side === 2) && slot !== null
+        ? { user_id, side, slot }
+        : bench === 1 || bench === 2
+          ? { user_id, side: null, slot: null, bench }
+          : { user_id, side: null, slot: null },
     ),
   };
 }
@@ -306,21 +409,31 @@ export function toSavedDraw(
 export function splitSides<T extends { user_id: string; name: string }>(
   picks: readonly DrawPick[],
   players: readonly T[],
-): { a: (T & { slot: number })[]; b: (T & { slot: number })[]; out: T[] } {
+): { a: (T & { slot: number })[]; b: (T & { slot: number })[]; out: T[]; benchA: T[]; benchB: T[]; free: T[] } {
   const byId = new Map(players.map((p) => [p.user_id, p]));
   const a: (T & { slot: number })[] = [];
   const b: (T & { slot: number })[] = [];
   const out: T[] = [];
-  for (const { user_id, side, slot } of picks) {
+  const benchA: T[] = [];
+  const benchB: T[] = [];
+  for (const { user_id, side, slot, bench } of picks) {
     const player = byId.get(user_id);
     if (!player) continue;
-    if (side === null || slot === null) out.push(player);
-    else (side === 1 ? a : b).push({ ...player, slot });
+    if (side === null || slot === null) {
+      out.push(player);
+      if (bench === 1) benchA.push(player);
+      else if (bench === 2) benchB.push(player);
+    } else (side === 1 ? a : b).push({ ...player, slot });
   }
   a.sort((x, y) => x.slot - y.slot);
   b.sort((x, y) => x.slot - y.slot);
-  out.sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'));
-  return { a, b, out };
+  const byName = (x: T, y: T) => x.name.localeCompare(y.name, 'pt-BR');
+  out.sort(byName);
+  benchA.sort(byName);
+  benchB.sort(byName);
+  // `out` = todas as reservas (como antes); `free` = as que não são banco de nenhum time (1 time ou sorteio antigo).
+  const free = out.filter((p) => !benchA.includes(p) && !benchB.includes(p));
+  return { a, b, out, benchA, benchB, free };
 }
 
 /** Média de um lado, sem arredondar; quem não tem nota conta como `neutral`. */

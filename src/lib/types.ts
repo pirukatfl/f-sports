@@ -20,7 +20,7 @@ export type SportConfig = {
 };
 
 /** Time do coração, só o que a tela precisa para desenhar o escudo (ou a bandeira de cores). */
-export type ClubMini = { name: string; pattern: 'solid' | 'vertical' | 'horizontal' | 'diagonal' | 'half'; colors: string[]; crest_url: string | null };
+export type ClubMini = { key: string; name: string; pattern: 'solid' | 'vertical' | 'horizontal' | 'diagonal' | 'half'; colors: string[]; crest_url: string | null };
 
 export type Player = {
   user_id: string;
