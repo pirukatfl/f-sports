@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanClubName, isClubKey, isHex, parseColors, plain } from '../src/lib/clubs.ts';
+import { parseCrest, cleanClubName, isClubKey, isHex, parseColors, plain } from '../src/lib/clubs.ts';
 
 test('cores: de 1 a 3 hex válidos', () => {
   assert.deepEqual(parseColors(['#0D80BF', '#111111', '']), ['#0D80BF', '#111111']);
@@ -20,4 +20,12 @@ test('chave e nome do clube', () => {
 
 test('busca ignora acento e caixa', () => {
   assert.equal(plain('Grêmio'), 'gremio');
+});
+
+test('escudo: arquivo local, https, vazio ou inválido', () => {
+  assert.equal(parseCrest('/escudos/gremio.svg'), '/escudos/gremio.svg');
+  assert.equal(parseCrest('https://x.com/a.png'), 'https://x.com/a.png');
+  assert.equal(parseCrest(''), null);
+  assert.equal(parseCrest('http://x.com/a.png'), undefined);
+  assert.equal(parseCrest('javascript:alert(1)'), undefined);
 });

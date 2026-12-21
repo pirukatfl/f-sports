@@ -28,7 +28,7 @@ export function ClubPicker({ clubs, initial, save }: { clubs: Club[]; initial: s
         {shown.map((c) => (
           <li key={c.key}>
             <button type="button" aria-pressed={sel === c.key} onClick={() => setSel(c.key)}>
-              <ClubFlag pattern={c.pattern} colors={c.colors} />
+              <ClubFlag pattern={c.pattern} colors={c.colors} crest={c.crest_url} />
               <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{c.name}</span>
               <span className="muted" style={{ marginLeft: 'auto' }}>{c.state}</span>
             </button>

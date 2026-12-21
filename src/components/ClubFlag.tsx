@@ -1,9 +1,12 @@
 import type { Pattern } from '@/lib/clubs';
 
-type Props = { pattern: Pattern; colors: string[]; name?: string; size?: 'sm' | 'lg' };
+type Props = { pattern: Pattern; colors: string[]; name?: string; size?: 'sm' | 'lg'; crest?: string | null };
 
 /** Bandeira do time do coração: arte própria feita de padrão + cores (não é o escudo oficial). */
-export function ClubFlag({ pattern, colors, name, size }: Props) {
+/* eslint-disable @next/next/no-img-element */
+export function ClubFlag({ pattern, colors, name, size, crest }: Props) {
+  // Com escudo, ele ocupa o lugar da bandeira de cores.
+  if (crest) return <img className={`crest${size ? ` ${size}` : ''}`} src={crest} alt={name ? `Escudo do ${name}` : ''} aria-hidden={name ? undefined : true} loading="lazy" />;
   const c = colors.length > 0 ? colors : ['#5A6472'];
   const n = c.length;
   const w = 30;
