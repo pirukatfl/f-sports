@@ -11,6 +11,7 @@ import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
+import { classicDone, classicError } from '@/lib/classics';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -298,6 +299,15 @@ export async function setRatingsVisible(teamId: string, open: boolean): Promise<
   revalidatePath(`/times/${teamId}/notas`);
   revalidatePath('/avaliar');
   return error ? { ok: false, msg: adminFail(error.code, 'time') } : { ok: true, msg: ratingsOpenDone(open) };
+}
+
+/** Clássico de qualquer time (o admin chama a mesma função do dono). Texto de erro fixo. */
+export async function setClassic(teamId: string, classicId: string | null): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || (classicId !== null && !isUuid(classicId))) return { ok: false, msg: classicError('P0002') };
+  const { error } = await supabase.rpc('set_team_classic', { p_team: teamId, p_classic: classicId });
+  refresh(teamId);
+  return error ? { ok: false, msg: classicError(error.code) } : { ok: true, msg: classicDone(classicId !== null) };
 }
 
 // ───────── Apagar o time (D-06) ─────────

@@ -28,8 +28,10 @@ import { InvitesTab } from './InvitesTab';
 import { MvpSection } from './MvpSection';
 import { PaymentsSection } from './PaymentsSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
+import { ClassicCard } from '@/components/ClassicCard';
+import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions } from './actions';
+import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -158,6 +160,19 @@ export default async function AdminTeamPage({
     };
   });
 
+  // Clássico do time: o admin não lê `teams`, então o id vem da função team_classic.
+  let classics: ReturnType<typeof normalizeClassics> = [];
+  let classicId: string | null = null;
+  if (view === 'time') {
+    const [cRes, idRes] = await Promise.all([
+      supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name'),
+      supabase.rpc('team_classic', { p_team: id }),
+    ]);
+    if (cRes.error || idRes.error) throw new Error('admin: leitura falhou');
+    classics = normalizeClassics(cRes.data);
+    classicId = typeof idRes.data === 'string' ? idRes.data : null;
+  }
+
   let content: React.ReactNode;
   if (view === 'jogo') {
     content = (
@@ -200,6 +215,7 @@ export default async function AdminTeamPage({
             candidates={candidates}
             ratingsOpen={team.ratings_visible === true}
           />
+          <ClassicCard teamId={team.id} classics={classics} current={classicId} action={setClassic} />
           <DeleteTeam teamId={team.id} teamName={team.name} players={players.length} />
         </div>
       </section>

@@ -13,6 +13,7 @@ import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
+import { classicDone, classicError } from '@/lib/classics';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation } from '@/lib/team-write';
@@ -211,6 +212,16 @@ export async function setRatingsVisible(teamId: string, open: boolean): Promise<
   revalidatePath(`/times/${teamId}/notas`);
   revalidatePath('/avaliar');
   return error ? { ok: false, msg: ratingsOpenError(error.code) } : { ok: true, msg: ratingsOpenDone(open) };
+}
+
+/** Clássico do time (dono, administrador do time ou admin, decidido por set_team_classic). Texto de erro fixo. */
+export async function setClassic(teamId: string, classicId: string | null): Promise<TeamResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || (classicId !== null && !isUuid(classicId))) return { ok: false, msg: classicError('P0002') };
+  const { error } = await auth.supabase.rpc('set_team_classic', { p_team: teamId, p_classic: classicId });
+  refreshTeam(teamId);
+  return error ? { ok: false, msg: classicError(error.code) } : { ok: true, msg: classicDone(classicId !== null) };
 }
 
 // ───────── Pagamentos (fase 9) ─────────

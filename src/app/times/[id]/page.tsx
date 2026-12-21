@@ -13,6 +13,9 @@ import { MvpHistory } from '@/components/MvpHistory';
 import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
+import { ClassicCard } from '@/components/ClassicCard';
+import { ClubMark } from '@/components/ClubFlag';
+import { CLASSIC_SELECT, normalizeClassics, versus } from '@/lib/classics';
 import { RatingsOpen } from '@/components/RatingsOpen';
 import { RememberTeam } from '@/components/RememberTeam';
 import { CopyButton, ShareButton } from '@/components/ShareButton';
@@ -44,6 +47,7 @@ import {
   setManager,
   setNumber,
   setPositions,
+  setClassic,
   setRatingsVisible,
   voteMvp,
 } from './actions';
@@ -63,7 +67,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
-    supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible').eq('id', id).maybeSingle(),
+    supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible, classic_id').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
@@ -123,6 +127,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Só para o formulário de quem administra.
     view === 'jogo' && canManage ? readPlaces(supabase, id) : null,
   ]);
+  // Clássicos: a lista é pequena; o elenco vê o escolhido e quem administra escolhe.
+  const classicsRes = await supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name');
+  const classics = normalizeClassics(classicsRes.data);
+  const teamClassic = classics.find((c) => c.id === team.classic_id) ?? null;
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
     throw new Error('time: leitura falhou');
   }
@@ -502,6 +510,18 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
           {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+
+          {canManage ? (
+            <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />
+          ) : (
+            teamClassic && (
+              <p className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <ClubMark club={teamClassic.a} />
+                <ClubMark club={teamClassic.b} />
+                <span>{`Clássico: ${teamClassic.name} (${versus(teamClassic)})`}</span>
+              </p>
+            )
+          )}
 
           <Link className="btn btn-sm" href={`${base}/pagamentos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
             {PAY.link}
