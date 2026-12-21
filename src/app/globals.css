@@ -887,7 +887,7 @@ div.spot, button.spot { min-width: 44px; }
 .flag { width: 30px; height: 20px; border: 1px solid var(--on-surface); flex: none; display: block; }
 .flag.lg { width: 45px; height: 30px; }
 .club-list { max-height: 320px; overflow-y: auto; }
-.club-list button { display: flex; align-items: center; gap: var(--gm, 12px); width: 100%; min-height: 44px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 var(--gm, 12px); }
+.club-list button { display: flex; align-items: center; gap: var(--gm, 12px); width: 100%; min-height: 56px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 var(--gm, 12px); }
 .club-list button[aria-pressed="true"] { background: var(--accent-container); font-weight: 500; }
-.crest { height: 24px; width: auto; max-width: 30px; object-fit: contain; flex: none; display: block; }
-.crest.lg { height: 36px; max-width: 45px; }
+.crest { height: 40px; width: 40px; object-fit: contain; flex: none; display: block; }
+.crest.lg { height: 64px; width: 64px; }
