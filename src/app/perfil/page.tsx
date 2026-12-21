@@ -148,7 +148,7 @@ export default async function PerfilPage({ searchParams }: Props) {
               <span className="muted">{`Conectado via ${via} · ${times}`}</span>
               {myClub && (
                 <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} crest={myClub.crest_url} />
+                  <ClubFlag pattern={myClub.pattern} colors={myClub.colors} name={myClub.name} crest={myClub.crest_url} size="lg" />
                   <span>{myClub.name}</span>
                 </span>
               )}
