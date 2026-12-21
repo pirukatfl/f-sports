@@ -9,12 +9,24 @@ import { plain, type Club } from '@/lib/clubs';
 export function ClubPicker({ clubs, initial, save }: { clubs: Club[]; initial: string | null; save: (form: FormData) => Promise<void> }) {
   const [sel, setSel] = useState<string | null>(initial);
   const [q, setQ] = useState('');
+  const [uf, setUf] = useState('');
+  const states = [...new Set(clubs.map((c) => c.state))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const term = plain(q.trim());
-  const shown = term ? clubs.filter((c) => plain(`${c.name} ${c.city} ${c.state}`).includes(term)) : clubs;
+  const byState = uf ? clubs.filter((c) => c.state === uf) : clubs;
+  const shown = term ? byState.filter((c) => plain(`${c.name} ${c.city} ${c.state}`).includes(term)) : byState;
 
   return (
     <form action={save} className="stack">
       <input type="hidden" name="club" value={sel ?? ''} />
+      <label className="field">
+        <span>Estado</span>
+        <select className="input" value={uf} onChange={(e) => setUf(e.target.value)}>
+          <option value="">Todos os estados</option>
+          {states.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+      </label>
       <label className="field">
         <span>Buscar time</span>
         <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex.: Grêmio, Recife, SP" autoComplete="off" />
