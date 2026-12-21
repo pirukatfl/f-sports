@@ -41,5 +41,5 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
 export function parseCrest(v: unknown): string | null | undefined {
   if (typeof v !== 'string' || v.trim() === '') return null;
   const u = v.trim();
-  return u.length <= 200 && /^(\/escudos\/[a-z0-9-]+\.svg|https:\/\/\S+)$/.test(u) ? u : undefined;
+  return u.length <= 200 && /^(\/escudos\/[a-z0-9-]+\.(svg|png)|https:\/\/\S+)$/.test(u) ? u : undefined;
 }
