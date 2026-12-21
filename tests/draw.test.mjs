@@ -414,7 +414,8 @@ test('movePick: leva para a vaga, troca com quem estava e manda para as reservas
   ]);
   assert.deepEqual(movePick(picks, 'c', 1)[0], { user_id: 'a', side: null, slot: null });
   assert.deepEqual(movePick(picks, 'c', 3)[2], { user_id: 'c', side: 1, slot: 3 });
-  assert.deepEqual(movePick(picks, 'b', null)[1], { user_id: 'b', side: null, slot: null });
+  // Quem vai para as reservas fica no banco do time que deixou.
+  assert.deepEqual(movePick(picks, 'b', null)[1], { user_id: 'b', side: null, slot: null, bench: 2 });
   assert.deepEqual(movePick(picks, 'x', 1), picks);
 });
 
@@ -539,4 +540,69 @@ test('gamePositions: posições do sorteio de um jogo, a principal primeiro', ()
   // Na espera do gol: não tem vaga no gol, conta pelas posições enquanto faltar goleiro.
   const wait = gamePositions([{ user_id: 'x', position: 'ALA', extra: ['GOL'] }], [{ user_id: 'x', answer: 'goal', wait: 1 }], 'GOL');
   assert.deepEqual(wait.get('x'), ['ALA', 'GOL']);
+});
+
+// ───────── Reservas no sorteio e jogo clássico ─────────
+
+const SETUP5 = { starters: 3, gkKey: null, suggest: {}, neutral: 70 };
+const crew = (n) => Array.from({ length: n }, (_, i) => ({ id: id(i + 1), score: 50 + i * 3, position: null }));
+
+test('2 times: cada reserva ganha o banco de um time, e os bancos dividem o excedente', () => {
+  for (const mode of ['equilibrado', 'aleatorio']) {
+    for (let seed = 1; seed <= 10; seed++) {
+      const picks = draw(crew(10), mode, SETUP5, mulberry32(seed));
+      const reserves = picks.filter((p) => p.side === null);
+      assert.equal(reserves.length, 4);
+      assert.ok(reserves.every((p) => p.bench === 1 || p.bench === 2));
+      const a = reserves.filter((p) => p.bench === 1).length;
+      assert.ok(Math.abs(a - (reserves.length - a)) <= 2);
+      assert.ok(parsePicks(picks) !== null);
+    }
+  }
+});
+
+test('1 time com os melhores: as reservas não são banco de ninguém', () => {
+  const picks = draw(crew(8), 'melhores', SETUP5, mulberry32(3));
+  assert.ok(picks.filter((p) => p.side === null).every((p) => p.bench === undefined));
+});
+
+test('clássico: torcedor de cada time joga no lado dele e o banco segue o time do coração', () => {
+  const fans = { [id(1)]: 1, [id(2)]: 1, [id(3)]: 2, [id(4)]: 2, [id(9)]: 1, [id(10)]: 2 };
+  for (const mode of ['equilibrado', 'aleatorio']) {
+    for (let seed = 1; seed <= 10; seed++) {
+      const picks = draw(crew(10), mode, { ...SETUP5, fans }, mulberry32(seed));
+      for (const p of picks) {
+        const f = fans[p.user_id];
+        if (!f) continue;
+        // Titular ou banco, o torcedor está do lado do time dele.
+        assert.equal(p.side ?? p.bench, f, `${p.user_id} no lado ${p.side ?? p.bench}`);
+      }
+    }
+  }
+});
+
+test('splitSides separa o banco de cada time e a lista livre', () => {
+  const players = ['a', 'b', 'c', 'd'].map((n) => ({ user_id: n, name: n }));
+  const r = splitSides(
+    [
+      { user_id: 'a', side: 1, slot: 1 },
+      { user_id: 'b', side: null, slot: null, bench: 1 },
+      { user_id: 'c', side: null, slot: null, bench: 2 },
+      { user_id: 'd', side: null, slot: null },
+    ],
+    players,
+  );
+  assert.deepEqual(r.benchA.map((p) => p.user_id), ['b']);
+  assert.deepEqual(r.benchB.map((p) => p.user_id), ['c']);
+  assert.deepEqual(r.free.map((p) => p.user_id), ['d']);
+  assert.equal(r.out.length, 3);
+});
+
+test('toSavedDraw e parsePicks guardam o banco', () => {
+  const saved = toSavedDraw(
+    { mode: 'equilibrado', formation: '1-2-1', has_goalkeeper: true, created_at: '2026-12-21T10:00:00Z' },
+    [{ user_id: id(1), side: 1, slot: 1 }, { user_id: id(2), side: null, slot: null, bench: 2 }],
+  );
+  assert.deepEqual(saved.picks[1], { user_id: id(2), side: null, slot: null, bench: 2 });
+  assert.deepEqual(parsePicks([{ user_id: id(1), side: 1, slot: 1 }, { user_id: id(2), side: null, slot: null, bench: 2 }])[1].bench, 2);
 });

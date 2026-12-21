@@ -8,7 +8,7 @@ type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'perfil'; teamHref?:
 export async function TopBar({ current, teamHref }: Props) {
   const [user, supabase] = await Promise.all([getUser(), createClient()]);
   const { data: me } = user
-    ? await supabase.from('profiles').select('name, avatar_url, club:clubs(name, pattern, colors, crest_url)').eq('id', user.id).maybeSingle()
+    ? await supabase.from('profiles').select('name, avatar_url, club:clubs(key, name, pattern, colors, crest_url)').eq('id', user.id).maybeSingle()
     : { data: null };
   const fullName = me?.name ?? 'Jogador';
   const firstName = fullName.split(' ')[0];

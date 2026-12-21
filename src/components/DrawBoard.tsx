@@ -62,6 +62,7 @@ export function DrawBoard({
   save,
   emptyNote,
   game,
+  classic,
 }: {
   players: Player[];
   /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
@@ -75,6 +76,8 @@ export function DrawBoard({
   emptyNote?: string;
   /** Ausente sem jogo: todos começam marcados. */
   game?: DrawGame;
+  /** Jogo marcado como clássico: as chaves dos dois clubes do clássico do time. O sorteio separa os torcedores. */
+  classic?: { a: string; b: string } | null;
 }) {
   const [mode, setMode] = useState<DrawMode>('equilibrado');
   // Não vai para o servidor nem muda a lista do jogo. Outro jogo (ou nenhum) recomeça as marcas e mantém a prévia.
@@ -122,7 +125,7 @@ export function DrawBoard({
   const placed = (picks: readonly DrawPick[]) =>
     picks.flatMap((k) => {
       const p = players.find((x) => x.user_id === k.user_id);
-      return p ? [{ ...p, slot: k.slot === null ? null : k.slot + (k.side === 2 ? 100 : 0) }] : [];
+      return p ? [{ ...p, slot: k.slot === null ? null : k.slot + (k.side === 2 ? 100 : 0), bench: k.bench ?? null }] : [];
     });
   const spotted = placed(shown?.picks ?? []);
   const reserves = spotted.filter((p) => p.slot === null);
@@ -181,11 +184,21 @@ export function DrawBoard({
     const gkKey = goalkeeperKey(sport) ?? (game && sport.goalkeeper ? GOAL_ANSWER : null);
     // Todas as posições de cada um, a principal primeiro; com jogo, as do jogo (gamePositions).
     const positions = game && gamePositions(present, game.list, gkKey);
+    // Clássico: quem torce para o primeiro clube joga no Time A, quem torce para o outro, no Time B.
+    const fans: Record<string, 1 | 2> = {};
+    if (classic && mode !== 'melhores') {
+      for (const p of present) {
+        const k = p.club?.key;
+        if (k === classic.a) fans[p.user_id] = 1;
+        else if (k === classic.b) fans[p.user_id] = 2;
+      }
+    }
     const setup = {
       starters: config.starters,
       gkKey,
       suggest: config.suggest,
       neutral: START,
+      ...(Object.keys(fans).length > 0 ? { fans } : {}),
     };
     const people = present.map((p) => {
       const all = positions ? (positions.get(p.user_id) ?? []) : [p.position, ...(p.extra ?? [])].filter((k) => k !== null);
@@ -274,7 +287,7 @@ export function DrawBoard({
         {!shown && <p className="muted">Escolha o modo e toque em Sortear.</p>}
         {editable && (
           <div className="stack-xs">
-            <span className="label muted num">{`Reservas · ${reserves.length}`}</span>
+            <span className="label muted num">{`Reservas · ${reserves.length}${reserves.some((p) => p.bench) ? ' (A ou B: banco do time)' : ''}`}</span>
             <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
               {reserves.length === 0 && <span className="muted">Arraste alguém para cá para tirar dos times.</span>}
               {reserves.map((p) => {
@@ -296,6 +309,7 @@ export function DrawBoard({
                       <Avatar src={p.avatar_url} name={p.name} className="" />
                     </span>
                     <span className="name">{firstName(p.name)}</span>
+                    {p.bench && <span className="tag tag-soft">{p.bench === 1 ? 'A' : 'B'}</span>}
                   </button>
                 );
               })}

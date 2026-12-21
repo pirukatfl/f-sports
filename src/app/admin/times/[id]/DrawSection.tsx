@@ -17,6 +17,7 @@ export function DrawSection({
   config,
   saved,
   game,
+  classic,
 }: {
   teamId: string;
   teamName: string;
@@ -26,6 +27,7 @@ export function DrawSection({
   saved: SavedDraw | null;
   /** Jogo aberto ou começado: o sorteio parte de quem confirmou (D-07). */
   game?: Omit<DrawGame, 'href'>;
+  classic?: { a: string; b: string } | null;
 }) {
   const toast = useToast();
   const statusRef = useRef<HTMLDivElement>(null);
@@ -43,6 +45,7 @@ export function DrawSection({
           save={(mode, picks, drawn) => saveDraw(teamId, mode, picks, drawn)}
           emptyNote="Nenhum sorteio salvo."
           game={game && { ...game, href: '?ver=jogo' }}
+          classic={classic}
         />
         {saved && (
           <div className="section">

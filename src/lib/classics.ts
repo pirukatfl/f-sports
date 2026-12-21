@@ -9,7 +9,7 @@ export type Classic = { id: string; name: string; state: string; scope: Scope; a
 
 /** Select do PostgREST: o clássico com os dois clubes (as duas chaves estrangeiras de `classics` para `clubs`). */
 export const CLASSIC_SELECT =
-  'id, name, state, scope, a:clubs!classics_club_a_fkey(name, pattern, colors, crest_url), b:clubs!classics_club_b_fkey(name, pattern, colors, crest_url)';
+  'id, name, state, scope, a:clubs!classics_club_a_fkey(key, name, pattern, colors, crest_url), b:clubs!classics_club_b_fkey(key, name, pattern, colors, crest_url)';
 
 export const isScope = (v: unknown): v is Scope => typeof v === 'string' && (SCOPES as readonly string[]).includes(v);
 
