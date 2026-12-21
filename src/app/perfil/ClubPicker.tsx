@@ -9,15 +9,27 @@ import { plain, type Club } from '@/lib/clubs';
 export function ClubPicker({ clubs, initial, save }: { clubs: Club[]; initial: string | null; save: (form: FormData) => Promise<void> }) {
   const [sel, setSel] = useState<string | null>(initial);
   const [q, setQ] = useState('');
-  const [uf, setUf] = useState('');
+  // Já vem preenchido: com time escolhido, o estado dele fica no filtro e ele aparece no topo.
+  const [uf, setUf] = useState(clubs.find((c) => c.key === initial)?.state ?? '');
   const states = [...new Set(clubs.map((c) => c.state))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const term = plain(q.trim());
   const byState = uf ? clubs.filter((c) => c.state === uf) : clubs;
+  const current = clubs.find((c) => c.key === sel) ?? null;
   const shown = term ? byState.filter((c) => plain(`${c.name} ${c.city} ${c.state}`).includes(term)) : byState;
 
   return (
     <form action={save} className="stack">
       <input type="hidden" name="club" value={sel ?? ''} />
+      <p className="row" style={{ gap: 8, flexWrap: 'nowrap', minHeight: 32 }}>
+        {current ? (
+          <>
+            <ClubFlag pattern={current.pattern} colors={current.colors} crest={current.crest_url} />
+            <span>{`Seu time do coração: ${current.name}`}</span>
+          </>
+        ) : (
+          <span className="muted">Você ainda não escolheu um time do coração.</span>
+        )}
+      </p>
       <label className="field">
         <span>Estado</span>
         <select className="input" value={uf} onChange={(e) => setUf(e.target.value)}>

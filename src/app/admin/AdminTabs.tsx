@@ -1,12 +1,13 @@
 import Link from 'next/link';
 
-export type AdminTab = 'esportes' | 'times' | 'usuarios' | 'clubes';
+export type AdminTab = 'esportes' | 'times' | 'usuarios' | 'clubes' | 'classicos';
 
 const TABS: { key: AdminTab; href: string; label: string }[] = [
   { key: 'esportes', href: '/admin', label: 'Esportes' },
   { key: 'times', href: '/admin/times', label: 'Times' },
   { key: 'usuarios', href: '/admin/usuarios', label: 'Usuários' },
   { key: 'clubes', href: '/admin/clubes', label: 'Times do coração' },
+  { key: 'classicos', href: '/admin/classicos', label: 'Clássicos' },
 ];
 
 /** Navegação das três listas do painel. Cada aba é uma página: links com aria-current, sem role="tab". */
