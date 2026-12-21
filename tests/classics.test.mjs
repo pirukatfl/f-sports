@@ -21,3 +21,10 @@ test('textos fixos', () => {
   assert.match(classicError('qualquer'), /Não foi possível/);
   assert.equal(classicDone(false), 'Clássico do time removido.');
 });
+
+test('textos do jogo clássico', async () => {
+  const { gameClassicError, gameClassicDone } = await import('../src/lib/classics.ts');
+  assert.match(gameClassicError('23514'), /Escolha o clássico/);
+  assert.match(gameClassicError('x'), /Não foi possível/);
+  assert.equal(gameClassicDone(true), 'Jogo marcado como clássico.');
+});

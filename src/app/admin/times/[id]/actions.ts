@@ -11,7 +11,7 @@ import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
-import { classicDone, classicError } from '@/lib/classics';
+import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -308,6 +308,15 @@ export async function setClassic(teamId: string, classicId: string | null): Prom
   const { error } = await supabase.rpc('set_team_classic', { p_team: teamId, p_classic: classicId });
   refresh(teamId);
   return error ? { ok: false, msg: classicError(error.code) } : { ok: true, msg: classicDone(classicId !== null) };
+}
+
+/** Marca o jogo de qualquer time como clássico (a mesma função do dono). */
+export async function setGameClassic(teamId: string, gameId: string, on: boolean): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(gameId) || typeof on !== 'boolean') return { ok: false, msg: gameClassicError('P0002') };
+  const { error } = await supabase.rpc('set_game_classic', { p_game: gameId, p_value: on });
+  refresh(teamId);
+  return error ? { ok: false, msg: gameClassicError(error.code) } : { ok: true, msg: gameClassicDone(on) };
 }
 
 // ───────── Apagar o time (D-06) ─────────

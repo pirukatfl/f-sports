@@ -43,3 +43,13 @@ export const CLASSIC_ERRORS: Record<string, string> = {
 export const classicError = (code: unknown) =>
   typeof code === 'string' && Object.hasOwn(CLASSIC_ERRORS, code) ? CLASSIC_ERRORS[code] : 'Não foi possível salvar o clássico. Tente de novo.';
 export const classicDone = (has: boolean) => (has ? 'Clássico do time salvo.' : 'Clássico do time removido.');
+
+export const GAME_CLASSIC_ERRORS: Record<string, string> = {
+  '42501': 'Só o dono ou um administrador do time marca o jogo como clássico.',
+  '23514': 'Escolha o clássico do time antes de marcar o jogo.',
+  PT409: 'Este jogo já terminou. Recarregue a página.',
+  P0002: 'Jogo não encontrado. Recarregue a página.',
+};
+export const gameClassicError = (code: unknown) =>
+  typeof code === 'string' && Object.hasOwn(GAME_CLASSIC_ERRORS, code) ? GAME_CLASSIC_ERRORS[code] : 'Não foi possível salvar. Tente de novo.';
+export const gameClassicDone = (on: boolean) => (on ? 'Jogo marcado como clássico.' : 'Jogo desmarcado como clássico.');
