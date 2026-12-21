@@ -114,7 +114,7 @@ function PlayerRow({ player, slot }: { player: Player; slot?: number }) {
     <li>
       <div className="item">
         {slot !== undefined && <span className="num muted">{String(slot).padStart(2, '0')}</span>}
-        <Avatar src={player.avatar_url} name={player.name} size="sm" />
+        <Avatar src={player.avatar_url} name={player.name} size="sm" club={player.club} />
         <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{player.name}</span>
         {player.position && <span className="tag tag-soft">{player.position}</span>}
         <span className="num">{fmt(player.overall)}</span>

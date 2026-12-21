@@ -8,7 +8,7 @@ type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'perfil'; teamHref?:
 export async function TopBar({ current, teamHref }: Props) {
   const [user, supabase] = await Promise.all([getUser(), createClient()]);
   const { data: me } = user
-    ? await supabase.from('profiles').select('name, avatar_url').eq('id', user.id).maybeSingle()
+    ? await supabase.from('profiles').select('name, avatar_url, club:clubs(name, pattern, colors, crest_url)').eq('id', user.id).maybeSingle()
     : { data: null };
   const fullName = me?.name ?? 'Jogador';
   const firstName = fullName.split(' ')[0];
@@ -26,7 +26,7 @@ export async function TopBar({ current, teamHref }: Props) {
       <Link href="/avaliar" className="wide label-lg" {...page('avaliar')}>Avaliar</Link>
       <span className="label-lg">
         <Link href="/perfil" aria-label="Meu perfil" className="row" style={{ flexWrap: 'nowrap' }} {...page('perfil')}>
-          <Avatar src={me?.avatar_url ?? null} name={fullName} size="sm" />
+          <Avatar src={me?.avatar_url ?? null} name={fullName} size="sm" club={(Array.isArray(me?.club) ? me?.club[0] : me?.club) ?? null} />
           <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {firstName}
           </span>

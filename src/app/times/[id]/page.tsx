@@ -1,3 +1,4 @@
+import type { ClubMini } from '@/lib/types';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
@@ -66,7 +67,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
       .from('team_members')
-      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .select('user_id, role, position, number, slot, side, profiles!team_members_user_id_fkey(name, avatar_url, club:clubs(name, pattern, colors, crest_url))')
       .eq('team_id', id)
       .order('joined_at')
       .order('user_id'),
@@ -146,7 +147,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
   const order = positionRes.data.map((p) => p.key);
   const players: SidedPlayer[] = members.map((m) => {
-    const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
+    const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null; club: ClubMini | ClubMini[] | null } | null;
     return {
       user_id: m.user_id,
       role: m.role,
@@ -157,6 +158,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       side: m.side === 2 ? 2 : 1,
       name: prof?.name ?? '?',
       avatar_url: prof?.avatar_url ?? null,
+      club: (Array.isArray(prof?.club) ? prof?.club[0] : prof?.club) ?? null,
       overall: sheets[m.user_id].shown,
       source: sheets[m.user_id].source,
     };

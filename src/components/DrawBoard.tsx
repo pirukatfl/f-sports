@@ -384,7 +384,7 @@ export function DrawBoard({
                     checked={comes(p.user_id)}
                     onChange={(e) => mark([p.user_id], () => e.target.checked)}
                   />
-                  <Avatar src={p.avatar_url} name={p.name} size="sm" />
+                  <Avatar src={p.avatar_url} name={p.name} size="sm" club={p.club} />
                   <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
                   {!starts(p.user_id) && (
                     <span className="tag tag-outline">{absence(answers.get(p.user_id))}</span>

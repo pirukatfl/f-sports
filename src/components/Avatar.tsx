@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react';
 import { initials } from '@/lib/initials';
+import type { ClubMini } from '@/lib/types';
+import { WithClub } from './ClubFlag';
 
 type AvatarProps = {
   src: string | null;
@@ -14,9 +16,19 @@ type AvatarProps = {
   alt?: string;
   /** Quando informado (mesmo vazio), substitui a lista de classes padrão. */
   className?: string;
+  /** Time do coração: o escudo aparece sobre a foto, no canto inferior direito. */
+  club?: ClubMini | null;
 };
 
-export function Avatar({ src, name, size, decorative = true, alt, className }: AvatarProps) {
+export function Avatar({ club, ...props }: AvatarProps) {
+  return (
+    <WithClub club={club}>
+      <AvatarBase {...props} />
+    </WithClub>
+  );
+}
+
+function AvatarBase({ src, name, size, decorative = true, alt, className }: Omit<AvatarProps, 'club'>) {
   // Guarda o src que falhou: um src novo (?v= novo) é tentado de novo.
   const [failed, setFailed] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
