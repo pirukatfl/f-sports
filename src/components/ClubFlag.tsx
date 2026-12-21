@@ -1,4 +1,5 @@
 import type { Pattern } from '@/lib/clubs';
+import type { ClubMini } from '@/lib/types';
 
 type Props = { pattern: Pattern; colors: string[]; name?: string; size?: 'sm' | 'lg'; crest?: string | null };
 
@@ -42,5 +43,22 @@ export function ClubFlag({ pattern, colors, name, size, crest }: Props) {
     >
       {shapes}
     </svg>
+  );
+}
+
+/** Escudo pequeno ao lado da foto do jogador; nada quando a pessoa não escolheu time. */
+export function ClubMark({ club }: { club?: ClubMini | null }) {
+  if (!club) return null;
+  return <ClubFlag size="sm" pattern={club.pattern} colors={club.colors} crest={club.crest_url} name={club.name} />;
+}
+
+/** Foto com o escudo do time por cima, no canto inferior direito. Sem time, devolve a foto como está. */
+export function WithClub({ club, children }: { club?: ClubMini | null; children: React.ReactNode }) {
+  if (!club) return <>{children}</>;
+  return (
+    <span className="avatar-club">
+      {children}
+      <ClubMark club={club} />
+    </span>
   );
 }

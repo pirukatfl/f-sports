@@ -429,7 +429,7 @@ export function GameBoard({
                           {block.waiting ? `${p.wait}º` : String(i + 1).padStart(2, '0')}
                         </span>
                       )}
-                      <Avatar src={p.avatar_url} name={p.name} size="sm" />
+                      <Avatar src={p.avatar_url} name={p.name} size="sm" club={p.club} />
                       <AnswerMark answer={answerOf.get(p.user_id)} />
                       <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                         {p.name}
@@ -474,7 +474,7 @@ export function GameBoard({
         <section className="picker" role="region" aria-label={`Presença de ${sel.name}`}>
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
-              <Avatar src={sel.avatar_url} name={sel.name} />
+              <Avatar src={sel.avatar_url} name={sel.name} club={sel.club} />
               <div className="stack-xs" style={{ minWidth: 0 }}>
                 <span className="label accent">Presença</span>
                 <Heading ref={panelRef} tabIndex={-1}>{sel.name}</Heading>

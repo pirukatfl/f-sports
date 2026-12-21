@@ -111,7 +111,7 @@ export function TeamRoster({
               {sel.crown ? (
                 <Crowned src={sel.avatar_url} name={sel.name} kind="partida" label={CROWN_LABEL} />
               ) : (
-                <Avatar src={sel.avatar_url} name={sel.name} decorative />
+                <Avatar src={sel.avatar_url} name={sel.name} decorative club={sel.club} />
               )}
               <div className="stack-xs">
                 <span className="label accent">Ficha</span>

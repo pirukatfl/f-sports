@@ -889,5 +889,12 @@ div.spot, button.spot { min-width: 44px; }
 .club-list { max-height: 320px; overflow-y: auto; }
 .club-list button { display: flex; align-items: center; gap: var(--gm, 12px); width: 100%; min-height: 56px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 var(--gm, 12px); }
 .club-list button[aria-pressed="true"] { background: var(--accent-container); font-weight: 500; }
-.crest { height: 40px; width: 40px; object-fit: contain; flex: none; display: block; }
-.crest.lg { height: 64px; width: 64px; }
+.crest { height: 32px; width: 32px; object-fit: contain; flex: none; display: block; }
+.crest.lg { height: 48px; width: 48px; }
+.crest.sm { height: 20px; width: 20px; }
+.flag.sm { width: 20px; height: 13px; }
+
+/* Escudo do time do coração sobre a foto: canto inferior direito, sem mexer no tamanho da foto. */
+.avatar-club { position: relative; display: inline-block; flex: none; line-height: 0; }
+.avatar-club > .crest.sm { position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; background: var(--surface, #fff); border-radius: 50%; padding: 1px; box-sizing: content-box; }
+.avatar-club > .flag.sm { position: absolute; right: -5px; bottom: -3px; width: 16px; height: 11px; }
