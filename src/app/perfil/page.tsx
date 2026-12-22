@@ -32,10 +32,10 @@ const OKS: Record<string, string> = {
   time: 'Time do coração salvo.',
 };
 
-type Props = { searchParams: Promise<{ ok?: string; erro?: string }> };
+type Props = { searchParams: Promise<{ ok?: string; erro?: string; esporte?: string }> };
 
 export default async function PerfilPage({ searchParams }: Props) {
-  const [{ ok, erro }, supabase, user] = await Promise.all([searchParams, createClient(), getUser()]);
+  const [{ ok, erro, esporte }, supabase, user] = await Promise.all([searchParams, createClient(), getUser()]);
   if (!user) redirect('/login?next=/perfil');
 
   const [
@@ -103,6 +103,9 @@ export default async function PerfilPage({ searchParams }: Props) {
       .filter((g) => g.skills.length > 0)
       .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }
+
+  // Um esporte por vez (?esporte=); sem escolha ou com valor inválido, o primeiro.
+  const shown = groups.find((g) => g.key === esporte) ?? groups[0];
 
   // Média por time (D-02, HAB-05): inteira, das médias sem arredondar daquele time.
   // A view ainda devolve habilidades desativadas (RESEARCH K5): só as ativas contam.
@@ -237,34 +240,6 @@ export default async function PerfilPage({ searchParams }: Props) {
           </div>
         </section>
 
-        <PushToggle />
-        <section className="section roomy" id="autoavaliacao">
-          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
-            <span className="label accent">Autoavaliação</span>
-            <h2 className="headline-md">Como você pontua seu próprio jogo</h2>
-            <p className="muted">Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha.</p>
-            {groups.length > 0 ? (
-              groups.map((g) => (
-                <SelfRatingForm
-                  key={g.key}
-                  sport={g.key}
-                  sportLabel={g.label}
-                  skills={g.skills}
-                  initial={initialValues(g.skills.map((s) => s.key), selfRows)}
-                  submitLabel={groups.length > 1 ? `Salvar autoavaliação de ${g.label}` : 'Salvar autoavaliação'}
-                />
-              ))
-            ) : (
-              <>
-                <p className="muted">Entre num time para se autoavaliar. As habilidades dependem do esporte do time.</p>
-                <Link className="btn" href="/times">
-                  Ir para Meus times
-                </Link>
-              </>
-            )}
-          </div>
-        </section>
-
         {teamAverages.length > 0 && (
           <section className="section roomy">
             <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
@@ -289,6 +264,51 @@ export default async function PerfilPage({ searchParams }: Props) {
             </div>
           </section>
         )}
+
+        <PushToggle />
+        <section className="section roomy" id="autoavaliacao">
+          <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+            <span className="label accent">Autoavaliação</span>
+            <h2 className="headline-md">Como você pontua seu próprio jogo</h2>
+            <p className="muted">Escala de 40 a 99. Quem usa o app pode ver estas notas; seus colegas as veem na sua ficha.</p>
+            {groups.length > 0 ? (
+              <>
+                {groups.length > 1 && (
+                  <nav className="row" aria-label="Esporte da autoavaliação">
+                    {groups.map((g) => (
+                      <Link
+                        key={g.key}
+                        className="btn btn-sm"
+                        href={`/perfil?esporte=${encodeURIComponent(g.key)}#autoavaliacao`}
+                        style={{ minHeight: 44 }}
+                        {...(g.key === shown.key ? { 'aria-current': 'page' as const } : {})}
+                      >
+                        {g.label}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+                {[shown].map((g) => (
+                <SelfRatingForm
+                  key={g.key}
+                  sport={g.key}
+                  sportLabel={g.label}
+                  skills={g.skills}
+                  initial={initialValues(g.skills.map((s) => s.key), selfRows)}
+                  submitLabel={groups.length > 1 ? `Salvar autoavaliação de ${g.label}` : 'Salvar autoavaliação'}
+                />
+                ))}
+              </>
+            ) : (
+              <>
+                <p className="muted">Entre num time para se autoavaliar. As habilidades dependem do esporte do time.</p>
+                <Link className="btn" href="/times">
+                  Ir para Meus times
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
 
         {isAdmin && (
           <section className="section roomy">
