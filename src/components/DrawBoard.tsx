@@ -2,7 +2,7 @@
 
 import { useToast } from '@/components/Toaster';
 import Link from 'next/link';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { shapeOf } from '@/lib/courts';
 import { firstName, goalBlock } from '@/lib/lineup';
@@ -216,6 +216,15 @@ export function DrawBoard({
       true,
     );
   }
+
+  // Jogo que acaba de virar clássico: já sorteia separando os torcedores (quem não tem time vai aleatório). Abrir a página
+  // com o clássico já marcado não sorteia de novo.
+  const wasClassic = useRef(!!classic);
+  useEffect(() => {
+    const now = !!classic;
+    if (now && !wasClassic.current && game) sortear();
+    wasClassic.current = now;
+  }, [classic]);
 
   function descartar() {
     if (isPending) return;
