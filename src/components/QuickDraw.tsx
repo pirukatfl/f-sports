@@ -1,7 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, parseNames, quickDraw, quickIssue, quickShareText, type QuickResult } from '@/lib/quick-draw';
+import type { Player } from '@/lib/types';
+import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, parseNames, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
+import { Pitch } from './Pitch';
+
+type Drawn = QuickResult & { sport: QuickSport; perTeam: number; id: number };
+
+/** Jogadores de um time nas vagas do campinho: o goleiro (primeiro da lista) na vaga 1, depois a linha, em ordem. */
+function onPitch(team: readonly QuickPlayer[], at: string): Player[] {
+  return team.map((p, i) => ({
+    user_id: `${at}-${i}`, name: p.name, avatar_url: null, position: null, number: null, slot: i + 1, role: 'member', overall: null,
+  }));
+}
 
 const EXAMPLE = '1. Ana\n2. Beto\n3. Carla*\n4. Davi\n5. Edu (g)\n6. Fabi\n7. Gui\n8. Hugo\n9. Iara\n10. João';
 
@@ -12,7 +23,7 @@ export function QuickDraw() {
   const [perTeam, setPerTeam] = useState(String(sport.perTeam));
   const [teams, setTeams] = useState('2');
   const [text, setText] = useState('');
-  const [result, setResult] = useState<QuickResult | null>(null);
+  const [result, setResult] = useState<Drawn | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -32,18 +43,22 @@ export function QuickDraw() {
     const issue = !Number.isInteger(per) || per < 1 || per > MAX_PER_TEAM ? `Jogadores por time: de 1 a ${MAX_PER_TEAM}.` : quickIssue(players, n);
     setError(issue);
     setCopied(false);
-    setResult(issue ? null : quickDraw(players, n, per, sport.goalkeeper, Math.random));
+    setResult(issue ? null : { ...quickDraw(players, n, per, sport.goalkeeper, Math.random), sport, perTeam: per, id: (result?.id ?? 0) + 1 });
   }
 
   async function copy() {
     if (!result) return;
     try {
-      await navigator.clipboard.writeText(quickShareText(result, sport.label));
+      await navigator.clipboard.writeText(quickShareText(result, result.sport.label));
       setCopied(true);
     } catch {
       setCopied(false);
     }
   }
+
+  const gk = result?.sport.goalkeeper ?? false;
+  const lines = result ? quickLines(result.perTeam, gk, result.sport.lines) : [];
+  const pitchIsPair = result?.teams.length === 2;
 
   return (
     <>
@@ -93,17 +108,43 @@ export function QuickDraw() {
             <span className="label">Resultado</span>
             <button type="button" className="btn btn-sm" onClick={copy}>{copied ? 'Copiado' : 'Copiar lista'}</button>
           </div>
+          {pitchIsPair && (
+            <Pitch
+              key={result.id}
+              enter
+              lines={lines}
+              goalkeeper={gk}
+              shape={result.sport.shape}
+              suggest={{}}
+              players={onPitch(result.teams[0], 't1')}
+              teams={{ away: onPitch(result.teams[1], 't2') }}
+              label={`Sorteio no campinho de ${result.sport.label}: Time 1 à esquerda, Time 2 à direita`}
+            />
+          )}
           {result.teams.map((t, i) => (
             <div key={i} className="card strong">
               <div className="row between">
                 <span className="label-lg">Time {i + 1}</span>
                 <span className="tag tag-soft num">{t.length}</span>
               </div>
+              {!pitchIsPair && (
+                <Pitch
+                  key={`${result.id}-${i}`}
+                  enter
+                  lines={lines}
+                  goalkeeper={gk}
+                  shape={result.sport.shape}
+                  suggest={{}}
+                  players={onPitch(t, `t${i + 1}`)}
+                  teams={{ away: null }}
+                  label={`Time ${i + 1} no campinho de ${result.sport.label}`}
+                />
+              )}
               <ul className="stack-xs" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 {t.map((p, j) => (
                   <li key={j} className="row" style={{ flexWrap: 'nowrap' }}>
                     <span className="grow" style={{ overflowWrap: 'anywhere' }}>{p.name}</span>
-                    {p.keeper && <span className="tag tag-dark">{sport.keeperLabel}</span>}
+                    {p.keeper && <span className="tag tag-dark">{result.sport.keeperLabel}</span>}
                   </li>
                 ))}
               </ul>
