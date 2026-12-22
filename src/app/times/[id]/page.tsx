@@ -429,6 +429,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   {saved && step !== 4 && (
                     <div className="section">
                       <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
+                      <a className="btn btn-block" href={`${base}/cartaz`} download="times-sorteados.png" style={{ minHeight: 44, marginTop: 'var(--gs)' }}>
+                        Baixar cartaz dos times
+                      </a>
                     </div>
                   )}
                   {canManage ? (
