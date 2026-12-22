@@ -13,3 +13,5 @@
 - **Reduzido:** sem deslocamento nem escala; conteúdo de primeira; confetes só parados.
 
 - **Fase 6.1 (2026-12-20):** mesma linguagem da home do lupa-vagas em todas as telas: letreiro nos títulos, placar dos `.stat`, entrada ao rolar (só com suporte), ficha em cascata, `<details>`, aviso de instalar, 404/erro/bloqueado em cascata. Sem blur e sem animar altura (o lupa faz; aqui o mundo é plano).
+
+- **Fase 10 (álbum do time):** `/times/[id]/fotos`, modo Operate. Anima: miniaturas em onda (`.album`) e o item aberto subindo como o painel do jogador. Não anima: barra de progresso, troca entre itens por botão, envio em andamento. Reduzido: só o fade do item aberto.

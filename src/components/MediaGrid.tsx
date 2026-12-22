@@ -39,7 +39,7 @@ export function MediaGrid({ teamId, items, games, me, manage, actions }: Props) 
                   ) : (
                     <span className="label">Vídeo</span>
                   )}
-                  {item.kind === 'video' && <span className="tag tag-dark">▶ {duration(item.seconds ?? 0)}</span>}
+                  {item.kind === 'video' && <span className="tag tag-dark">{duration(item.seconds ?? 0)}</span>}
                 </button>
               </li>
             ))}

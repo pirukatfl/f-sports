@@ -8,6 +8,8 @@ import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { isUuid, type LineupResult } from '@/lib/lineup';
+import { editError, type MediaResult } from '@/lib/media';
+import { emptyTrash, removeMedia, signMedia, writeMedia } from '@/lib/media-write';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
@@ -334,6 +336,8 @@ export async function deleteTeam(teamId: string): Promise<TeamActionResult> {
     refresh(teamId);
     return { ok: false, msg: adminFail(error.code, 'apagar') };
   }
+  // As fotos e vídeos do time foram para media_trash: saem do Storage agora; o que falhar fica em /admin/midia.
+  await emptyTrash(supabase, 10);
   revalidatePath('/admin');
   revalidatePath('/admin/times');
   revalidatePath('/times');
@@ -436,4 +440,27 @@ export async function markGamePaid(teamId: string, gameId: string, userId: strin
       : { ok: false as const, msg: payError('P0002') };
   refresh(teamId);
   return result;
+}
+
+// ───────── Fotos e vídeos (fase 10) ─────────
+
+export async function deleteMedia(teamId: string, mediaId: string): Promise<MediaResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(mediaId)) return { ok: false, msg: editError('P0002') };
+  const result = await removeMedia(supabase, mediaId);
+  refresh(teamId);
+  return result;
+}
+
+export async function editMedia(teamId: string, mediaId: string, caption: string, gameId: string | null): Promise<MediaResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(mediaId) || typeof caption !== 'string' || (gameId !== null && !isUuid(gameId))) return { ok: false, msg: editError('22023') };
+  const result = await writeMedia(supabase, mediaId, caption, gameId);
+  refresh(teamId);
+  return result;
+}
+
+export async function openMedia(mediaId: string): Promise<string | null> {
+  const supabase = await requireAdmin();
+  return isUuid(mediaId) ? ((await signMedia(supabase, mediaId))?.url ?? null) : null;
 }
