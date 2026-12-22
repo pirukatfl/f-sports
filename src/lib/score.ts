@@ -29,3 +29,11 @@ const SCORE_ERRORS: Record<string, string> = {
 export const scoreError = (code: unknown) =>
   typeof code === 'string' && Object.hasOwn(SCORE_ERRORS, code) ? SCORE_ERRORS[code] : 'Não foi possível salvar o placar. Tente de novo.';
 export const scoreDone = (s: Score | null) => (s ? 'Placar salvo.' : 'Placar apagado.');
+
+/** Texto do resumo da rodada para o grupo: dia, placar, quantos jogaram e o MVP (só quando a votação já fechou). */
+export function roundSummary(team: string, day: string, score: Score, played: number, mvps: readonly string[]): string {
+  const lines = [`⚽ ${team} · ${day}`, `Vermelho ${score.a} × ${score.b} Azul. ${scoreText(score)}.`];
+  if (played > 0) lines.push(`${played} ${played === 1 ? 'jogador' : 'jogadores'} em campo.`);
+  if (mvps.length > 0) lines.push(`${mvps.length === 1 ? 'MVP' : 'MVPs'}: ${mvps.join(', ')} 👑`);
+  return lines.join('\n');
+}
