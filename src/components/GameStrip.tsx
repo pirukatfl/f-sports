@@ -10,6 +10,7 @@ import {
   gameTitle,
   mySituation,
   myStatus,
+  cheerText,
   skippedNote,
   weeklyTag,
   type Answer,
@@ -120,7 +121,7 @@ export function GameStrip({
               onDone={(r, answer, seen) => {
                 // Sem resposta anterior ninguém sobe da espera por causa deste toque: não há nomes a dizer.
                 setSaving(false);
-                if (r.ok) toast.success(myStatus(seen, answer, r.wait, []));
+                if (r.ok) toast.success(myStatus(seen, answer, r.wait, []) + cheerText(seen, answer, r.wait));
                 else toast.error(r.msg);
                 setAnswers((n) => n + 1);
               }}

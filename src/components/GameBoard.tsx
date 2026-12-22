@@ -23,6 +23,7 @@ import {
   leaveNote,
   mySituation,
   myStatus,
+  cheerText,
   placesTotal,
   savedText,
   skippedNote,
@@ -149,7 +150,7 @@ export function GameBoard({
   function answered(r: PresenceResult, next: Answer, seen: GameSummary) {
     if (!r.ok) return refused(r.msg);
     setStatus('');
-    toast.success(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])));
+    toast.success(myStatus(seen, next, r.wait, r.promoted.flatMap((up) => names.get(up) ?? [])) + cheerText(seen, next, r.wait));
     setFocus({ to: 'perdido' });
   }
 
