@@ -119,3 +119,10 @@ test('quickIssue com reservas', () => {
   assert.match(quickIssue(ps, 2, 3), /sobram poucos/);
   assert.match(quickIssue(ps, 2, -1), /Reservas/);
 });
+
+test('parseNames: GK, gol e goleiro como palavra inteira marcam o goleiro e saem do nome', () => {
+  const r = parseNames('Ana GK\ngol Beto\nCarla (goleiro)\nDavi - Goleiro\nEdu [gk]\nGui (GOL) Silva\nGolias\nGabriel\nGoleiro Fabi');
+  assert.deepEqual(r.map((p) => p.name), ['Ana', 'Beto', 'Carla', 'Davi', 'Edu', 'Gui Silva', 'Golias', 'Gabriel', 'Fabi']);
+  assert.deepEqual(r.map((p) => p.keeper), [true, true, true, true, true, true, false, false, true]);
+  assert.deepEqual(parseNames('1. Zé gk, 2. Leo; Gol').map((p) => [p.name, p.keeper]), [['Zé', true], ['Leo', false]]);
+});
