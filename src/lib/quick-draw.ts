@@ -1,0 +1,99 @@
+// Sorteio público e avulso (sem conta, sem banco). Sem imports de runtime: carregado direto pelo Node nos testes.
+export type QuickSport = { key: string; label: string; perTeam: number; goalkeeper: boolean; keeperLabel: string };
+
+/** Esportes da tela pública. `perTeam` é o padrão de jogadores por time e pode ser mudado na tela. */
+export const QUICK_SPORTS: readonly QuickSport[] = [
+  { key: 'futsal', label: 'Futsal', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro' },
+  { key: 'society', label: 'Society', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
+  { key: 'campo', label: 'Futebol de campo', perTeam: 11, goalkeeper: true, keeperLabel: 'Goleiro' },
+  { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
+  { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '' },
+  { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '' },
+  { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '' },
+];
+
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 8;
+export const MAX_PER_TEAM = 25;
+export const MAX_NAMES = 200;
+
+export type QuickPlayer = { name: string; keeper: boolean };
+export type QuickResult = { teams: QuickPlayer[][]; bench: QuickPlayer[] };
+
+// Marca de goleiro: * no começo ou no fim, ou (g) (gol) (goleiro) [g] no fim.
+const TAIL = /\s*(\*+|[([](?:g|gk|gol|goleiro)[)\]])\s*$/i;
+const HEAD = /^\s*\*+\s*/;
+// Numeração e marcadores de lista colados do WhatsApp: "1. ", "2) ", "3 - ", "- ", "• ".
+const LEAD = /^\s*(?:\d{1,3}\s*[.)\-–:]\s+|[-–•·▪●]\s+)/;
+
+/** Um nome por linha (ou separado por vírgula/ponto e vírgula quando só há uma linha). */
+export function parseNames(text: string): QuickPlayer[] {
+  const raw = text.replace(/\r/g, '');
+  const parts = raw.includes('\n') ? raw.split('\n') : raw.split(/[,;]/);
+  const out: QuickPlayer[] = [];
+  for (const line of parts) {
+    let t = line.replace(LEAD, '').trim();
+    let keeper = false;
+    if (HEAD.test(t)) {
+      keeper = true;
+      t = t.replace(HEAD, '');
+    }
+    if (TAIL.test(t)) {
+      keeper = true;
+      t = t.replace(TAIL, '');
+    }
+    t = t.replace(/\s+/g, ' ').trim();
+    if (t) out.push({ name: t.slice(0, 40), keeper });
+  }
+  return out;
+}
+
+export type Rng = () => number;
+function shuffle<T>(xs: readonly T[], rng: Rng): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Texto de erro, ou null se dá para sortear. */
+export function quickIssue(players: readonly QuickPlayer[], teams: number): string | null {
+  if (!Number.isInteger(teams) || teams < MIN_TEAMS || teams > MAX_TEAMS) return `Escolha de ${MIN_TEAMS} a ${MAX_TEAMS} times.`;
+  if (players.length > MAX_NAMES) return `A lista passa de ${MAX_NAMES} nomes.`;
+  if (players.length < teams) return `Faltam nomes: para ${teams} times a lista precisa de pelo menos ${teams}.`;
+  return null;
+}
+
+/**
+ * Divide em `teams` times de até `perTeam`. Os goleiros se espalham primeiro, um por time (só se o esporte tem goleiro);
+ * o resto vai para o time com menos gente, então todos ficam com tamanhos parecidos. Quem não cabe vai para as reservas.
+ */
+export function quickDraw(players: readonly QuickPlayer[], teams: number, perTeam: number, goalkeeper: boolean, rng: Rng): QuickResult {
+  const out: QuickPlayer[][] = Array.from({ length: teams }, () => []);
+  const pool = shuffle(players.map((p) => ({ ...p, keeper: goalkeeper && p.keeper })), rng);
+  const keepers = pool.filter((p) => p.keeper);
+  const rest = pool.filter((p) => !p.keeper);
+  const order = shuffle(Array.from({ length: teams }, (_, i) => i), rng);
+  const bench: QuickPlayer[] = [];
+  // Um goleiro por time; os que sobram voltam para o sorteio comum, sem a marca.
+  keepers.slice(0, teams).forEach((k, i) => out[order[i]].push(k));
+  for (const k of keepers.slice(teams)) rest.push({ ...k, keeper: false });
+  for (const p of shuffle(rest, rng)) {
+    let t = -1;
+    for (let i = 0; i < teams; i++) if (out[i].length < perTeam && (t < 0 || out[i].length < out[t].length)) t = i;
+    if (t < 0) bench.push(p);
+    else out[t].push(p);
+  }
+  // Goleiro primeiro em cada lista.
+  for (const t of out) t.sort((a, b) => Number(b.keeper) - Number(a.keeper));
+  return { teams: out, bench };
+}
+
+/** "Time 1:\n*Ana\nBeto\n\nReservas:\n..." para colar no WhatsApp. */
+export function quickShareText(result: QuickResult, sportLabel: string): string {
+  const blocks = result.teams.map((t, i) => [`*Time ${i + 1}*`, ...t.map((p) => (p.keeper ? `🧤 ${p.name}` : p.name))].join('\n'));
+  if (result.bench.length) blocks.push(['*Reservas*', ...result.bench.map((p) => p.name)].join('\n'));
+  return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}`;
+}
