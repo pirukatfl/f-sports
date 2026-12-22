@@ -68,6 +68,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   // Apura os jogos dos times da pessoa (o admin apura qualquer time) e lê a contagem; null = a leitura falhou.
   const mvps = await readPlayerMvps(supabase, id, memberships.map((m) => m.team_id));
   const mvpRows = mvps ? recentMvps(mvps) : [];
+  const { data: pushCount } = await supabase.rpc('admin_push_count', { p_user: id });
 
   const clubId: string | null = profileRes.data?.club_id ?? null;
   const allClubs = (clubsRes.data ?? []) as Club[];
@@ -155,6 +156,15 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               ) : (
                 <p className="muted">Esta pessoa ainda não está em nenhum time.</p>
               )}
+            </div>
+          </section>
+
+          <section className="section roomy">
+            <div className="stack">
+              <h2 className="label accent">Avisos de jogo</h2>
+              <p className="muted">
+                {typeof pushCount !== 'number' ? 'Não foi possível ler os avisos.' : pushCount === 0 ? 'Nenhum aparelho com avisos ligados.' : `${pushCount} aparelho${pushCount > 1 ? 's' : ''} com avisos ligados.`}
+              </p>
             </div>
           </section>
 

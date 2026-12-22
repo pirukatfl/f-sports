@@ -6,6 +6,7 @@ import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
 import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
+import { remindPending } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
@@ -161,6 +162,14 @@ export async function saveGame(teamId: string, gameId: string | null, form: unkn
   const result = await writeGame(auth.supabase, teamId, gameId, form, 'dono');
   refreshGame(teamId);
   return result;
+}
+
+/** Lembrete de presença por aviso no celular, só para quem ainda não respondeu. O banco confere se quem chama administra o time. */
+export async function remindTeam(teamId: string): Promise<{ ok: true; sent: number } | { ok: false; msg: string }> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { ok: false, msg: gameError(undefined, 'dono', 'jogo') };
+  return { ok: true, sent: await remindPending(auth.supabase, teamId) };
 }
 
 /** Cancela ou encerra o jogo atual (D-06). Só o dono passa, decidido no banco. */
