@@ -43,6 +43,9 @@ export type QuickResult = { teams: QuickPlayer[][]; benches: QuickPlayer[][] };
 // Marca de goleiro: * no começo ou no fim, ou (g) (gol) (goleiro) [g] no fim.
 const TAIL = /\s*(\*+|[([](?:g|gk|gol|goleiro)[)\]])\s*$/i;
 const HEAD = /^\s*\*+\s*/;
+// Palavra solta GK, gol ou goleiro (com ou sem parênteses, em qualquer caixa e posição): "Ana GK", "gol Beto", "Davi - goleiro".
+// Só palavra inteira: "Golias" e "Gabriel" não contam. Leva junto os parênteses e o traço em volta.
+const WORD = /[\s\-–:/]*[(\[]?\s*(?<![\p{L}\p{N}_])(?:gk|gol|goleiro)(?![\p{L}\p{N}_])\s*[)\]]?[\s\-–:/]*/iu;
 // Numeração e marcadores de lista colados do WhatsApp: "1. ", "2) ", "3 - ", "- ", "• ".
 const LEAD = /^\s*(?:\d{1,3}\s*[.)\-–:]\s+|[-–•·▪●]\s+)/;
 
@@ -61,6 +64,10 @@ export function parseNames(text: string): QuickPlayer[] {
     if (TAIL.test(t)) {
       keeper = true;
       t = t.replace(TAIL, '');
+    }
+    if (WORD.test(t)) {
+      keeper = true;
+      t = t.replace(WORD, ' ');
     }
     t = t.replace(/\s+/g, ' ').trim();
     if (t) out.push({ name: t.slice(0, 40), keeper });

@@ -88,7 +88,7 @@ export function QuickDraw() {
         </p>
         <p className="muted">
           {sport.goalkeeper
-            ? `${sport.keeperLabel}: coloque * no começo ou no fim do nome (Carla*), ou (g) depois dele. Cada time recebe um; os que sobram jogam na linha.`
+            ? `${sport.keeperLabel}: marque com * (Carla*) ou escreva GK, gol ou goleiro junto do nome (Carla GK, Carla (goleiro)). Cada time recebe um; os que sobram jogam na linha.`
             : 'Numeração (1. 2. 3.) e marcadores colados do WhatsApp são removidos sozinhos.'}
         </p>
         {error && <p role="alert" className="accent">{error}</p>}
