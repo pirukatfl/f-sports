@@ -14,7 +14,7 @@ import { editError, mediaError, toUploadInput, type MediaResult, type Upload, ty
 import { finishUpload, removeMedia, signMedia, startUpload, writeMedia } from '@/lib/media-write';
 import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
-import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
+import { writeBilling, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
@@ -259,6 +259,16 @@ export async function saveBilling(teamId: string, form: FormData): Promise<PayRe
   if (!auth) return { ok: false, msg: SESSION_EXPIRED };
   if (!isUuid(teamId)) return { ok: false, msg: payError('42501') };
   const result = await writeBilling(auth.supabase, teamId, form);
+  refreshPay(teamId);
+  return result;
+}
+
+/** Chave Pix do time. */
+export async function savePix(teamId: string, key: unknown): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { ok: false, msg: payError('42501') };
+  const result = await writePix(auth.supabase, teamId, key);
   refreshPay(teamId);
   return result;
 }

@@ -4,7 +4,7 @@
 
 export type Mode = 'game' | 'monthly';
 export type Plan = 'monthly' | 'game';
-export type Billing = { mode: Mode; dueDay: number | null; gameCents: number; monthCents: number };
+export type Billing = { mode: Mode; dueDay: number | null; gameCents: number; monthCents: number; pixKey: string | null };
 export type PayResult = { ok: true; msg?: string } | { ok: false; msg: string };
 
 export const MAX_GAME_CENTS = 1_000_000;
@@ -155,6 +155,10 @@ export const PAY = {
   perGame: 'Por jogo',
   monthly: 'Mensalista',
   mine: 'Sua situação',
+  pixTitle: 'Chave Pix do time',
+  pixSaved: 'Chave Pix salva.',
+  pixCleared: 'Chave Pix removida.',
+  pixInvalid: 'A chave Pix precisa ter de 3 a 140 caracteres.',
 } as const;
 
 /** "Mensal · vence dia 10 · R$ 80,00" / "Por jogo · R$ 15,00". */
@@ -170,9 +174,9 @@ export const owingText = (n: number): string => (n === 0 ? 'Todos pagaram' : n =
 
 export const statusLabel = (s: MonthState): string => (s === 'paid' ? PAY.paid : s === 'late' ? PAY.late : PAY.unpaid);
 
-export function toBilling(row: { mode: string; due_day: number | null; game_cents: number; month_cents: number } | null): Billing | null {
+export function toBilling(row: { mode: string; due_day: number | null; game_cents: number; month_cents: number; pix_key?: string | null } | null): Billing | null {
   if (!row || (row.mode !== 'game' && row.mode !== 'monthly')) return null;
-  return { mode: row.mode, dueDay: row.due_day, gameCents: row.game_cents ?? 0, monthCents: row.month_cents ?? 0 };
+  return { mode: row.mode, dueDay: row.due_day, gameCents: row.game_cents ?? 0, monthCents: row.month_cents ?? 0, pixKey: row.pix_key ?? null };
 }
 
 /** "Recebido R$ 160,00 de R$ 240,00 · faltam 4 pagar" (só no mensal com valor definido). */
@@ -183,4 +187,12 @@ export function monthSummary(paid: number, total: number, monthCents: number): s
 /** Mensagem para o grupo cobrar quem está atrasado, sem nomes de quem já pagou. */
 export function lateReminder(team: string, names: readonly string[], month: string): string {
   return `${team}: mensalidade de ${month} em atraso para ${names.join(', ')}. Quem puder acertar, valeu!`;
+}
+
+/** Chave Pix digitada: vazia apaga; de 3 a 140 caracteres vale; fora disso, null. */
+export function parsePix(v: unknown): string | null | undefined {
+  if (typeof v !== 'string') return undefined;
+  const k = v.trim();
+  if (k === '') return null;
+  return k.length >= 3 && k.length <= 140 ? k : undefined;
 }

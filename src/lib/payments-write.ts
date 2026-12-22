@@ -5,6 +5,7 @@ import { gameDate, localValue } from './game';
 import {
   PAY,
   checkBilling,
+  parsePix,
   gameRows,
   monthStart,
   payError,
@@ -53,7 +54,11 @@ function readFailed(step: string, code: string | undefined): PaymentsReadError {
 export async function readPayments(db: Db, teamId: string): Promise<PaymentsData | null> {
   const today = localValue(new Date()).slice(0, 10);
   const month = monthStart(today);
-  const billingRes = await db.from('team_billing').select('mode, due_day, game_cents, month_cents').eq('team_id', teamId).maybeSingle();
+  let billingRes = await db.from('team_billing').select('mode, due_day, game_cents, month_cents, pix_key').eq('team_id', teamId).maybeSingle();
+  // Banco sem a migration 20270104 (chave Pix): lê sem a coluna.
+  if (billingRes.error?.code === '42703') {
+    billingRes = (await db.from('team_billing').select('mode, due_day, game_cents, month_cents').eq('team_id', teamId).maybeSingle()) as typeof billingRes;
+  }
   if (billingRes.error?.code === 'PGRST205' || billingRes.error?.code === '42P01') return null;
   if (billingRes.error) throw readFailed('cobranca', billingRes.error.code);
   const billing = toBilling(billingRes.data);
@@ -123,6 +128,14 @@ export async function writeBilling(db: Db, teamId: string, form: unknown): Promi
     p_month_cents: v.monthCents,
   });
   return error ? fail(error.code) : { ok: true, msg: v.mode === 'off' ? PAY.disabled : PAY.saved };
+}
+
+/** Chave Pix do time (vazia apaga). Só quem administra; o banco decide. */
+export async function writePix(db: Db, teamId: string, key: unknown): Promise<PayResult> {
+  const pix = parsePix(key);
+  if (pix === undefined) return { ok: false, msg: PAY.pixInvalid };
+  const { error } = await db.rpc('set_team_pix', { p_team: teamId, p_key: pix });
+  return error ? fail(error.code) : { ok: true, msg: pix === null ? PAY.pixCleared : PAY.pixSaved };
 }
 
 /** Mensalista ou por jogo. */
