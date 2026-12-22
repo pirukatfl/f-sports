@@ -134,6 +134,7 @@ export function Payments({
           {manage && (() => {
             const late = monthly.filter((m) => monthState(m.monthPaid, billing.dueDay, today) === 'late').map((m) => m.name.split(' ')[0]);
             return late.length > 0 ? (
+              <>
               <a
                 className="btn btn-sm"
                 style={{ minHeight: 44, alignSelf: 'flex-start' }}
@@ -143,6 +144,8 @@ export function Payments({
               >
                 Lembrar no WhatsApp ({late.length})
               </a>
+              <p className="muted">No WhatsApp, apague a palavra @todos e escolha Todos na lista que aparece: só assim o grupo recebe o aviso.</p>
+              </>
             ) : null;
           })()}
           {monthly.length === 0 ? (

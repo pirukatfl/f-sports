@@ -138,7 +138,7 @@ test('a correção das policies não usa active_uid() (sem execute para authenti
 test('monthSummary e lateReminder', async () => {
   const { monthSummary, lateReminder } = await import('../src/lib/payments.ts');
   assert.match(monthSummary(2, 6, 8000), /Recebido R\$\s?160,00 de R\$\s?480,00 · faltam 4 pagar/);
-  assert.equal(lateReminder('Laje FC', ['Ana', 'Beto'], 'dezembro de 2026'), 'Laje FC: mensalidade de dezembro de 2026 em atraso para Ana, Beto. Quem puder acertar, valeu!');
+  assert.equal(lateReminder('Laje FC', ['Ana', 'Beto'], 'dezembro de 2026'), '@todos\nLaje FC: mensalidade de dezembro de 2026 em atraso:\nAna\nBeto\nQuem puder acertar, valeu!');
 });
 
 test('parsePix: vazio apaga, 3 a 140 caracteres vale', async () => {
