@@ -14,7 +14,7 @@ export function FirstSteps({ base, photo, rated, invited, lineup, invite }: {
     { done: photo, label: 'Coloque sua foto no perfil', href: '/perfil' },
     { done: rated, label: 'Faça sua autoavaliação', href: '/perfil#autoavaliacao' },
     { done: invited, label: 'Convide a galera', href: null },
-    { done: lineup, label: 'Escale os titulares', href: `${base}?ver=escalacao` },
+    { done: lineup, label: 'Escale os titulares', href: `${base}?ver=elenco` },
   ];
   const done = items.filter((i) => i.done).length;
   if (done === items.length) return null;

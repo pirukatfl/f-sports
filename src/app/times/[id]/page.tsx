@@ -91,7 +91,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
     readGame(supabase, id),
     // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
-    readMvp(supabase, id, ver === 'jogo' || ver === 'sorteio'),
+    readMvp(supabase, id, ver === 'jogo'),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
   if (teamRes.error || teamsRes.error || membersRes.error || extraRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
@@ -108,8 +108,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const canManage = isOwner || (user != null && members.some((m) => m.user_id === user.id && m.role === 'manager'));
   // O sorteio mora na aba Jogo: quem administra sempre sorteia ali; o jogador vê o último sorteio salvo.
   const hasDraw = canManage || saved !== null;
-  // ?ver=sorteio é o endereço antigo do sorteio. Qualquer outro valor cai na Escalação.
-  const view = ver === 'jogo' || ver === 'sorteio' ? 'jogo' : 'escalacao';
+  // Quatro abas: Jogo, Times (sorteio), Elenco e Gestão. ?ver=sorteio e ?ver=escalacao são os endereços antigos de Times e
+  // Elenco. Qualquer outro valor cai no Elenco.
+  const view: 'jogo' | 'times' | 'elenco' | 'gestao' =
+    ver === 'jogo' ? 'jogo' : ver === 'times' || ver === 'sorteio' ? 'times' : ver === 'gestao' ? 'gestao' : 'elenco';
 
   const now = localValue(new Date());
   // Cartão do MVP: só jogo fechado e apurado, com ao menos um MVP (D-14). O do mês entra no mês seguinte (D-16).
@@ -219,8 +221,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Cada passo some na aba que já faz aquilo.
   const onScreen =
     (step === 1 && view === 'jogo') ||
-    // A aba Jogo já tem o link da presença e o botão do sorteio no topo.
-    ((step === 2 || step === 3) && view === 'jogo') ||
+    // A aba Jogo já tem o link da presença; a aba Times já sorteia.
+    (step === 2 && view === 'jogo') ||
+    (step === 3 && view === 'times') ||
     // Nas duas abas os botões de presença já estão logo abaixo.
     (step === 2 && live?.phase === 'open' && live.my_answer === null);
   const nextStep = onScreen ? null : step;
@@ -275,15 +278,18 @@ export default async function TeamPage({ params, searchParams }: Props) {
         <div className="main">
           <div className="section row between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-xs">
-              <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
+              <span className="row" style={{ gap: 'var(--gs)' }}>
+                <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
+                {teams.length > 1 && <Link className="label muted" href="/times" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'underline' }}>Trocar de time</Link>}
+              </span>
               <h1 className="headline">{football ? 'Campinho' : 'Quadra'} &amp; elenco</h1>
             </div>
             <div className="row">
               <InviteButton {...invite} className="btn btn-sm" />
               {/* Na aba Jogo só importam os confirmados (abaixo); escalados e elenco ficam na Escalação. */}
-              {view === 'escalacao' && <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>}
+              {view === 'elenco' && <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>}
               <span className="tag tag-soft">{sport.label}</span>
-              {view === 'escalacao' && <span className="tag tag-soft num">{rosterTag(players.length)}</span>}
+              {view === 'elenco' && <span className="tag tag-soft num">{rosterTag(players.length)}</span>}
             </div>
           </div>
 
@@ -299,15 +305,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           <div className="section">
             <nav className="tabs label-lg" aria-label="Ver">
-              <Link href={`/times/${team.id}?ver=escalacao`} aria-current={view === 'escalacao' ? 'page' : undefined}>Escalação</Link>
               <Link href={`/times/${team.id}?ver=jogo`} aria-current={view === 'jogo' ? 'page' : undefined}>Jogo</Link>
+              <Link href={`/times/${team.id}?ver=times`} aria-current={view === 'times' ? 'page' : undefined}>Times</Link>
+              <Link href={`/times/${team.id}?ver=elenco`} aria-current={view === 'elenco' ? 'page' : undefined}>Elenco</Link>
+              <Link href={`/times/${team.id}?ver=gestao`} aria-current={view === 'gestao' ? 'page' : undefined}>Gestão</Link>
             </nav>
           </div>
 
           {nextStep && (
             <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
           )}
-          {canManage && view === 'escalacao' && (
+          {canManage && view === 'elenco' && (
             <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
           )}
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
@@ -376,11 +384,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </div>
               {hasDraw && (
                 <div className="section">
-                  <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
+                  <Link className="btn btn-block" href={`${base}?ver=times`} style={{ minHeight: 44 }}>
                     {canManage ? 'Sortear os times' : 'Ver times sorteados'}
-                  </a>
+                  </Link>
                 </div>
               )}
+            </>
+          ) : view === 'times' ? (
+            <>
               {hasDraw && (
                 <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)' }}>
                   <div className="section">
@@ -398,7 +409,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       config={config}
                       saved={saved}
                       save={saveDraw.bind(null, team.id)}
-                      game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: '#jogo' } : undefined}
+                      game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: `${base}?ver=jogo#jogo` } : undefined}
                       classic={gameIsClassic && teamClassic?.a && teamClassic.b ? { a: teamClassic.a.key, b: teamClassic.b.key } : null}
                     />
                   ) : (
@@ -425,7 +436,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   )}
                 </div>
               )}
+              {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
             </>
+          ) : view === 'gestao' ? (
+            <section className="section">
+              <p className="muted">Ficha, convite, pagamentos e ajustes do time.</p>
+            </section>
           ) : (
             <>
               {user && (
@@ -498,7 +514,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           )}
         </div>
 
-        <aside className="rail sticky">
+        <aside className={view === 'gestao' ? 'rail sticky' : 'rail sticky rail-gestao'}>
           <div className="stack" style={{ gap: 'var(--gs)', paddingBottom: 'var(--gm)', borderBottom: '1px solid var(--outline-variant)' }}>
             <span className="label muted">Seus times ({teams.length})</span>
             <ul className="list">
