@@ -1,5 +1,5 @@
 // Leituras e escritas do álbum, iguais para o time e para o admin (fase 10). Módulo de servidor sem a diretiva de
-// Server Actions: só páginas e actions que já autenticaram chamam. Quem pode o quê é do banco (20270101).
+// Server Actions: só páginas e actions que já autenticaram chamam. Quem pode o quê é do banco (20270103).
 import {
   DEFAULT_LIMITS, editError, mediaError, paths,
   type Ext, type Kind, type Limits, type MediaGame, type MediaItem, type MediaResult, type Upload, type UploadInput,
