@@ -37,7 +37,8 @@ export const MAX_PER_TEAM = 15; // o mesmo teto de titulares do app
 export const MAX_NAMES = 200;
 
 export type QuickPlayer = { name: string; keeper: boolean };
-export type QuickResult = { teams: QuickPlayer[][]; bench: QuickPlayer[] };
+/** `teams` = titulares de cada time; `benches` = as reservas de cada time (mesma ordem). */
+export type QuickResult = { teams: QuickPlayer[][]; benches: QuickPlayer[][] };
 
 // Marca de goleiro: * no começo ou no fim, ou (g) (gol) (goleiro) [g] no fim.
 const TAIL = /\s*(\*+|[([](?:g|gk|gol|goleiro)[)\]])\s*$/i;
@@ -77,37 +78,49 @@ function shuffle<T>(xs: readonly T[], rng: Rng): T[] {
   return a;
 }
 
-/** Texto de erro, ou null se dá para sortear. */
-export function quickIssue(players: readonly QuickPlayer[], teams: number): string | null {
+/** Texto de erro, ou null se dá para sortear. `reserves` = quantos da lista ficam de reserva (0 = nenhum de propósito). */
+export function quickIssue(players: readonly QuickPlayer[], teams: number, reserves = 0): string | null {
   if (!Number.isInteger(teams) || teams < MIN_TEAMS || teams > MAX_TEAMS) return `Escolha de ${MIN_TEAMS} a ${MAX_TEAMS} times.`;
+  if (!Number.isInteger(reserves) || reserves < 0) return 'Reservas: use 0 ou mais.';
   if (players.length > MAX_NAMES) return `A lista passa de ${MAX_NAMES} nomes.`;
   if (players.length < teams) return `Faltam nomes: para ${teams} times a lista precisa de pelo menos ${teams}.`;
+  if (players.length - reserves < teams) return `Com ${reserves} ${reserves === 1 ? 'reserva' : 'reservas'} sobram poucos para jogar: cada time precisa de pelo menos 1 jogador.`;
   return null;
 }
 
 /**
- * Divide em `teams` times de até `perTeam`. Os goleiros se espalham primeiro, um por time (só se o esporte tem goleiro);
- * o resto vai para o time com menos gente, então todos ficam com tamanhos parecidos. Quem não cabe vai para as reservas.
+ * Divide em `teams` times de até `perTeam` titulares e separa as reservas entre os times. Os goleiros se espalham
+ * primeiro, um por time (só se o esporte tem goleiro); os titulares vão para o time com menos gente, então todos ficam
+ * com tamanhos parecidos. Ficam de reserva `reserves` pessoas, mais quem passar de `teams * perTeam` titulares; cada
+ * reserva vai para o banco do time que tem menos, então os bancos também ficam parecidos.
  */
-export function quickDraw(players: readonly QuickPlayer[], teams: number, perTeam: number, goalkeeper: boolean, rng: Rng): QuickResult {
+export function quickDraw(players: readonly QuickPlayer[], teams: number, perTeam: number, goalkeeper: boolean, reserves: number, rng: Rng): QuickResult {
   const out: QuickPlayer[][] = Array.from({ length: teams }, () => []);
+  const benches: QuickPlayer[][] = Array.from({ length: teams }, () => []);
+  const starters = Math.min(players.length - Math.max(0, reserves), teams * perTeam);
   const pool = shuffle(players.map((p) => ({ ...p, keeper: goalkeeper && p.keeper })), rng);
   const keepers = pool.filter((p) => p.keeper);
   const rest = pool.filter((p) => !p.keeper);
   const order = shuffle(Array.from({ length: teams }, (_, i) => i), rng);
-  const bench: QuickPlayer[] = [];
-  // Um goleiro por time; os que sobram voltam para o sorteio comum, sem a marca.
-  keepers.slice(0, teams).forEach((k, i) => out[order[i]].push(k));
-  for (const k of keepers.slice(teams)) rest.push({ ...k, keeper: false });
-  for (const p of shuffle(rest, rng)) {
+  // Um goleiro por time, enquanto houver vaga de titular; os que sobram voltam para o sorteio comum, sem a marca.
+  const kept = keepers.slice(0, Math.min(teams, starters));
+  kept.forEach((k, i) => out[order[i]].push(k));
+  for (const k of keepers.slice(kept.length)) rest.push({ ...k, keeper: false });
+  const least = (lists: QuickPlayer[][], cap: number) => {
     let t = -1;
-    for (let i = 0; i < teams; i++) if (out[i].length < perTeam && (t < 0 || out[i].length < out[t].length)) t = i;
-    if (t < 0) bench.push(p);
-    else out[t].push(p);
+    for (let i = 0; i < teams; i++) if (lists[i].length < cap && (t < 0 || lists[i].length < lists[t].length)) t = i;
+    return t;
+  };
+  let left = starters - kept.length;
+  for (const p of shuffle(rest, rng)) {
+    if (left > 0) {
+      out[least(out, perTeam)].push(p);
+      left--;
+    } else benches[least(benches, Infinity)].push(p);
   }
   // Goleiro primeiro em cada lista.
   for (const t of out) t.sort((a, b) => Number(b.keeper) - Number(a.keeper));
-  return { teams: out, bench };
+  return { teams: out, benches };
 }
 
 /** Endereço que vai no fim do texto compartilhado. */
@@ -115,7 +128,8 @@ export const QUICK_SITE = 'https://f-sports.app.br';
 
 /** "Time 1:\n*Ana\nBeto\n\nReservas:\n..." para colar no WhatsApp. */
 export function quickShareText(result: QuickResult, sportLabel: string): string {
-  const blocks = result.teams.map((t, i) => [`*Time ${i + 1}*`, ...t.map((p) => (p.keeper ? `🧤 ${p.name}` : p.name))].join('\n'));
-  if (result.bench.length) blocks.push(['*Reservas*', ...result.bench.map((p) => p.name)].join('\n'));
+  const blocks = result.teams.map((t, i) =>
+    [`*Time ${i + 1}*`, ...t.map((p) => (p.keeper ? `🧤 ${p.name}` : p.name)), ...(result.benches[i].length ? [`Reservas: ${result.benches[i].map((p) => p.name).join(', ')}`] : [])].join('\n'),
+  );
   return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}\n\nSorteio feito no ${QUICK_SITE}`;
 }

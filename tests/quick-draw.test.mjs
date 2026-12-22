@@ -39,32 +39,32 @@ test('quickIssue', () => {
 test('quickDraw: 3 times, um goleiro por time, tamanhos parecidos, ninguém repetido', () => {
   const ps = parseNames(Array.from({ length: 17 }, (_, i) => `J${i + 1}${i < 3 ? '*' : ''}`).join('\n'));
   for (let seed = 1; seed <= 30; seed++) {
-    const r = quickDraw(ps, 3, 5, true, mulberry32(seed));
+    const r = quickDraw(ps, 3, 5, true, 0, mulberry32(seed));
     assert.equal(r.teams.length, 3);
     for (const t of r.teams) {
       assert.equal(t.filter((p) => p.keeper).length, 1);
       assert.ok(t[0].keeper);
       assert.equal(t.length, 5);
     }
-    assert.equal(r.bench.length, 2);
-    const all = [...r.teams.flat(), ...r.bench].map((p) => p.name).sort();
+    assert.equal(r.benches.flat().length, 2);
+    const all = [...r.teams.flat(), ...r.benches.flat()].map((p) => p.name).sort();
     assert.deepEqual(all, ps.map((p) => p.name).sort());
   }
 });
 
 test('quickDraw: goleiros a mais jogam na linha; esporte sem goleiro ignora a marca', () => {
   const ps = parseNames('a*\nb*\nc*\nd\ne\nf');
-  const r = quickDraw(ps, 2, 3, true, mulberry32(7));
+  const r = quickDraw(ps, 2, 3, true, 0, mulberry32(7));
   assert.deepEqual(r.teams.map((t) => t.filter((p) => p.keeper).length), [1, 1]);
   assert.equal(r.teams[0].length + r.teams[1].length, 6);
-  const v = quickDraw(ps, 2, 3, false, mulberry32(7));
+  const v = quickDraw(ps, 2, 3, false, 0, mulberry32(7));
   assert.equal(v.teams.flat().filter((p) => p.keeper).length, 0);
 });
 
 test('quickDraw: poucos nomes dividem igualmente e texto de compartilhar', () => {
-  const r = quickDraw(parseNames('a\nb\nc\nd\ne'), 2, 11, false, mulberry32(3));
+  const r = quickDraw(parseNames('a\nb\nc\nd\ne'), 2, 11, false, 0, mulberry32(3));
   assert.deepEqual(r.teams.map((t) => t.length).sort(), [2, 3]);
-  assert.match(quickShareText(quickDraw(parseNames('a*\nb'), 2, 5, true, mulberry32(1)), 'Futsal'), /Sorteio de Futsal[\s\S]*🧤 a[\s\S]*Sorteio feito no https:\/\/f-sports\.app\.br$/);
+  assert.match(quickShareText(quickDraw(parseNames('a*\nb'), 2, 5, true, 0, mulberry32(1)), 'Futsal'), /Sorteio de Futsal[\s\S]*🧤 a[\s\S]*Sorteio feito no https:\/\/f-sports\.app\.br$/);
 });
 
 test('quickLines: formação do esporte quando bate; senão divide em linhas de até 6 que somam os titulares', () => {
@@ -89,4 +89,29 @@ test('parseNames: vírgula, ponto e vírgula, numeração na mesma linha e mistu
   assert.deepEqual(names('Ana, Beto\nCarla; Davi (g)\n5. Edu 6. Fabi'), ['Ana', 'Beto', 'Carla', 'Davi', 'Edu', 'Fabi']);
   assert.deepEqual(parseNames('Ana,Beto*,,Carla').map((p) => p.keeper), [false, true, false]);
   assert.deepEqual(names('João Pedro 2, Zé'), ['João Pedro 2', 'Zé']);
+});
+
+test('quickDraw: reservas informadas são separadas entre os times', () => {
+  const ps = parseNames(Array.from({ length: 16 }, (_, i) => `J${i + 1}${i < 2 ? '*' : ''}`).join('\n'));
+  for (let seed = 1; seed <= 30; seed++) {
+    // 3 times de 5: 15 vagas, mas 4 ficam de reserva → 12 titulares (4 por time), reservas 1-2 por time.
+    const r = quickDraw(ps, 3, 5, true, 4, mulberry32(seed));
+    assert.deepEqual(r.teams.map((t) => t.length), [4, 4, 4]);
+    assert.equal(r.benches.flat().length, 4);
+    const sizes = r.benches.map((b) => b.length);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    assert.deepEqual([...r.teams.flat(), ...r.benches.flat()].map((p) => p.name).sort(), ps.map((p) => p.name).sort());
+  }
+  // Quem passa das vagas também vira reserva, repartida entre os times.
+  const over = quickDraw(parseNames('a\nb\nc\nd\ne\nf\ng'), 2, 2, false, 0, mulberry32(5));
+  assert.deepEqual(over.teams.map((t) => t.length), [2, 2]);
+  assert.equal(over.benches.flat().length, 3);
+  assert.match(quickShareText(over, 'Vôlei'), /Reservas: /);
+});
+
+test('quickIssue com reservas', () => {
+  const ps = parseNames('a\nb\nc\nd');
+  assert.equal(quickIssue(ps, 2, 2), null);
+  assert.match(quickIssue(ps, 2, 3), /sobram poucos/);
+  assert.match(quickIssue(ps, 2, -1), /Reservas/);
 });

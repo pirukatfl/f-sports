@@ -23,6 +23,7 @@ export function QuickDraw() {
   const sport = QUICK_SPORTS.find((s) => s.key === sportKey) ?? QUICK_SPORTS[0];
   const [perTeam, setPerTeam] = useState(String(sport.perTeam));
   const [teams, setTeams] = useState('2');
+  const [reserves, setReserves] = useState('0');
   const [text, setText] = useState('');
   const [result, setResult] = useState<Drawn | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +41,10 @@ export function QuickDraw() {
   function run() {
     const n = Number(teams);
     const per = Number(perTeam);
-    const issue = !Number.isInteger(per) || per < 1 || per > MAX_PER_TEAM ? `Jogadores por time: de 1 a ${MAX_PER_TEAM}.` : quickIssue(players, n);
+    const res = Number(reserves);
+    const issue = !Number.isInteger(per) || per < 1 || per > MAX_PER_TEAM ? `Jogadores por time: de 1 a ${MAX_PER_TEAM}.` : quickIssue(players, n, res);
     setError(issue);
-    setResult(issue ? null : { ...quickDraw(players, n, per, sport.goalkeeper, Math.random), sport, perTeam: per, id: (result?.id ?? 0) + 1 });
+    setResult(issue ? null : { ...quickDraw(players, n, per, sport.goalkeeper, res, Math.random), sport, perTeam: per, id: (result?.id ?? 0) + 1 });
   }
 
   const gk = result?.sport.goalkeeper ?? false;
@@ -72,6 +74,10 @@ export function QuickDraw() {
             <input className="input" type="number" inputMode="numeric" min={MIN_TEAMS} max={MAX_TEAMS} value={teams} onChange={(e) => setTeams(e.target.value)} />
           </label>
         </div>
+        <label className="field">
+          <span>Quantos ficam de reserva</span>
+          <input className="input" type="number" inputMode="numeric" min={0} value={reserves} onChange={(e) => setReserves(e.target.value)} />
+        </label>
         <label className="field">
           <span>Lista de nomes (linha, vírgula ou numeração)</span>
           <textarea className="input" rows={10} value={text} placeholder={EXAMPLE} onChange={(e) => { setText(e.target.value); setResult(null); }} />
@@ -137,18 +143,18 @@ export function QuickDraw() {
                   </li>
                 ))}
               </ul>
+              {result.benches[i].length > 0 && (
+                <>
+                  <span className="label muted">Reservas do Time {i + 1}</span>
+                  <ul className="stack-xs" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {result.benches[i].map((p, j) => (
+                      <li key={j} className="muted" style={{ overflowWrap: 'anywhere' }}>{p.name}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           ))}
-          {result.bench.length > 0 && (
-            <div className="card">
-              <span className="label-lg">Reservas</span>
-              <ul className="stack-xs" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {result.bench.map((p, j) => (
-                  <li key={j} style={{ overflowWrap: 'anywhere' }}>{p.name}</li>
-                ))}
-              </ul>
-            </div>
-          )}
         </section>
       )}
     </>
