@@ -83,7 +83,11 @@ export function GameStrip({
           <div className="stack-xs">
             <h2 className="headline-md num">{gameTitle(live.starts_at, now)}</h2>
             {live.weekly && <p className="label muted">{weeklyTag(live.starts_at)}</p>}
-            <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
+            <p className="muted" style={{ overflowWrap: 'anywhere' }}>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(live.place)}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                {live.place}
+              </a>
+            </p>
           </div>
           {going.length > 0 && (
             <div className="faces" role="img" aria-label={`Confirmados: ${going.map((p) => p.name).join(', ')}`}>
