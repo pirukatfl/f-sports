@@ -49,6 +49,10 @@ export default async function LoginPage({ searchParams }: Props) {
 
             {flash && <Flash kind={flash.kind} text={flash.text} />}
 
+            <p className="muted">
+              Só quer sortear times? <Link href="/sorteio">Sorteio sem conta</Link>
+            </p>
+
             <form action={signInWithGoogle}>
               <input type="hidden" name="next" value={next} />
               <button className="btn btn-white btn-block"><GoogleIcon />Entrar com Google</button>
