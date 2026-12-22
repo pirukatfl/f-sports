@@ -268,7 +268,11 @@ export function GameBoard({
           </div>
           <div className="stack-xs">
             <Heading className="headline-md num" tabIndex={-1} ref={headRef}>{gameTitle(live.starts_at, now)}</Heading>
-            <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
+            <p className="muted" style={{ overflowWrap: 'anywhere' }}>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(live.place)}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                {live.place}
+              </a>
+            </p>
           </div>
           <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>
           {meId && answer && (
@@ -386,20 +390,22 @@ export function GameBoard({
               ...(blocks.find((x) => x.key === 'goal')?.people ?? []).map((p) => p.user_id),
               ...(blocks.find((x) => x.key === 'line')?.people ?? []).slice(0, Math.max(0, live.line_spots - live.reserves)).map((p) => p.user_id),
             ]);
-            const reservas = players.filter((p) => !titulares.has(p.user_id));
             const confirmados = new Set(
               list.filter((p) => p.answer !== 'out' && (p.wait ?? 0) === 0).map((p) => p.user_id),
             );
+            // Só quem confirmou e não é titular: quem não respondeu ou não vai fica na lista abaixo, nunca no banco.
+            const reservas = players.filter((p) => !titulares.has(p.user_id) && confirmados.has(p.user_id));
+            if (reservas.length === 0) return null;
             return (
               <div className="stack-xs">
-                <span className="label muted num">{`Banco de reservas · ${reservas.length} de ${players.length}`}</span>
-                <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Banco de reservas">
+                <span className="label muted num">{`Reservas confirmados · ${reservas.length}`}</span>
+                <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Reservas confirmados">
                   {reservas.map((p) => (
                     <div
                       key={p.user_id}
                       role="listitem"
-                      className={confirmados.has(p.user_id) ? 'spot' : 'spot empty'}
-                      aria-label={`${p.name}${confirmados.has(p.user_id) ? ', reserva confirmado' : ', sem confirmação'}`}
+                      className="spot"
+                      aria-label={`${p.name}, reserva confirmado`}
                     >
                       <span className="dot face">
                         <Avatar src={p.avatar_url} name={p.name} className="" />
