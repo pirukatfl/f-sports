@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { Avatar } from './Avatar';
 
-type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'perfil'; teamHref?: string };
+type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'sorteio' | 'perfil'; teamHref?: string };
 
 /** Barra superior de 5 células (no mobile: marca + usuário). "Sair" fica na célula do usuário em toda largura. */
 export async function TopBar({ current, teamHref }: Props) {
@@ -24,6 +24,7 @@ export async function TopBar({ current, teamHref }: Props) {
       )}
       <Link href="/times" className="wide label-lg" {...page('times')}>Meus times</Link>
       <Link href="/avaliar" className="wide label-lg" {...page('avaliar')}>Avaliar</Link>
+      <Link href="/sorteio" className="wide label-lg" {...page('sorteio')}>Sorteio</Link>
       <span className="label-lg">
         <Link href="/perfil" aria-label="Meu perfil" className="row" style={{ flexWrap: 'nowrap' }} {...page('perfil')}>
           <Avatar src={me?.avatar_url ?? null} name={fullName} size="sm" club={(Array.isArray(me?.club) ? me?.club[0] : me?.club) ?? null} />

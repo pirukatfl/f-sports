@@ -1,20 +1,36 @@
 // Sorteio público e avulso (sem conta, sem banco). Sem imports de runtime: carregado direto pelo Node nos testes.
-export type QuickSport = { key: string; label: string; perTeam: number; goalkeeper: boolean; keeperLabel: string };
+import type { PitchShape } from './courts.ts';
+
+/** `shape` = desenho do campinho; `lines` = linhas de linha do esporte (sem o goleiro), usadas quando batem com `perTeam`. */
+export type QuickSport = { key: string; label: string; perTeam: number; goalkeeper: boolean; keeperLabel: string; shape: PitchShape; lines?: number[] };
 
 /** Esportes da tela pública. `perTeam` é o padrão de jogadores por time e pode ser mudado na tela. */
 export const QUICK_SPORTS: readonly QuickSport[] = [
-  { key: 'futsal', label: 'Futsal', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'society', label: 'Society', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'campo', label: 'Futebol de campo', perTeam: 11, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '' },
-  { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '' },
-  { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '' },
+  { key: 'futsal', label: 'Futsal', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'quadra', lines: [1, 2, 1] },
+  { key: 'society', label: 'Society', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'society', lines: [2, 3, 1] },
+  { key: 'campo', label: 'Futebol de campo', perTeam: 11, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'campo', lines: [4, 4, 2] },
+  { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'handebol', lines: [3, 3] },
+  { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '', shape: 'volei', lines: [3, 3] },
+  { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '', shape: 'basquete', lines: [2, 1, 2] },
+  { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '', shape: 'quadra' },
 ];
+
+/** Linhas de linha para `perTeam` jogadores (goleiro à parte): a do esporte quando bate, senão uma divisão em linhas de até 4. */
+export function quickLines(perTeam: number, goalkeeper: boolean, preferred?: readonly number[]): number[] {
+  const field = perTeam - (goalkeeper ? 1 : 0);
+  if (field < 1) return [1];
+  if (preferred && preferred.reduce((a, b) => a + b, 0) === field) return [...preferred];
+  const k = field <= 3 ? 1 : Math.min(5, Math.max(3, Math.ceil(field / 4)));
+  const lines = Array.from({ length: k }, () => Math.floor(field / k));
+  // O que sobra vai para as linhas do meio.
+  let rest = field - lines.reduce((a, b) => a + b, 0);
+  for (let i = 0; rest > 0; i++, rest--) lines[Math.floor(k / 2) + (i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))]++;
+  return lines;
+}
 
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 8;
-export const MAX_PER_TEAM = 25;
+export const MAX_PER_TEAM = 15; // o mesmo teto de titulares do app
 export const MAX_NAMES = 200;
 
 export type QuickPlayer = { name: string; keeper: boolean };
@@ -26,10 +42,10 @@ const HEAD = /^\s*\*+\s*/;
 // Numeração e marcadores de lista colados do WhatsApp: "1. ", "2) ", "3 - ", "- ", "• ".
 const LEAD = /^\s*(?:\d{1,3}\s*[.)\-–:]\s+|[-–•·▪●]\s+)/;
 
-/** Um nome por linha (ou separado por vírgula/ponto e vírgula quando só há uma linha). */
+/** Nomes separados por linha, vírgula, ponto e vírgula ou numeração ("1. Ana 2. Beto"), em qualquer mistura. */
 export function parseNames(text: string): QuickPlayer[] {
   const raw = text.replace(/\r/g, '');
-  const parts = raw.includes('\n') ? raw.split('\n') : raw.split(/[,;]/);
+  const parts = raw.split(/[\n,;]|\s(?=\d{1,3}[.)]\s)/);
   const out: QuickPlayer[] = [];
   for (const line of parts) {
     let t = line.replace(LEAD, '').trim();
@@ -91,9 +107,12 @@ export function quickDraw(players: readonly QuickPlayer[], teams: number, perTea
   return { teams: out, bench };
 }
 
+/** Endereço que vai no fim do texto compartilhado. */
+export const QUICK_SITE = 'https://f-sports.app.br';
+
 /** "Time 1:\n*Ana\nBeto\n\nReservas:\n..." para colar no WhatsApp. */
 export function quickShareText(result: QuickResult, sportLabel: string): string {
   const blocks = result.teams.map((t, i) => [`*Time ${i + 1}*`, ...t.map((p) => (p.keeper ? `🧤 ${p.name}` : p.name))].join('\n'));
   if (result.bench.length) blocks.push(['*Reservas*', ...result.bench.map((p) => p.name)].join('\n'));
-  return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}`;
+  return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}\n\nSorteio feito no ${QUICK_SITE}`;
 }

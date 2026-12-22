@@ -95,7 +95,7 @@ button, input, select { font: inherit; color: inherit; }
 .topbar [aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 .topbar .wide { display: none; }
 @media (min-width: 1024px) {
-  .topbar { grid-template-columns: repeat(5, 1fr); }
+  .topbar { grid-template-columns: repeat(6, 1fr); }
   .topbar .wide { display: flex; }
   .mobile-only { display: none; }
 }
@@ -400,7 +400,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Barra inferior (mobile) */
 .bottomnav {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface); border-top: 1px solid var(--on-surface);
 }

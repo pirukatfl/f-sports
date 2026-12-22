@@ -1,5 +1,5 @@
 // Service worker mínimo: cacheia assets estáticos e dá fallback offline para navegação.
-const CACHE = 'fsports-v3'; // v3: ícones novos (os de /icons/ saem do cache primeiro)
+const CACHE = 'fsports-v4'; // v4: avisos push. v3: ícones novos (os de /icons/ saem do cache primeiro)
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (e) => {
@@ -35,4 +35,31 @@ self.addEventListener('fetch', (e) => {
       ),
     );
   }
+});
+
+// Avisos de jogo: { title, body, url }. Só caminhos do próprio app abrem ao tocar.
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(
+    self.registration.showNotification(m.title || 'F-sports', {
+      body: m.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: m.url || 'jogo',
+      data: { url: m.url },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const raw = e.notification.data && e.notification.data.url;
+  const url = typeof raw === 'string' && /^\/[A-Za-z0-9/_?=&#-]*$/.test(raw) && !raw.startsWith('//') ? raw : '/times';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === location.origin);
+      return open ? open.focus().then((c) => c.navigate(url)) : self.clients.openWindow(url);
+    }),
+  );
 });

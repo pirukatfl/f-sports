@@ -12,6 +12,7 @@ import {
   type Presence,
   type PresenceResult,
 } from './game';
+import { notifyGameOpened } from './push';
 import type { createClient } from './supabase/server';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -83,7 +84,10 @@ export async function writeGame(
     if (weekly) return { ok: false, msg: 'O jogo semanal ainda não está liberado no banco. Desmarque "Repetir" para salvar.' };
     ({ error } = await send({}));
   }
-  return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
+  if (error) return { ok: false, msg: gameError(error.code, who, 'jogo') };
+  // Jogo novo (não edição): avisa quem ligou os avisos. Falha no aviso nunca desfaz o jogo.
+  if (gameId === null) await notifyGameOpened(db, teamId, local, place);
+  return { ok: true };
 }
 
 /** Cancelar apaga a lista de presença e o time vê o aviso; encerrar só faz o jogo contar como passado. */
