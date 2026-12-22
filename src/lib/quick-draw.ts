@@ -12,6 +12,9 @@ export const QUICK_SPORTS: readonly QuickSport[] = [
   { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'handebol', lines: [3, 3] },
   { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '', shape: 'volei', lines: [3, 3] },
   { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '', shape: 'basquete', lines: [2, 1, 2] },
+  { key: 'futebol_areia', label: 'Futebol de areia', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'futebol_areia', lines: [1, 2, 1] },
+  { key: 'volei_areia', label: 'Vôlei de areia', perTeam: 2, goalkeeper: false, keeperLabel: '', shape: 'areia' },
+  { key: 'futevolei', label: 'Futevôlei', perTeam: 2, goalkeeper: false, keeperLabel: '', shape: 'areia' },
   { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '', shape: 'quadra' },
 ];
 
