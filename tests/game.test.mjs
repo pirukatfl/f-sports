@@ -39,6 +39,7 @@ import {
   loseQuestion,
   mySituation,
   myStatus,
+  cheerText,
   nextWhen,
   parseReserves,
   parseWhen,
@@ -877,4 +878,13 @@ test('fillText e fillRatio: barra de confirmação', async () => {
   assert.equal(fillText({ ...g, line_in: 10, goal_in: 2 }), 'Times fechados');
   assert.equal(fillRatio({ ...g, line_in: 10, goal_in: 2 }), 1);
   assert.equal(fillRatio({ line_spots: 0, goal_spots: 0, line_in: 0, goal_in: 0 }), 0);
+});
+
+test('cheerText: abre a lista, conta confirmados, fecha a lista e some na espera ou no não vou', () => {
+  const g = (line_in, goal_in) => ({ line_in, goal_in, line_spots: 8, goal_spots: 2 });
+  assert.equal(cheerText(g(0, 0), 'line', 0), ' Você abriu a lista!');
+  assert.equal(cheerText(g(3, 1), 'line', 0), ' Já são 5 confirmados.');
+  assert.equal(cheerText(g(8, 1), 'goal', 0), ' A lista fechou, bora jogar!');
+  assert.equal(cheerText(g(8, 2), 'line', 1), '');
+  assert.equal(cheerText(g(3, 1), 'out', null), '');
 });

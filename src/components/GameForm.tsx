@@ -24,6 +24,7 @@ import {
   type GameSummary,
   type Presence,
 } from '@/lib/game';
+import { PlaceSearch } from './PlaceSearch';
 
 const OTHER = 'outra';
 /** Uma lista e, em "Outra …", o campo nativo logo abaixo: id do campo aberto, para levar o foco a ele. */
@@ -309,6 +310,14 @@ export function GameForm({
             />
           </label>
         )}
+
+        <PlaceSearch
+          disabled={isPending}
+          onPick={(place) => {
+            setTyping((t) => new Set(t).add('local'));
+            set('local', { place });
+          }}
+        />
 
         <label className="field">
           <span>Reservas</span>
