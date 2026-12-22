@@ -174,3 +174,13 @@ export function toBilling(row: { mode: string; due_day: number | null; game_cent
   if (!row || (row.mode !== 'game' && row.mode !== 'monthly')) return null;
   return { mode: row.mode, dueDay: row.due_day, gameCents: row.game_cents ?? 0, monthCents: row.month_cents ?? 0 };
 }
+
+/** "Recebido R$ 160,00 de R$ 240,00 · faltam 4 pagar" (só no mensal com valor definido). */
+export function monthSummary(paid: number, total: number, monthCents: number): string {
+  return `Recebido ${formatMoney(paid * monthCents)} de ${formatMoney(total * monthCents)} · ${owingText(total - paid)}`;
+}
+
+/** Mensagem para o grupo cobrar quem está atrasado, sem nomes de quem já pagou. */
+export function lateReminder(team: string, names: readonly string[], month: string): string {
+  return `${team}: mensalidade de ${month} em atraso para ${names.join(', ')}. Quem puder acertar, valeu!`;
+}

@@ -14,6 +14,7 @@ export function SkillRatings({
   value,
   onChange,
   hints,
+  quick,
   disabled,
   idPrefix,
   legend,
@@ -22,6 +23,8 @@ export function SkillRatings({
   value: RatingValues;
   onChange: (key: string, v: number | null) => void;
   hints?: Record<string, string>;
+  /** Modo rápido: mostra só as N primeiras e deixa o resto atrás de um botão (continua no formulário, só escondido). */
+  quick?: number;
   disabled?: boolean;
   idPrefix: string;
   legend: string;
@@ -38,6 +41,8 @@ export function SkillRatings({
     for (const k of skills) if (value[k.key] != null) out[k.key] = true;
     return out;
   });
+  const [all, setAll] = useState(false);
+  const hiddenFrom = quick !== undefined && !all && skills.length > quick + 1 ? quick : skills.length;
   const change = (key: string, v: number | null) => {
     setExplicit((cur) => (cur[key] ? cur : { ...cur, [key]: true }));
     onChange(key, v);
@@ -46,13 +51,13 @@ export function SkillRatings({
   return (
     <fieldset className="skills" disabled={disabled}>
       <legend className="sr-only">{legend}</legend>
-      {skills.map((k) => {
+      {skills.map((k, i) => {
         const v = value[k.key] ?? null;
         const p = pos[k.key] ?? START;
         const id = `${idPrefix}-${k.key}`;
         const hint = hints && Object.hasOwn(hints, k.key) ? hints[k.key] : undefined;
         return (
-          <div key={k.key} className={v === null ? 'skill unset' : 'skill'}>
+          <div key={k.key} className={v === null ? 'skill unset' : 'skill'} hidden={i >= hiddenFrom}>
             <div className="row between" style={{ flexWrap: 'nowrap' }}>
               <label htmlFor={id} style={{ fontWeight: 500 }}>
                 {/* Código curto só se o dado trouxer; fora do nome acessível do range. */}
@@ -110,6 +115,11 @@ export function SkillRatings({
           </div>
         );
       })}
+      {hiddenFrom < skills.length && (
+        <button type="button" className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => setAll(true)}>
+          {`Mais ${skills.length - hiddenFrom} habilidades (opcional)`}
+        </button>
+      )}
     </fieldset>
   );
 }

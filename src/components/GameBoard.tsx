@@ -23,6 +23,7 @@ import {
   myStatus,
   placesTotal,
   savedText,
+  skippedNote,
   weeklyTag,
   theirSituation,
   theirStatus,
@@ -273,6 +274,7 @@ export function GameBoard({
                 {live.place}
               </a>
             </p>
+            {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
           </div>
           <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>
           {meId && answer && (

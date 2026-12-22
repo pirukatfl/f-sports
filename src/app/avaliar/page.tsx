@@ -157,6 +157,11 @@ export default async function AvaliarPage({ searchParams }: Props) {
           <section className="section strong tinted">
             <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{`Avaliar · ${team.name}`}</span>
             <h1 className="headline">Escolha um colega</h1>
+            {!alone && (
+              <p className="num" style={{ fontWeight: 500 }}>
+                {`${ordered.filter((c) => c.given != null).length} de ${ordered.length} avaliados`}
+              </p>
+            )}
             {teams.length > 1 && (
               <div className="stack-xs">
                 <span className="label muted">Time</span>

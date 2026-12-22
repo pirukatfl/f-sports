@@ -594,6 +594,12 @@ export function everyWeek(when: string): string {
 /** Tag do jogo semanal: "Toda terça". */
 export const weeklyTag = (when: string) => capital(everyWeek(when));
 
+/** Jogo semanal só daqui a mais de 7 dias: as semanas do meio foram puladas (canceladas). `now` é uma data local. */
+export function skippedNote(when: string, now: string): string | null {
+  const days = (utc(toLocal(when).slice(0, 10)) - utc(now.slice(0, 10))) / 86_400_000;
+  return days > 7 ? `Sem jogo nas semanas anteriores: o próximo é ${gameDay(when)}.` : null;
+}
+
 /** Texto que leva o link fixo da presença para o grupo. Sem jogo, só o convite a confirmar. */
 export function presenceText(team: string, game: { starts_at: string; place: string } | null, url: string): string {
   const what = game ? `Jogo ${gameDate(game.starts_at)} em ${game.place}` : `Jogo do ${team}`;
