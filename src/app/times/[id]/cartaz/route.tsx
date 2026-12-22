@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { CLASSIC_SELECT, classicColors, normalizeClassics, versus } from '@/lib/classics';
 import { toSavedDraw, splitSides } from '@/lib/draw';
 import { isUuid } from '@/lib/lineup';
 import { createClient } from '@/lib/supabase/server';
@@ -11,13 +12,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!isUuid(id)) return new Response('Não encontrado', { status: 404 });
   const supabase = await createClient();
-  const [teamRes, drawRes, picksRes, membersRes] = await Promise.all([
-    supabase.from('teams').select('name').eq('id', id).maybeSingle(),
+  const [teamRes, drawRes, picksRes, membersRes, gameRes] = await Promise.all([
+    supabase.from('teams').select('name, classic_id').eq('id', id).maybeSingle(),
     supabase.from('team_draws').select('mode, formation, has_goalkeeper, created_at').eq('team_id', id).maybeSingle(),
     supabase.from('team_draw_players').select('user_id, side, slot, bench').eq('team_id', id),
     supabase.from('team_members').select('user_id, profiles!team_members_user_id_fkey(name)').eq('team_id', id),
+    supabase.from('team_games').select('is_classic').eq('team_id', id).eq('status', 'open').order('starts_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (teamRes.error || drawRes.error || picksRes.error || membersRes.error) return new Response('Erro ao ler o sorteio', { status: 500 });
+  // Jogo clássico com o clássico do time escolhido: cores e nomes dos dois clubes. Qualquer falha aqui cai no vermelho e azul.
+  let classic = null;
+  if (!gameRes.error && gameRes.data?.is_classic && teamRes.data?.classic_id) {
+    const cRes = await supabase.from('classics').select(CLASSIC_SELECT).eq('id', teamRes.data.classic_id);
+    classic = normalizeClassics(cRes.data)[0] ?? null;
+  }
+  const cc = classicColors(classic);
   const saved = toSavedDraw(drawRes.data, picksRes.data ?? []);
   if (!teamRes.data || !saved) return new Response('Sem sorteio salvo', { status: 404 });
 
@@ -27,14 +36,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   });
   const sides = splitSides(saved.picks, players);
   const columns = [
-    { title: 'TIME A', sub: 'Vermelho', color: '#dc2626', list: sides.a, bench: sides.benchA },
-    { title: 'TIME B', sub: 'Azul', color: '#1d4ed8', list: sides.b, bench: sides.benchB },
+    { title: 'TIME A', sub: classic && cc ? (classic.a?.name ?? 'Clube A') : 'Vermelho', color: cc?.a ?? '#dc2626', list: sides.a, bench: sides.benchA },
+    { title: 'TIME B', sub: classic && cc ? (classic.b?.name ?? 'Clube B') : 'Azul', color: cc?.b ?? '#1d4ed8', list: sides.b, bench: sides.benchB },
   ];
 
   return new ImageResponse(
     (
       <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: '#0f172a', color: '#fff', padding: 64 }}>
-        <div style={{ display: 'flex', fontSize: 28, letterSpacing: 6, color: '#94a3b8' }}>TIMES SORTEADOS</div>
+        <div style={{ display: 'flex', fontSize: 28, letterSpacing: 6, color: '#94a3b8' }}>{classic && cc ? `CLÁSSICO · ${versus(classic)}`.toUpperCase().slice(0, 40) : 'TIMES SORTEADOS'}</div>
         <div style={{ display: 'flex', fontSize: 72, fontWeight: 800, marginTop: 8, marginBottom: 40 }}>{teamRes.data.name.slice(0, 28)}</div>
         <div style={{ display: 'flex', flex: 1, gap: 32 }}>
           {columns.map((c) => (

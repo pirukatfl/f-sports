@@ -20,7 +20,7 @@ import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
 import { normalizeScore, roundSummary } from '@/lib/score';
 import { ClubMark } from '@/components/ClubFlag';
-import { CLASSIC_SELECT, normalizeClassics, versus } from '@/lib/classics';
+import { CLASSIC_SELECT, classicColors, normalizeClassics, versus } from '@/lib/classics';
 import { RatingsOpen } from '@/components/RatingsOpen';
 import { RememberTeam } from '@/components/RememberTeam';
 import { CopyButton, ShareButton } from '@/components/ShareButton';
@@ -146,6 +146,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const teamClassic = classics.find((c) => c.id === team.classic_id) ?? null;
   const gameClassicRes = live ? await supabase.rpc('game_is_classic', { p_game: live.game_id }) : null;
   const gameIsClassic = gameClassicRes?.data === true;
+  // Jogo clássico: o sorteio usa as cores dos dois clubes em vez do vermelho e do azul (Time A = clube A).
+  const cc = gameClassicRes?.data === true ? classicColors(teamClassic) : null;
+  const classicStyle = cc ? ({ '--team-home': cc.a, '--team-away': cc.b } as React.CSSProperties) : undefined;
   const scoreRes = game?.phase === 'started' ? await supabase.rpc('game_score', { p_game: game.game_id }) : null;
   const gameScore = normalizeScore(scoreRes?.data);
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
@@ -428,7 +431,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           ) : view === 'times' ? (
             <>
               {hasDraw && (
-                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)' }}>
+                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
                   <div className="section">
                     <h2 className="headline-md">Sorteio dos times</h2>
                   </div>
