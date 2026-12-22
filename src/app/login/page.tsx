@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <span className="wide label muted">Futsal semanal</span>
         <span className="wide label muted">Times &amp; escalação</span>
         <span className="wide label muted">Auto vs média</span>
+        <Link href="/sorteio" className="wide label-lg">Sorteio</Link>
         <span className="label muted">Acesso</span>
       </header>
 
