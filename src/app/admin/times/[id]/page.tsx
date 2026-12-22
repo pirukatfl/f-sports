@@ -197,11 +197,6 @@ export default async function AdminTeamPage({
     const teamClassic = classics.find((c) => c.id === classicId) ?? null;
     content = (
       <>
-        {live && (
-          <section className="section">
-            <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} />
-          </section>
-        )}
         {live?.phase === 'started' && (
           <GameScore gameId={live.game_id} value={gameScore} canSet action={setGameScore.bind(null, team.id)} />
         )}
@@ -214,6 +209,11 @@ export default async function AdminTeamPage({
           config={config}
           now={localValue(new Date())}
         />
+        {live && (
+          <section className="section">
+            <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} />
+          </section>
+        )}
         <MvpSection teamId={team.id} data={mvp} />
         <AttendanceList rows={attendance} />
         <PaymentsSection teamId={team.id} data={pay ?? null} />

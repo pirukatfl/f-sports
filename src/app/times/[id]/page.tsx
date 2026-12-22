@@ -362,6 +362,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       : undefined
                   }
                 />
+                {live && football && (
+                  <div className="section">
+                    <GameClassic
+                      gameId={live.game_id}
+                      classic={teamClassic}
+                      value={gameIsClassic}
+                      canSet={canManage}
+                      action={setGameClassic.bind(null, team.id)}
+                    />
+                  </div>
+                )}
               </div>
               {game?.phase === 'started' && (
                 <GameScore gameId={game.game_id} value={gameScore} canSet={canManage} action={setGameScore.bind(null, team.id)} />
@@ -396,17 +407,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 {mvp && <MvpHistory matches={mvp.history} />}
               </div>
               <AttendanceList rows={attendance} />
-              {live && football && (
-                <div className="section">
-                  <GameClassic
-                    gameId={live.game_id}
-                    classic={teamClassic}
-                    value={gameIsClassic}
-                    canSet={canManage}
-                    action={setGameClassic.bind(null, team.id)}
-                  />
-                </div>
-              )}
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
                 <div className="row between" style={{ flexWrap: 'nowrap' }}>
