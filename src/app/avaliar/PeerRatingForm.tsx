@@ -77,6 +77,8 @@ export function PeerRatingForm({
   const first = firstName(rated.name);
   // Só decide o link "Avaliar {próximo}": o aviso em si é o toast.
   const saved = !dirty && state.ok === true;
+  // Autoavaliação e média do time só depois de dar a própria nota: elas influenciariam o que a pessoa vai marcar.
+  const reveal = hadRatings || state.ok === true;
 
   // Remonta a cada colega: abrir pela lista leva o foco ao nome (UI-SPEC, Acessibilidade).
   useEffect(() => {
@@ -102,11 +104,11 @@ export function PeerRatingForm({
         <div className="row">
           <div className="stat">
             <span className="label">Autoavaliação</span>
-            <span className="headline-md num">{fmt(selfOverall, '--')}</span>
+            <span className="headline-md num">{reveal ? fmt(selfOverall, '--') : 'oculta'}</span>
           </div>
           <div className="stat">
             <span className="label">Média time</span>
-            <span className="headline-md num">{fmt(teamOverall)}</span>
+            <span className="headline-md num">{reveal ? fmt(teamOverall) : 'oculta'}</span>
           </div>
           {/* Sem aria-live: mudaria a cada passo do range. */}
           <div className="stat mine">
@@ -139,17 +141,19 @@ export function PeerRatingForm({
               setValues((cur) => ({ ...cur, [k]: v }));
               setDirty(true);
             }}
-            hints={hints}
+            hints={reveal ? hints : {}}
             disabled={isPending}
+            quick={hadRatings ? undefined : 5}
             idPrefix="peer"
             legend={`Notas para ${rated.name}`}
           />
+          {!reveal && <p className="muted">Autoavaliação e média do time aparecem depois que você salvar, para não influenciar a sua nota.</p>}
           <p className="muted">{`Sua avaliação entra na média de ${first} apenas neste time (${teamName}).`}</p>
           {/* D-07/D-15: quem avalia sabe quem vê o autor da nota. Cor normal (não .muted), sempre, sem fechar. */}
           <p id="quem-ve">{raterNotice(ratingsOpen, first)}</p>
           {saved && next && (
-            <Link className="btn btn-sm" href={next.href} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
-              {`Avaliar ${next.first}`}
+            <Link className="btn btn-accent btn-block" href={next.href} style={{ minHeight: 44 }}>
+              {`Próximo: avaliar ${next.first}`}
             </Link>
           )}
           <button

@@ -899,3 +899,4 @@ div.spot, button.spot { min-width: 44px; }
 .avatar-club { position: relative; display: inline-block; flex: none; line-height: 0; }
 .avatar-club > .crest.sm { position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; background: var(--surface, #fff); border-radius: 50%; padding: 1px; box-sizing: content-box; }
 .avatar-club > .flag.sm { position: absolute; right: -5px; bottom: -3px; width: 16px; height: 11px; }
+.skill[hidden] { display: none; }
