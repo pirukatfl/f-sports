@@ -1,20 +1,36 @@
 // Sorteio público e avulso (sem conta, sem banco). Sem imports de runtime: carregado direto pelo Node nos testes.
-export type QuickSport = { key: string; label: string; perTeam: number; goalkeeper: boolean; keeperLabel: string };
+import type { PitchShape } from './courts.ts';
+
+/** `shape` = desenho do campinho; `lines` = linhas de linha do esporte (sem o goleiro), usadas quando batem com `perTeam`. */
+export type QuickSport = { key: string; label: string; perTeam: number; goalkeeper: boolean; keeperLabel: string; shape: PitchShape; lines?: number[] };
 
 /** Esportes da tela pública. `perTeam` é o padrão de jogadores por time e pode ser mudado na tela. */
 export const QUICK_SPORTS: readonly QuickSport[] = [
-  { key: 'futsal', label: 'Futsal', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'society', label: 'Society', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'campo', label: 'Futebol de campo', perTeam: 11, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro' },
-  { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '' },
-  { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '' },
-  { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '' },
+  { key: 'futsal', label: 'Futsal', perTeam: 5, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'quadra', lines: [1, 2, 1] },
+  { key: 'society', label: 'Society', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'society', lines: [2, 3, 1] },
+  { key: 'campo', label: 'Futebol de campo', perTeam: 11, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'campo', lines: [4, 4, 2] },
+  { key: 'handebol', label: 'Handebol', perTeam: 7, goalkeeper: true, keeperLabel: 'Goleiro', shape: 'handebol', lines: [3, 3] },
+  { key: 'volei', label: 'Vôlei', perTeam: 6, goalkeeper: false, keeperLabel: '', shape: 'volei', lines: [3, 3] },
+  { key: 'basquete', label: 'Basquete', perTeam: 5, goalkeeper: false, keeperLabel: '', shape: 'basquete', lines: [2, 1, 2] },
+  { key: 'outro', label: 'Outro esporte', perTeam: 4, goalkeeper: false, keeperLabel: '', shape: 'quadra' },
 ];
+
+/** Linhas de linha para `perTeam` jogadores (goleiro à parte): a do esporte quando bate, senão uma divisão em linhas de até 4. */
+export function quickLines(perTeam: number, goalkeeper: boolean, preferred?: readonly number[]): number[] {
+  const field = perTeam - (goalkeeper ? 1 : 0);
+  if (field < 1) return [1];
+  if (preferred && preferred.reduce((a, b) => a + b, 0) === field) return [...preferred];
+  const k = field <= 3 ? 1 : Math.min(5, Math.max(3, Math.ceil(field / 4)));
+  const lines = Array.from({ length: k }, () => Math.floor(field / k));
+  // O que sobra vai para as linhas do meio.
+  let rest = field - lines.reduce((a, b) => a + b, 0);
+  for (let i = 0; rest > 0; i++, rest--) lines[Math.floor(k / 2) + (i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))]++;
+  return lines;
+}
 
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 8;
-export const MAX_PER_TEAM = 25;
+export const MAX_PER_TEAM = 15; // o mesmo teto de titulares do app
 export const MAX_NAMES = 200;
 
 export type QuickPlayer = { name: string; keeper: boolean };

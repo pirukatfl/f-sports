@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNames, quickDraw, quickIssue, quickShareText } from '../src/lib/quick-draw.ts';
+import { QUICK_SPORTS, parseNames, quickDraw, quickLines, quickIssue, quickShareText } from '../src/lib/quick-draw.ts';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -65,4 +65,19 @@ test('quickDraw: poucos nomes dividem igualmente e texto de compartilhar', () =>
   const r = quickDraw(parseNames('a\nb\nc\nd\ne'), 2, 11, false, mulberry32(3));
   assert.deepEqual(r.teams.map((t) => t.length).sort(), [2, 3]);
   assert.match(quickShareText(quickDraw(parseNames('a*\nb'), 2, 5, true, mulberry32(1)), 'Futsal'), /Sorteio de Futsal[\s\S]*🧤 a/);
+});
+
+test('quickLines: formação do esporte quando bate; senão divide em linhas de até 6 que somam os titulares', () => {
+  assert.deepEqual(quickLines(5, true, [1, 2, 1]), [1, 2, 1]);
+  assert.deepEqual(quickLines(6, false, [3, 3]), [3, 3]);
+  for (const sport of QUICK_SPORTS) {
+    assert.equal(quickLines(sport.perTeam, sport.goalkeeper, sport.lines).reduce((a, b) => a + b, 0), sport.perTeam - (sport.goalkeeper ? 1 : 0));
+  }
+  for (let n = 1; n <= 15; n++)
+    for (const gk of [true, false]) {
+      const l = quickLines(n, gk);
+      if (n - (gk ? 1 : 0) < 1) continue;
+      assert.equal(l.reduce((a, b) => a + b, 0) + (gk ? 1 : 0), n);
+      assert.ok(l.length <= 5 && l.every((x) => x >= 1 && x <= 6));
+    }
 });
