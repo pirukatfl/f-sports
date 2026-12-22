@@ -191,6 +191,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .answer.declined { background: var(--error); color: #fff; }
 .answer.pending { background: var(--surface-container); color: var(--on-surface-variant); border: 1px solid var(--outline); }
 .spot .dot .answer.corner { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; font-size: 11px; }
+.tag-late { background: var(--warning-container); color: var(--on-warning-container); border: 1px solid var(--warning); }
 .tag { display: inline-block; padding: 2px 6px; border-radius: var(--r-sm); font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
 .tag-outline { border: 1px solid var(--on-surface); }
 .tag-dark { background: var(--primary); color: var(--on-primary); }
@@ -917,3 +918,4 @@ div.spot, button.spot { min-width: 44px; }
 .media-dialog .view { display: block; width: 100%; max-height: 60dvh; object-fit: contain; background: var(--primary); border-radius: var(--r-md); }
 .upload-list { list-style: none; padding: 0; margin: 0; }
 .upload-list progress { width: 100%; accent-color: var(--accent); }
+.skill[hidden] { display: none; }

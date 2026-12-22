@@ -8,7 +8,9 @@ import {
   billingLine,
   formatMoney,
   moneyField,
+  lateReminder,
   monthState,
+  monthSummary,
   owingCount,
   owingText,
   paysMonthly,
@@ -34,12 +36,14 @@ export type PaymentActions = {
  */
 export function Payments({
   teamId,
+  teamName = 'Time',
   manage,
   me,
   data,
   actions,
 }: {
   teamId: string;
+  teamName?: string;
   manage: boolean;
   /** Quem olha: o jogador vê só as próprias linhas. */
   me: string | null;
@@ -98,6 +102,25 @@ export function Payments({
           <span className="label accent">
             {PAY.monthlyTitle} · {monthLabel(data.month)}
           </span>
+          {monthly.length > 0 && billing.monthCents > 0 && manage && (
+            <p className="num" style={{ fontWeight: 500 }}>
+              {monthSummary(monthly.filter((m) => m.monthPaid).length, monthly.length, billing.monthCents)}
+            </p>
+          )}
+          {manage && (() => {
+            const late = monthly.filter((m) => monthState(m.monthPaid, billing.dueDay, today) === 'late').map((m) => m.name.split(' ')[0]);
+            return late.length > 0 ? (
+              <a
+                className="btn btn-sm"
+                style={{ minHeight: 44, alignSelf: 'flex-start' }}
+                href={`https://wa.me/?text=${encodeURIComponent(lateReminder(teamName, late, monthLabel(data.month)))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Lembrar no WhatsApp ({late.length})
+              </a>
+            ) : null;
+          })()}
           {monthly.length === 0 ? (
             <p className="muted">Nenhum mensalista no time.</p>
           ) : (
@@ -107,7 +130,7 @@ export function Payments({
                 return (
                   <li key={m.id}>
                     <Row name={m.name} avatar={m.avatar}>
-                      <span className={state === 'paid' ? 'tag tag-soft' : 'tag tag-outline'}>{statusLabel(state)}</span>
+                      <span className={state === 'paid' ? 'tag tag-soft' : state === 'late' ? 'tag tag-late' : 'tag tag-outline'}>{state === 'late' ? '⚠ ' : ''}{statusLabel(state)}</span>
                       {manage && (
                         <>
                           <button

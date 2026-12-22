@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <div className="stack cascade" style={{ gap: 'var(--gl)' }}>
             <div className="stack" style={{ gap: 'var(--gs)' }}>
               <span className="label accent">Entrar na quadra</span>
-              <h1 className="display">Sua turma de futsal, organizada toda semana.</h1>
+              <h1 className="display">Sua turma, organizada toda semana.</h1>
               <p className="muted">
                 Monte seu perfil de habilidades, crie quantos times quiser e compare sua autoavaliação com a média que o grupo dá pós-jogo.
               </p>

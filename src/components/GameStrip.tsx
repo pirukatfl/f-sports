@@ -10,6 +10,7 @@ import {
   gameTitle,
   mySituation,
   myStatus,
+  skippedNote,
   weeklyTag,
   type Answer,
   type GameSummary,
@@ -88,6 +89,7 @@ export function GameStrip({
                 {live.place}
               </a>
             </p>
+            {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
           </div>
           {going.length > 0 && (
             <div className="faces" role="img" aria-label={`Confirmados: ${going.map((p) => p.name).join(', ')}`}>

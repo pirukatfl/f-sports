@@ -134,3 +134,9 @@ test('a correção das policies não usa active_uid() (sem execute para authenti
   assert.equal([...sql.matchAll(/create policy/g)].length, 3);
   assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /active_uid/);
 });
+
+test('monthSummary e lateReminder', async () => {
+  const { monthSummary, lateReminder } = await import('../src/lib/payments.ts');
+  assert.match(monthSummary(2, 6, 8000), /Recebido R\$\s?160,00 de R\$\s?480,00 · faltam 4 pagar/);
+  assert.equal(lateReminder('Laje FC', ['Ana', 'Beto'], 'dezembro de 2026'), 'Laje FC: mensalidade de dezembro de 2026 em atraso para Ana, Beto. Quem puder acertar, valeu!');
+});

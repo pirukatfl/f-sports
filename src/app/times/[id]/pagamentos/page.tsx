@@ -69,6 +69,7 @@ export default async function TeamPaymentsPage({ params }: Props) {
             ) : (
             <Payments
               teamId={team.id}
+              teamName={team.name}
               manage={manage}
               me={user?.id ?? null}
               data={data}
