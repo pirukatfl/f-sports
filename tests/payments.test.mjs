@@ -140,3 +140,12 @@ test('monthSummary e lateReminder', async () => {
   assert.match(monthSummary(2, 6, 8000), /Recebido R\$\s?160,00 de R\$\s?480,00 · faltam 4 pagar/);
   assert.equal(lateReminder('Laje FC', ['Ana', 'Beto'], 'dezembro de 2026'), 'Laje FC: mensalidade de dezembro de 2026 em atraso para Ana, Beto. Quem puder acertar, valeu!');
 });
+
+test('parsePix: vazio apaga, 3 a 140 caracteres vale', async () => {
+  const { parsePix } = await import('../src/lib/payments.ts');
+  assert.equal(parsePix('  '), null);
+  assert.equal(parsePix(' 11999998888 '), '11999998888');
+  assert.equal(parsePix('ab'), undefined);
+  assert.equal(parsePix('x'.repeat(141)), undefined);
+  assert.equal(parsePix(5), undefined);
+});

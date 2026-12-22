@@ -11,7 +11,7 @@ import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { remindPending } from '@/lib/push';
-import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
+import { writeBilling, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
@@ -418,6 +418,14 @@ export async function deleteMvpVote(teamId: string, gameId: string, voterId: str
 export async function saveBilling(teamId: string, form: FormData): Promise<PayResult> {
   const supabase = await requireAdmin();
   const result = isUuid(teamId) ? await writeBilling(supabase, teamId, form) : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
+}
+
+/** Chave Pix de qualquer time. */
+export async function savePix(teamId: string, key: unknown): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) ? await writePix(supabase, teamId, key) : { ok: false as const, msg: payError('P0002') };
   refresh(teamId);
   return result;
 }

@@ -24,6 +24,7 @@ import { monthLabel } from '@/lib/mvp';
 
 export type PaymentActions = {
   billing: (teamId: string, form: FormData) => Promise<PayResult>;
+  pix: (teamId: string, key: unknown) => Promise<PayResult>;
   plan: (teamId: string, userId: string, plan: Plan) => Promise<PayResult>;
   monthly: (teamId: string, userId: string, paid: boolean) => Promise<PayResult>;
   game: (teamId: string, gameId: string, userId: string, paid: boolean) => Promise<PayResult>;
@@ -93,6 +94,29 @@ export function Payments({
           <button type="button" className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => setEditing(true)}>
             {billing ? 'Mudar' : 'Definir cobrança'}
           </button>
+        )}
+        {billing && billing.pixKey && (
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <p style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              <span className="label muted">{PAY.pixTitle}</span>
+              <br />
+              <span className="num">{billing.pixKey}</span>
+            </p>
+            <CopyPix value={billing.pixKey} />
+          </div>
+        )}
+        {billing && manage && !editing && (
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const key = new FormData(e.currentTarget).get('pix');
+              run(() => actions.pix(teamId, key));
+            }}
+          >
+            <input className="input" name="pix" defaultValue={billing.pixKey ?? ''} placeholder="Chave Pix (opcional)" aria-label={PAY.pixTitle} maxLength={140} style={{ minHeight: 44, flex: 1, minWidth: 160 }} />
+            <button type="submit" className="btn btn-sm" style={{ minHeight: 44 }} aria-disabled={pending || undefined}>Salvar chave</button>
+          </form>
         )}
         {manage && editing && <BillingForm billing={billing} pending={pending} onSubmit={submit} onCancel={() => setEditing(false)} />}
       </section>
@@ -297,5 +321,27 @@ function BillingForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Copia a chave Pix para colar no app do banco. */
+function CopyPix({ value }: { value: string }) {
+  const toast = useToast();
+  return (
+    <button
+      type="button"
+      className="btn btn-sm"
+      style={{ minHeight: 44, flex: 'none' }}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          toast.success('Chave Pix copiada.');
+        } catch {
+          toast.error('Não foi possível copiar. Selecione a chave e copie.');
+        }
+      }}
+    >
+      Copiar Pix
+    </button>
   );
 }

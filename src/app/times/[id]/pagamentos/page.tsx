@@ -8,7 +8,7 @@ import { isUuid } from '@/lib/lineup';
 import { PAY } from '@/lib/payments';
 import { PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { markGamePaid, markMonthly, saveBilling, savePlan } from '../actions';
+import { markGamePaid, markMonthly, saveBilling, savePix, savePlan } from '../actions';
 
 export const metadata: Metadata = { title: 'Pagamentos do time' };
 
@@ -73,7 +73,7 @@ export default async function TeamPaymentsPage({ params }: Props) {
               manage={manage}
               me={user?.id ?? null}
               data={data}
-              actions={{ billing: saveBilling, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
+              actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
             />
             )}
           </div>
