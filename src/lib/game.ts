@@ -414,6 +414,18 @@ export function reservesNote(formation: string): string {
 }
 
 /** "9 de 14 confirmados" */
+/** "Faltam 9 para fechar" / "Times fechados"; só confirmados com vaga contam. */
+export function fillText(game: Counts): string {
+  const left = game.line_spots + game.goal_spots - game.line_in - game.goal_in;
+  return left <= 0 ? 'Times fechados' : left === 1 ? 'Falta 1 para fechar' : `Faltam ${left} para fechar`;
+}
+
+/** 0..1 do quanto a lista já encheu. */
+export function fillRatio(game: Counts): number {
+  const total = game.line_spots + game.goal_spots;
+  return total <= 0 ? 0 : Math.min(1, (game.line_in + game.goal_in) / total);
+}
+
 export function confirmedText(game: Counts): string {
   return `${game.line_in + game.goal_in} de ${game.line_spots + game.goal_spots} confirmados`;
 }

@@ -10,6 +10,8 @@ import {
   cancelledText,
   closeQuestion,
   confirmedText,
+  fillRatio,
+  fillText,
   fullNotice,
   fullTag,
   gameBlocks,
@@ -277,6 +279,10 @@ export function GameBoard({
             {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
           </div>
           <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>
+          <div className="fillbar" role="progressbar" aria-label={fillText(live)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fillRatio(live) * 100)}>
+            <span style={{ transform: `scaleX(${fillRatio(live)})` }} />
+          </div>
+          <p className="small muted">{fillText(live)}</p>
           {meId && answer && (
             <>
               <div className="stack-xs">

@@ -868,3 +868,13 @@ test('skippedNote: só quando o próximo jogo semanal está a mais de 7 dias', a
   assert.equal(skippedNote('2027-01-05T20:00', '2026-12-21T10:00'), 'Sem jogo nas semanas anteriores: o próximo é ter, 05/01.');
   assert.equal(skippedNote('2026-12-22T20:00', '2026-12-21T10:00'), null);
 });
+
+test('fillText e fillRatio: barra de confirmação', async () => {
+  const { fillText, fillRatio } = await import('../src/lib/game.ts');
+  const g = { line_spots: 10, goal_spots: 2, line_in: 6, goal_in: 1 };
+  assert.equal(fillText(g), 'Faltam 5 para fechar');
+  assert.equal(fillText({ ...g, line_in: 10, goal_in: 1 }), 'Falta 1 para fechar');
+  assert.equal(fillText({ ...g, line_in: 10, goal_in: 2 }), 'Times fechados');
+  assert.equal(fillRatio({ ...g, line_in: 10, goal_in: 2 }), 1);
+  assert.equal(fillRatio({ line_spots: 0, goal_spots: 0, line_in: 0, goal_in: 0 }), 0);
+});
