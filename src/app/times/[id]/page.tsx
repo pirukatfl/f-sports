@@ -17,6 +17,8 @@ import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
+import { GameScore } from '@/components/GameScore';
+import { normalizeScore } from '@/lib/score';
 import { ClubMark } from '@/components/ClubFlag';
 import { CLASSIC_SELECT, normalizeClassics, versus } from '@/lib/classics';
 import { RatingsOpen } from '@/components/RatingsOpen';
@@ -54,6 +56,7 @@ import {
   setPositions,
   setClassic,
   setGameClassic,
+  setGameScore,
   setRatingsVisible,
   voteMvp,
 } from './actions';
@@ -141,6 +144,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const teamClassic = classics.find((c) => c.id === team.classic_id) ?? null;
   const gameClassicRes = live ? await supabase.rpc('game_is_classic', { p_game: live.game_id }) : null;
   const gameIsClassic = gameClassicRes?.data === true;
+  const scoreRes = game?.phase === 'started' ? await supabase.rpc('game_score', { p_game: game.game_id }) : null;
+  const gameScore = normalizeScore(scoreRes?.data);
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
     throw new Error('time: leitura falhou');
   }
@@ -350,6 +355,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   }
                 />
               </div>
+              {game?.phase === 'started' && (
+                <GameScore gameId={game.game_id} value={gameScore} canSet={canManage} action={setGameScore.bind(null, team.id)} />
+              )}
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
                 {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
