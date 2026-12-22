@@ -35,6 +35,12 @@ export async function readGame(db: Db, teamId: string): Promise<{ game: GameSumm
   // Sem erro e sem lista (resposta vazia) também é falha: só uma lista vazia quer dizer "nunca houve jogo".
   if (summary.error || !Array.isArray(summary.data)) throw new Error('jogo: leitura falhou');
   const game = (summary.data as GameSummary[])[0] ?? null;
+  // O pin vem da tabela (o resumo não o traz). Banco sem a 20270107: a coluna não existe e o jogo segue sem pin.
+  if (game) {
+    const { data: pin } = await db.from('team_games').select('lat, lng').eq('id', game.game_id).maybeSingle();
+    game.lat = (pin?.lat as number | null | undefined) ?? null;
+    game.lng = (pin?.lng as number | null | undefined) ?? null;
+  }
   if (!game || (game.phase !== 'open' && game.phase !== 'started')) return { game, list: [] };
 
   const list = await db.rpc('team_game_list', { p_game: game.game_id });
@@ -72,19 +78,28 @@ export async function writeGame(
   const checked = checkGame(form, localValue(new Date()), current);
   if ('msg' in checked) return { ok: false, msg: checked.msg, field: checked.field };
 
-  const { local, place, reserves, weekly } = checked.value;
+  const { local, place, reserves, weekly, pin } = checked.value;
   const fields = { p_local: local, p_place: place, p_reserves: reserves };
   const send = (extra: { p_weekly?: boolean }) =>
     gameId === null
       ? db.rpc('open_team_game', { p_team: teamId, ...fields, ...extra })
       : db.rpc('update_team_game', { p_game: gameId, ...fields, ...extra });
-  let { error } = await send({ p_weekly: weekly });
+  let { data: newId, error } = await send({ p_weekly: weekly });
   // Banco sem a migration 20261220: o jogo avulso continua salvando; o semanal avisa que ainda não dá.
   if (error?.code === 'PGRST202') {
     if (weekly) return { ok: false, msg: 'O jogo semanal ainda não está liberado no banco. Desmarque "Repetir" para salvar.' };
-    ({ error } = await send({}));
+    ({ data: newId, error } = await send({}));
   }
   if (error) return { ok: false, msg: gameError(error.code, who, 'jogo') };
+  // Pin do mapa: na edição sempre grava (null tira o pin); no jogo novo só quando há pin. Banco sem a 20270107 ignora.
+  const target = gameId ?? (typeof newId === 'string' ? newId : null);
+  if (target && (gameId !== null || pin)) {
+    const r = await db.rpc('set_game_pin', { p_game: target, p_lat: pin?.lat ?? null, p_lng: pin?.lng ?? null });
+    if (r.error && r.error.code !== 'PGRST202' && pin) {
+      if (gameId === null) await notifyGameOpened(db, teamId, local, place);
+      return { ok: false, msg: 'O jogo foi salvo, mas o pin do mapa não. Edite o jogo para tentar de novo.' };
+    }
+  }
   // Jogo novo (não edição): avisa quem ligou os avisos. Falha no aviso nunca desfaz o jogo.
   if (gameId === null) await notifyGameOpened(db, teamId, local, place);
   return { ok: true };

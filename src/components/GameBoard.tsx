@@ -33,6 +33,7 @@ import {
   type Answer,
   type GameForm as GameValues,
   type GameResult,
+  mapsUrl,
   type GameSummary,
   type Presence,
   type PresenceResult,
@@ -277,7 +278,7 @@ export function GameBoard({
           <div className="stack-xs">
             <Heading className="headline-md num" tabIndex={-1} ref={headRef}>{gameTitle(live.starts_at, now)}</Heading>
             <p className="muted" style={{ overflowWrap: 'anywhere' }}>
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(live.place)}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              <a href={mapsUrl(live)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
                 {live.place}
               </a>
             </p>

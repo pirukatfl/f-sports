@@ -14,6 +14,7 @@ import {
   skippedNote,
   weeklyTag,
   type Answer,
+  mapsUrl,
   type GameSummary,
   type Presence,
   type PresenceResult,
@@ -86,7 +87,7 @@ export function GameStrip({
             <h2 className="headline-md num">{gameTitle(live.starts_at, now)}</h2>
             {live.weekly && <p className="label muted">{weeklyTag(live.starts_at)}</p>}
             <p className="muted" style={{ overflowWrap: 'anywhere' }}>
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(live.place)}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              <a href={mapsUrl(live)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
                 {live.place}
               </a>
             </p>
