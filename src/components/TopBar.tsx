@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { createClient, getUser } from '@/lib/supabase/server';
+import { campinhoTeam } from '@/lib/campinho';
 import { Avatar } from './Avatar';
 
 type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'sorteio' | 'perfil'; teamHref?: string };
@@ -7,6 +8,8 @@ type Props = { current?: 'times' | 'campinho' | 'avaliar' | 'sorteio' | 'perfil'
 /** Barra superior de 5 células (no mobile: marca + usuário). "Sair" fica na célula do usuário em toda largura. */
 export async function TopBar({ current, teamHref }: Props) {
   const [user, supabase] = await Promise.all([getUser(), createClient()]);
+  // Sem time na página, o menu leva ao último time aberto e diz qual é; sem nenhum time, ao Meus times.
+  const last = user ? await campinhoTeam(supabase) : null;
   const { data: me } = user
     ? await supabase.from('profiles').select('name, avatar_url, club:clubs(key, name, pattern, colors, crest_url)').eq('id', user.id).maybeSingle()
     : { data: null };
@@ -16,12 +19,18 @@ export async function TopBar({ current, teamHref }: Props) {
 
   return (
     <header className="topbar">
-      <Link href="/times" className="brand label-lg">f-sport</Link>
-      {teamHref ? (
-        <Link href={teamHref} className="wide label-lg" {...page('campinho')}>Campinho</Link>
-      ) : (
-        <span className="wide label muted">Pelada semanal</span>
-      )}
+      <Link href="/times" className="brand label-lg">F-sports</Link>
+      <Link
+        href={teamHref ?? (last ? `/times/${last.id}` : '/times')}
+        className="wide label-lg"
+        title={last ? `Campinho: ${last.name}` : undefined}
+        {...page('campinho')}
+      >
+        <span style={{ display: 'grid', minWidth: 0, textAlign: 'center' }}>
+          <span>Campinho</span>
+          {last && <span className="small muted" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{last.name}</span>}
+        </span>
+      </Link>
       <Link href="/times" className="wide label-lg" {...page('times')}>Meus times</Link>
       <Link href="/avaliar" className="wide label-lg" {...page('avaliar')}>Avaliar</Link>
       <Link href="/sorteio" className="wide label-lg" {...page('sorteio')}>Sorteio</Link>

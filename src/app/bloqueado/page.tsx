@@ -10,7 +10,7 @@ export default function BlockedPage() {
   return (
     <div className="frame narrow">
       <header className="topbar">
-        <span className="brand label-lg">f-sport</span>
+        <span className="brand label-lg">F-sports</span>
         <span className="label muted">Conta bloqueada</span>
       </header>
       <main className="section grow cascade" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>

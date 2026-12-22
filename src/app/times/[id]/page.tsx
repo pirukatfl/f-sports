@@ -36,6 +36,7 @@ import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText } from '@/lib/share';
+import { isFootball } from '@/lib/courts';
 import { formationNote, rosterTag } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
 import {
@@ -192,6 +193,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const base = `/times/${team.id}`;
   const invite = { teamId: team.id, teamName: team.name, sport: sport.label, url: await currentInvite(supabase, team.id) };
   // Titulares dos dois times: com menos gente que isso não dá para fechar um jogo sem revezar.
+  const football = isFootball(config.shape);
   const short = config.starters * 2 - players.length;
 
   // Próximo passo do dono: sem jogo, ou com o jogo perto.
@@ -274,13 +276,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
           <div className="section row between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-xs">
               <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
-              <h1 className="headline">Campinho &amp; elenco</h1>
+              <h1 className="headline">{football ? 'Campinho' : 'Quadra'} &amp; elenco</h1>
             </div>
             <div className="row">
               <InviteButton {...invite} className="btn btn-sm" />
-              <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>
+              {/* Na aba Jogo só importam os confirmados (abaixo); escalados e elenco ficam na Escalação. */}
+              {view === 'escalacao' && <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>}
               <span className="tag tag-soft">{sport.label}</span>
-              <span className="tag tag-soft num">{rosterTag(players.length)}</span>
+              {view === 'escalacao' && <span className="tag tag-soft num">{rosterTag(players.length)}</span>}
             </div>
           </div>
 
@@ -311,47 +314,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {view === 'jogo' ? (
             <>
-              {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
-              <div id="mvp">
-                {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
-                {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
-                {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
-                  <section className="section">
-                    <p className="muted">{NO_MVP}</p>
-                  </section>
-                )}
-                {matchCard && mvp?.game && <MvpCard kind="partida" day={mvp.game.day} mvps={mvp.game.mvps} />}
-                {monthCards.map((m) => (
-                  <MvpCard key={m.month} kind="mes" month={m.month} mvps={m.mvps} later={matchCard} />
-                ))}
-                {mvp && <MvpHistory matches={mvp.history} />}
-              </div>
-              {live && (
-                <div className="section">
-                  <GameClassic
-                    gameId={live.game_id}
-                    classic={teamClassic}
-                    value={gameIsClassic}
-                    canSet={canManage}
-                    action={setGameClassic.bind(null, team.id)}
-                  />
-                </div>
-              )}
-              <div className="section" style={{ gap: 'var(--gs)' }}>
-                <span className="label accent">Link direto da presença</span>
-                <div className="row between" style={{ flexWrap: 'nowrap' }}>
-                  <p className="muted" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{presenceUrl}</p>
-                  <CopyButton text={presenceUrl} label="Copiar link da presença" />
-                </div>
-                <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
-              </div>
-              {hasDraw && (
-                <div className="section">
-                  <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
-                    {canManage ? 'Sortear os times' : 'Ver times sorteados'}
-                  </a>
-                </div>
-              )}
               {canManage && game?.phase === 'open' && pushConfigured() && (
                 <div className="section">
                   <RemindButton remind={remindTeam.bind(null, team.id)} />
@@ -378,6 +340,47 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   }
                 />
               </div>
+              {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
+              <div id="mvp">
+                {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
+                {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
+                  <section className="section">
+                    <p className="muted">{NO_MVP}</p>
+                  </section>
+                )}
+                {matchCard && mvp?.game && <MvpCard kind="partida" day={mvp.game.day} mvps={mvp.game.mvps} />}
+                {monthCards.map((m) => (
+                  <MvpCard key={m.month} kind="mes" month={m.month} mvps={m.mvps} later={matchCard} />
+                ))}
+                {mvp && <MvpHistory matches={mvp.history} />}
+              </div>
+              {live && football && (
+                <div className="section">
+                  <GameClassic
+                    gameId={live.game_id}
+                    classic={teamClassic}
+                    value={gameIsClassic}
+                    canSet={canManage}
+                    action={setGameClassic.bind(null, team.id)}
+                  />
+                </div>
+              )}
+              <div className="section" style={{ gap: 'var(--gs)' }}>
+                <span className="label accent">Link direto da presença</span>
+                <div className="row between" style={{ flexWrap: 'nowrap' }}>
+                  <p className="muted" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{presenceUrl}</p>
+                  <CopyButton text={presenceUrl} label="Copiar link da presença" />
+                </div>
+                <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
+              </div>
+              {hasDraw && (
+                <div className="section">
+                  <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
+                    {canManage ? 'Sortear os times' : 'Ver times sorteados'}
+                  </a>
+                </div>
+              )}
               {hasDraw && (
                 <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)' }}>
                   <div className="section">
@@ -535,7 +538,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
           {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
 
-          {canManage ? (
+          {!football ? null : canManage ? (
             <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />
           ) : (
             teamClassic && (
