@@ -922,3 +922,7 @@ div.spot, button.spot { min-width: 44px; }
 .upload-list { list-style: none; padding: 0; margin: 0; }
 .upload-list progress { width: 100%; accent-color: var(--accent); }
 .skill[hidden] { display: none; }
+/* Barra de confirmação do jogo: enche a cada resposta. Parada por padrão; só anima com movimento liberado. */
+.fillbar { height: 8px; border: 1px solid var(--on-surface); border-radius: var(--r-sm); background: var(--surface-container); overflow: hidden; }
+.fillbar > span { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left center; }
+@media (prefers-reduced-motion: no-preference) { .fillbar > span { transition: transform var(--d-state) var(--ease-out); } }
