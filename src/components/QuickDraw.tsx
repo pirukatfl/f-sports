@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import type { Player } from '@/lib/types';
 import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, parseNames, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
+import { shapeOf } from '@/lib/courts';
+import { firstName } from '@/lib/lineup';
+import { Avatar } from './Avatar';
 import { Pitch } from './Pitch';
 import { ShareButton } from './ShareButton';
 
@@ -13,6 +16,27 @@ function onPitch(team: readonly QuickPlayer[], at: string): Player[] {
   return team.map((p, i) => ({
     user_id: `${at}-${i}`, name: p.name, avatar_url: null, position: null, number: null, slot: i + 1, role: 'member', overall: null,
   }));
+}
+
+/** Banco de reservas (o mesmo visual do resto do app, na cor da quadra do esporte). `tag` = de qual time, quando há mais de um. */
+function Bench({ sport, people }: { sport: QuickSport; people: { name: string; tag?: number }[] }) {
+  if (people.length === 0) return null;
+  return (
+    <div className="stack-xs">
+      <span className="label muted num">{`Banco de reservas · ${people.length}`}</span>
+      <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Banco de reservas">
+        {people.map((p, i) => (
+          <div key={i} role="listitem" className="spot" aria-label={p.tag ? `${p.name}, banco do Time ${p.tag}` : p.name}>
+            <span className="dot face">
+              <Avatar src={null} name={p.name} className="" />
+            </span>
+            <span className="name">{firstName(p.name)}</span>
+            {p.tag && <span className="tag tag-soft">{p.tag}</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 const EXAMPLE = '1. Ana\n2. Beto\n3. Carla*\n4. Davi\n5. Edu (g)\n6. Fabi\n7. Gui\n8. Hugo\n9. Iara\n10. João';
@@ -116,11 +140,12 @@ export function QuickDraw() {
               label={`Sorteio no campinho de ${result.sport.label}: Time 1 à esquerda, Time 2 à direita`}
             />
           )}
+          {pitchIsPair && <Bench sport={result.sport} people={result.benches.flatMap((b, i) => b.map((p) => ({ name: p.name, tag: i + 1 })))} />}
           {result.teams.map((t, i) => (
             <div key={i} className="card strong">
               <div className="row between">
                 <span className="label-lg">Time {i + 1}</span>
-                <span className="tag tag-soft num">{t.length}</span>
+                <span className="tag tag-soft num">{t.length + result.benches[i].length}</span>
               </div>
               {!pitchIsPair && (
                 <Pitch
@@ -135,24 +160,15 @@ export function QuickDraw() {
                   label={`Time ${i + 1} no campinho de ${result.sport.label}`}
                 />
               )}
+              {!pitchIsPair && <Bench sport={result.sport} people={result.benches[i]} />}
               <ul className="stack-xs" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {t.map((p, j) => (
+                {[...t, ...result.benches[i]].map((p, j) => (
                   <li key={j} className="row" style={{ flexWrap: 'nowrap' }}>
                     <span className="grow" style={{ overflowWrap: 'anywhere' }}>{p.name}</span>
                     {p.keeper && <span className="tag tag-dark">{result.sport.keeperLabel}</span>}
                   </li>
                 ))}
               </ul>
-              {result.benches[i].length > 0 && (
-                <>
-                  <span className="label muted">Reservas do Time {i + 1}</span>
-                  <ul className="stack-xs" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                    {result.benches[i].map((p, j) => (
-                      <li key={j} className="muted" style={{ overflowWrap: 'anywhere' }}>{p.name}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
             </div>
           ))}
         </section>

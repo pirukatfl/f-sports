@@ -106,7 +106,11 @@ test('quickDraw: reservas informadas são separadas entre os times', () => {
   const over = quickDraw(parseNames('a\nb\nc\nd\ne\nf\ng'), 2, 2, false, 0, mulberry32(5));
   assert.deepEqual(over.teams.map((t) => t.length), [2, 2]);
   assert.equal(over.benches.flat().length, 3);
-  assert.match(quickShareText(over, 'Vôlei'), /Reservas: /);
+  const text = quickShareText(over, 'Vôlei');
+  assert.doesNotMatch(text, /Reserva/);
+  // Cada time lista titulares + reservas sob o próprio nome.
+  const blocks = text.split('\n\n').slice(1, 3);
+  assert.deepEqual(blocks.map((b) => b.split('\n').length - 1), over.teams.map((t, i) => t.length + over.benches[i].length));
 });
 
 test('quickIssue com reservas', () => {
