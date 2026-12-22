@@ -55,7 +55,7 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
   const today = localValue(new Date()).slice(0, 10);
   const month = monthStart(today);
   let billingRes = await db.from('team_billing').select('mode, due_day, game_cents, month_cents, pix_key').eq('team_id', teamId).maybeSingle();
-  // Banco sem a migration 20270103 (chave Pix): lê sem a coluna.
+  // Banco sem a migration 20270104 (chave Pix): lê sem a coluna.
   if (billingRes.error?.code === '42703') {
     billingRes = (await db.from('team_billing').select('mode, due_day, game_cents, month_cents').eq('team_id', teamId).maybeSingle()) as typeof billingRes;
   }

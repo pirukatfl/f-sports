@@ -1,5 +1,5 @@
 -- F-sports: chave Pix do time, para quem deve pagar copiar na hora.
--- Aplicar colando no SQL Editor do Supabase, depois de 20270102000000_avisos_push.sql. Não cole duas vezes.
+-- Aplicar colando no SQL Editor do Supabase, depois de 20270103000000_fotos_e_videos.sql. Não cole duas vezes.
 --
 -- A chave fica em team_billing (o time lê, como o resto da cobrança). Só set_team_pix grava: dono, administrador do
 -- time ou admin. Sem cobrança definida não há onde guardar a chave (P0002).
