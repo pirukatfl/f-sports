@@ -28,6 +28,8 @@ import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { teamFitting } from '@/lib/fitting';
 import { sportConfig, teamConfig } from '@/lib/formation';
+import { AttendanceList } from '@/components/AttendanceList';
+import { rankAttendance } from '@/lib/attendance';
 import { gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { PAY } from '@/lib/payments';
@@ -232,6 +234,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Nas duas abas os botões de presença já estão logo abaixo.
     (step === 2 && live?.phase === 'open' && live.my_answer === null);
   const nextStep = onScreen ? null : step;
+  // Banco sem a migration 20270106 (ranking de presença): a lista some, o resto da tela segue.
+  const attendanceRes = view === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
+  const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
   const presenceUrl = `${await siteUrl()}${base}/jogo`;
@@ -387,6 +392,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 ))}
                 {mvp && <MvpHistory matches={mvp.history} />}
               </div>
+              <AttendanceList rows={attendance} />
               {live && football && (
                 <div className="section">
                   <GameClassic
