@@ -84,7 +84,7 @@ export function QuickDraw() {
           </label>
         </div>
         <label className="field">
-          <span>Lista de nomes (um por linha)</span>
+          <span>Lista de nomes (linha, vírgula ou numeração)</span>
           <textarea className="input" rows={10} value={text} placeholder={EXAMPLE} onChange={(e) => { setText(e.target.value); setResult(null); }} />
         </label>
         <p className="label muted num">
