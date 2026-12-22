@@ -10,6 +10,7 @@ import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write'
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
+import { remindPending } from '@/lib/push';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { cleanName } from '@/lib/profile';
@@ -89,6 +90,13 @@ export async function saveGame(teamId: string, gameId: string | null, form: unkn
       : { ok: false, msg: gameError(undefined, 'admin', 'jogo') };
   refresh(teamId);
   return result;
+}
+
+/** Lembrete de presença por aviso no celular para quem ainda não respondeu, em qualquer time. */
+export async function remindTeam(teamId: string): Promise<{ ok: true; sent: number } | { ok: false; msg: string }> {
+  const supabase = await requireAdmin();
+  const { team } = await anyTeam(supabase, teamId);
+  return team ? { ok: true, sent: await remindPending(supabase, team.id) } : { ok: false, msg: gameError(undefined, 'admin', 'jogo') };
 }
 
 /** Cancela ou encerra o jogo atual de qualquer time (D-08). */

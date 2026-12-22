@@ -5,6 +5,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
+import { RemindButton } from '@/components/RemindButton';
+import { pushConfigured } from '@/lib/push';
 import { GameStrip } from '@/components/GameStrip';
 import { InviteButton } from '@/components/InviteButton';
 import { LineupBoard } from '@/components/lineup/LineupBoard';
@@ -40,6 +42,7 @@ import {
   endGame,
   markPresence,
   moveToSlot,
+  remindTeam,
   removeMember,
   saveDraw,
   saveGame,
@@ -347,6 +350,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <a className="btn btn-block" href="#sorteio" style={{ minHeight: 44 }}>
                     {canManage ? 'Sortear os times' : 'Ver times sorteados'}
                   </a>
+                </div>
+              )}
+              {canManage && game?.phase === 'open' && pushConfigured() && (
+                <div className="section">
+                  <RemindButton remind={remindTeam.bind(null, team.id)} />
                 </div>
               )}
               <div id="jogo">

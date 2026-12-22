@@ -3,7 +3,8 @@
 import { GameBoard } from '@/components/GameBoard';
 import type { GameSummary, Presence } from '@/lib/game';
 import type { Player, SportConfig } from '@/lib/types';
-import { endGame, markPresence, saveGame } from './actions';
+import { RemindButton } from '@/components/RemindButton';
+import { endGame, markPresence, remindTeam, saveGame } from './actions';
 
 /**
  * Aba Jogo (D-08): o mesmo quadro da aba Jogo do dono, com as actions do admin. Sem `meId` nem `answer`:
@@ -31,6 +32,7 @@ export function GameSection({
 }) {
   return (
     <div className="draw-panel">
+      {game?.phase === 'open' && <RemindButton remind={remindTeam.bind(null, teamId)} />}
       <GameBoard
         game={game}
         list={list}

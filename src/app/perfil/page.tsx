@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { ClubFlag } from '@/components/ClubFlag';
 import { Crowned } from '@/components/Crown';
+import { PushToggle } from '@/components/PushToggle';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
@@ -236,6 +237,7 @@ export default async function PerfilPage({ searchParams }: Props) {
           </div>
         </section>
 
+        <PushToggle />
         <section className="section roomy" id="autoavaliacao">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <span className="label accent">Autoavaliação</span>
