@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <span className="wide label muted">Futsal semanal</span>
         <span className="wide label muted">Times &amp; escalação</span>
         <span className="wide label muted">Auto vs média</span>
+        <Link href="/sorteio" className="wide label-lg">Sorteio</Link>
         <span className="label muted">Acesso</span>
       </header>
 
@@ -48,10 +49,6 @@ export default async function LoginPage({ searchParams }: Props) {
             </nav>
 
             {flash && <Flash kind={flash.kind} text={flash.text} />}
-
-            <p className="muted">
-              Só quer sortear times? <Link href="/sorteio">Sorteio sem conta</Link>
-            </p>
 
             <form action={signInWithGoogle}>
               <input type="hidden" name="next" value={next} />
@@ -80,6 +77,8 @@ export default async function LoginPage({ searchParams }: Props) {
                 {cadastro ? 'Criar conta' : 'Entrar no f-sport'}
               </button>
             </form>
+
+            <Link href="/sorteio" className="btn btn-white btn-block">Sortear times sem conta</Link>
           </div>
 
           <p className="small muted" style={{ paddingTop: 'var(--gl)', borderTop: '1px solid var(--outline-variant)' }}>

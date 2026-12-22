@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { LAST_TEAM_COOKIE } from '@/lib/nav';
 
-type Props = { current?: 'campinho' | 'times' | 'avaliar' | 'perfil'; teamId?: string };
+type Props = { current?: 'campinho' | 'times' | 'avaliar' | 'sorteio' | 'perfil'; teamId?: string };
 
 const svg = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true } as const;
 
@@ -27,6 +27,13 @@ const RateIcon = () => (
     <circle cx="9" cy="6" r="1.8" fill="var(--surface)" />
     <circle cx="15" cy="12" r="1.8" fill="var(--surface)" />
     <circle cx="7" cy="18" r="1.8" fill="var(--surface)" />
+  </svg>
+);
+const DrawIcon = () => (
+  <svg {...svg}>
+    <rect x="4" y="4" width="7" height="7" rx="1" />
+    <rect x="13" y="13" width="7" height="7" rx="1" />
+    <path d="M14 7h6M17 4v6M4 17h6" />
   </svg>
 );
 const ProfileIcon = () => (
@@ -64,6 +71,10 @@ export async function BottomNav({ current, teamId }: Props) {
       <Link href="/avaliar" {...cur('avaliar')}>
         <RateIcon />
         <span className="label">Avaliar</span>
+      </Link>
+      <Link href="/sorteio" {...cur('sorteio')}>
+        <DrawIcon />
+        <span className="label">Sorteio</span>
       </Link>
       <Link href="/perfil" {...cur('perfil')}>
         <ProfileIcon />
