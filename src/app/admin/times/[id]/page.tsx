@@ -29,6 +29,8 @@ import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
 import { MvpSection } from './MvpSection';
+import { AttendanceList } from '@/components/AttendanceList';
+import { rankAttendance } from '@/lib/attendance';
 import { PaymentsSection } from './PaymentsSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { ClassicCard } from '@/components/ClassicCard';
@@ -165,6 +167,10 @@ export default async function AdminTeamPage({
     };
   });
 
+  // Ranking de presença na aba Jogo; banco sem a migration 20270106: a lista some.
+  const attRes = view === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
+  const attendance = attRes?.error ? [] : rankAttendance(attRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
+
   // Clássico do time: o admin não lê `teams`, então o id vem da função team_classic.
   let classics: ReturnType<typeof normalizeClassics> = [];
   let classicId: string | null = null;
@@ -201,6 +207,7 @@ export default async function AdminTeamPage({
           now={localValue(new Date())}
         />
         <MvpSection teamId={team.id} data={mvp} />
+        <AttendanceList rows={attendance} />
         <PaymentsSection teamId={team.id} data={pay ?? null} />
       </>
     );
