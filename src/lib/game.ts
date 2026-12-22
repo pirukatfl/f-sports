@@ -494,6 +494,18 @@ export function myStatus(seen: Counts, answer: Answer, wait: number | null, prom
   return `${free(seen, answer) > 0 ? 'As vagas acabaram de encher. ' : ''}Você está ${text}.${up}`;
 }
 
+/**
+ * Torcida depois de confirmar com vaga: quantos já vão, ou que a lista fechou. `seen` = o jogo como a tela mostrava no
+ * toque (sem a própria resposta). Vazio quando a pessoa não confirmou ou foi para a espera.
+ */
+export function cheerText(seen: Pick<GameSummary, 'line_in' | 'goal_in' | 'line_spots' | 'goal_spots'>, answer: Answer, wait: number | null): string {
+  if (answer === 'out' || wait) return '';
+  const going = seen.line_in + seen.goal_in + 1;
+  if (going === 1) return ' Você abriu a lista!';
+  if (going >= seen.line_spots + seen.goal_spots) return ' A lista fechou, bora jogar!';
+  return ` Já são ${going} confirmados.`;
+}
+
 /** Status depois de o dono ou o admin marcar por alguém; answer null = tirou a resposta. */
 export function theirStatus(
   name: string,
