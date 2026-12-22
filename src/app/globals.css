@@ -926,3 +926,7 @@ div.spot, button.spot { min-width: 44px; }
 .fillbar { height: 8px; border: 1px solid var(--on-surface); border-radius: var(--r-sm); background: var(--surface-container); overflow: hidden; }
 .fillbar > span { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left center; }
 @media (prefers-reduced-motion: no-preference) { .fillbar > span { transition: transform var(--d-state) var(--ease-out); } }
+
+/* Pin do local do jogo no mapa (PlaceMap). Arte própria, parada: sem movimento. */
+.map-pin-wrap { background: none; border: 0; }
+.map-pin { display: block; width: 22px; height: 22px; margin: 3px; background: var(--accent); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); outline: 1px solid var(--on-surface); }

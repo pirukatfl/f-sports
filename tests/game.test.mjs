@@ -200,9 +200,9 @@ test('parseReserves aceita só de 0 a 30', () => {
 });
 
 test('checkGame devolve o valor pronto para o banco', () => {
-  assert.deepEqual(checkGame(FORM, NOW, null), { value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false } });
+  assert.deepEqual(checkGame(FORM, NOW, null), { value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false, pin: null } });
   assert.deepEqual(bad({ place: '  Quadra \n  do\tZé ' }), {
-    value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false },
+    value: { local: '2026-12-17T20:00', place: 'Quadra do Zé', reserves: 4, weekly: false, pin: null },
   });
 });
 
@@ -887,4 +887,16 @@ test('cheerText: abre a lista, conta confirmados, fecha a lista e some na espera
   assert.equal(cheerText(g(8, 1), 'goal', 0), ' A lista fechou, bora jogar!');
   assert.equal(cheerText(g(8, 2), 'line', 1), '');
   assert.equal(cheerText(g(3, 1), 'out', null), '');
+});
+
+test('parsePin e mapsUrl: o link abre no pin; sem pin, busca o texto', async () => {
+  const { parsePin, mapsUrl } = await import('../src/lib/game.ts');
+  assert.deepEqual(parsePin({ lat: -25.4, lng: -49.2 }), { lat: -25.4, lng: -49.2 });
+  assert.equal(parsePin({ lat: 91, lng: 0 }), null);
+  assert.equal(parsePin({ lat: '1', lng: 2 }), null);
+  assert.equal(parsePin(null), null);
+  assert.match(mapsUrl({ place: 'Quadra', lat: -25.4, lng: -49.2 }), /query=-25\.4%2C-49\.2$/);
+  assert.match(mapsUrl({ place: 'Quadra do Zé', lat: null, lng: null }), /query=Quadra%20do%20Z%C3%A9$/);
+  const ok = checkGame({ day: '2026-12-17', time: '20:00', place: 'Quadra', reserves: '4', pin: { lat: 1, lng: 2 } }, NOW, null);
+  assert.deepEqual(ok.value.pin, { lat: 1, lng: 2 });
 });

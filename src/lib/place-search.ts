@@ -46,3 +46,9 @@ export function embedUrl(lat: number, lon: number): string {
   const bbox = [lon - d, lat - d, lon + d, lat + d].join(',');
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
 }
+
+/** Nome de um ponto do mapa (toque ou arraste do pin); a resposta é um objeto só, como um resultado da busca. */
+export function reverseUrl(lat: number, lon: number): string {
+  const q = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18', addressdetails: '1', 'accept-language': 'pt-BR' });
+  return `https://nominatim.openstreetmap.org/reverse?${q}`;
+}

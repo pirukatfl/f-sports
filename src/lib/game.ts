@@ -20,9 +20,13 @@ export type GameSummary = {
   my_wait: number | null;
   /** Toda semana. Falta no banco sem a migration 20261220: conta como não. */
   weekly?: boolean;
+  /** Pin do local no mapa (20270107). Falta ou vem nulo quando ninguém pôs. */
+  lat?: number | null;
+  lng?: number | null;
 };
 export type GameWho = 'jogador' | 'dono' | 'admin';
-export type GameForm = { day: string; time: string; place: string; reserves: string; weekly?: boolean };
+export type Pin = { lat: number; lng: number };
+export type GameForm = { day: string; time: string; place: string; reserves: string; weekly?: boolean; pin?: Pin | null };
 export type GameField = 'dia' | 'hora' | 'local' | 'reservas';
 export type GameResult = { ok: true } | { ok: false; msg: string; field?: GameField };
 /** `promoted` = ids de quem subiu da espera; `gone` = a pessoa saiu do time (a tela põe o nome com goneText). */
@@ -179,6 +183,22 @@ export function parseReserves(v: unknown): number | undefined {
   return n <= MAX_RESERVES ? n : undefined;
 }
 
+/** Pin válido (dentro da faixa do globo) ou null: um pin quebrado nunca impede de salvar o jogo. */
+export function parsePin(v: unknown): Pin | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const { lat, lng } = v as Record<string, unknown>;
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+
+/** Link do Maps: abre no pin quando há, senão busca o texto do local. */
+export function mapsUrl(game: { place: string; lat?: number | null; lng?: number | null }): string {
+  const pin = parsePin({ lat: game.lat, lng: game.lng });
+  const query = pin ? `${pin.lat},${pin.lng}` : game.place;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 /**
  * Confere o formulário, que vem do navegador com qualquer formato: o que não é texto conta como vazio.
  * `now` e `current` são datas locais; `current` = a do jogo em edição, que vale mesmo depois do começo.
@@ -188,7 +208,7 @@ export function checkGame(
   form: unknown,
   now: string,
   current: string | null,
-): { value: { local: string; place: string; reserves: number; weekly: boolean } } | { field: GameField; msg: string } {
+): { value: { local: string; place: string; reserves: number; weekly: boolean; pin: Pin | null } } | { field: GameField; msg: string } {
   const f = (typeof form === 'object' && form !== null ? form : {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === 'string' ? v : '');
   const day = text(f.day);
@@ -216,7 +236,7 @@ export function checkGame(
 
   const reserves = parseReserves(f.reserves);
   if (reserves === undefined) return { field: 'reservas', msg: RESERVES_ERROR };
-  return { value: { local, place, reserves, weekly: f.weekly === true } };
+  return { value: { local, place, reserves, weekly: f.weekly === true, pin: parsePin(f.pin) } };
 }
 
 // ───────── "Quem vai" ─────────

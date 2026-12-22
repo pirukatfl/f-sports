@@ -11,6 +11,7 @@ import {
   lineShift,
   nextOnWeekday,
   nextWhen,
+  parsePin,
   placesTotal,
   reserveOptions,
   reservesNote,
@@ -24,7 +25,7 @@ import {
   type GameSummary,
   type Presence,
 } from '@/lib/game';
-import { PlaceSearch } from './PlaceSearch';
+import { PlaceMap } from './PlaceMap';
 
 const OTHER = 'outra';
 /** Uma lista e, em "Outra …", o campo nativo logo abaixo: id do campo aberto, para levar o foco a ele. */
@@ -72,9 +73,9 @@ export function GameForm({
   const id = useId();
   const current = editing && last ? toLocal(last.starts_at) : null;
   const [form, setForm] = useState<GameValues>(() => {
-    if (!last) return { day: '', time: '', place: '', reserves: '4', weekly: false };
+    if (!last) return { day: '', time: '', place: '', reserves: '4', weekly: false, pin: null };
     const when = current ? { day: current.slice(0, 10), time: current.slice(11) } : nextWhen(toLocal(last.starts_at), now);
-    return { ...when, place: last.place, reserves: String(last.reserves), weekly: last.weekly ?? false };
+    return { ...when, place: last.place, reserves: String(last.reserves), weekly: last.weekly ?? false, pin: parsePin({ lat: last.lat, lng: last.lng }) };
   });
   const [typing, setTyping] = useState<ReadonlySet<GameField>>(new Set());
   const [issue, setIssue] = useState<{ field: GameField; msg: string } | null>(null);
@@ -311,9 +312,12 @@ export function GameForm({
           </label>
         )}
 
-        <PlaceSearch
+        <PlaceMap
+          pin={form.pin ?? null}
+          place={form.place}
           disabled={isPending}
-          onPick={(place) => {
+          onPin={(pin) => set('local', { pin })}
+          onPlace={(place) => {
             setTyping((t) => new Set(t).add('local'));
             set('local', { place });
           }}
