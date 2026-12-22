@@ -3,7 +3,7 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="frame" aria-busy="true">
       <header className="topbar">
-        <span className="brand label-lg">f-sport</span>
+        <span className="brand label-lg">F-sports</span>
         <span className="label muted" role="status">Carregando…</span>
       </header>
       <main className="grow" aria-hidden="true">

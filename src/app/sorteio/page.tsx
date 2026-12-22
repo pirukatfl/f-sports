@@ -16,7 +16,7 @@ export default async function QuickDrawPage() {
         <TopBar current="sorteio" />
       ) : (
         <header className="topbar">
-          <Link href="/" className="brand label-lg">f-sport</Link>
+          <Link href="/" className="brand label-lg">F-sports</Link>
           <Link href="/login" className="label-lg">Entrar</Link>
         </header>
       )}
