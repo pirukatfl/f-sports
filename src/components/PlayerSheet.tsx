@@ -52,6 +52,11 @@ export function PlayerSheet({
             Editar autoavaliação
           </Link>
         )}
+        {!links && (
+          <a className="btn btn-sm" style={action} href={`/times/${teamId}/cartao/${userId}`} download={`cartao-${firstName(name)}.png`}>
+            Baixar cartão do jogador
+          </a>
+        )}
       </div>
 
       <div className="table-wrap">
