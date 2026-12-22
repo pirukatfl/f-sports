@@ -24,3 +24,12 @@ test('texto do resultado', () => {
   assert.match(scoreError('PT409'), /em andamento/);
   assert.match(scoreError('x'), /Tente de novo/);
 });
+
+test('resumo da rodada', async () => {
+  const { roundSummary } = await import('../src/lib/score.ts');
+  assert.equal(
+    roundSummary('Pelada', 'sáb, 20/12', { a: 4, b: 2 }, 10, ['Ana']),
+    '⚽ Pelada · sáb, 20/12\nVermelho 4 × 2 Azul. Vermelho venceu por 4 a 2.\n10 jogadores em campo.\nMVP: Ana 👑',
+  );
+  assert.equal(roundSummary('Pelada', 'hoje', { a: 0, b: 0 }, 0, []), '⚽ Pelada · hoje\nVermelho 0 × 0 Azul. Empate em 0 a 0.');
+});
