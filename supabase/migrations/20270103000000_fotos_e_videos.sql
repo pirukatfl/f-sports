@@ -1,5 +1,5 @@
 -- F-sports: fotos e vídeos do time (fase 10).
--- Aplicar colando no SQL Editor do Supabase, depois de 20261231600000_escudos_football_logos.sql. Não cole duas vezes.
+-- Aplicar colando no SQL Editor do Supabase, depois de 20270102000000_avisos_push.sql. Não cole duas vezes.
 --
 -- Cada time tem um álbum. Só o elenco e o admin veem. Qualquer membro envia; apagam quem enviou, o dono, o
 -- administrador do time e o admin. Os arquivos ficam no bucket privado team-media.

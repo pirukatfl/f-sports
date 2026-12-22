@@ -1,4 +1,4 @@
--- F-sports · Fase 10 (fotos e vídeos): conferência da 20270101000000_fotos_e_videos.sql.
+-- F-sports · Fase 10 (fotos e vídeos): conferência da 20270103000000_fotos_e_videos.sql.
 -- Cole no SQL Editor do Supabase DEPOIS do arquivo. Só lê. Tem de responder uma linha só: TUDO CERTO.
 -- É o bloco 1 da fase 7, mais as conferências do álbum.
 
