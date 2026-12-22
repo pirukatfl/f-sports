@@ -184,9 +184,13 @@ export function monthSummary(paid: number, total: number, monthCents: number): s
   return `Recebido ${formatMoney(paid * monthCents)} de ${formatMoney(total * monthCents)} · ${owingText(total - paid)}`;
 }
 
-/** Mensagem para o grupo cobrar quem está atrasado, sem nomes de quem já pagou. */
+/**
+ * Mensagem para o grupo cobrar quem está atrasado, sem nomes de quem já pagou: "@todos" sozinho na primeira linha, o
+ * time e o mês, e um nome por linha. O WhatsApp só avisa o grupo quando a menção é escolhida na lista dele; texto
+ * pronto chega como texto comum. Por isso o @todos fica no começo e sozinho: é só apagar a palavra e escolher "Todos".
+ */
 export function lateReminder(team: string, names: readonly string[], month: string): string {
-  return `${team}: mensalidade de ${month} em atraso para ${names.join(', ')}. Quem puder acertar, valeu!`;
+  return `@todos\n${team}: mensalidade de ${month} em atraso:\n${names.join('\n')}\nQuem puder acertar, valeu!`;
 }
 
 /** Chave Pix digitada: vazia apaga; de 3 a 140 caracteres vale; fora disso, null. */
