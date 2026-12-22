@@ -53,3 +53,15 @@ export const GAME_CLASSIC_ERRORS: Record<string, string> = {
 export const gameClassicError = (code: unknown) =>
   typeof code === 'string' && Object.hasOwn(GAME_CLASSIC_ERRORS, code) ? GAME_CLASSIC_ERRORS[code] : 'Não foi possível salvar. Tente de novo.';
 export const gameClassicDone = (on: boolean) => (on ? 'Jogo marcado como clássico.' : 'Jogo desmarcado como clássico.');
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * Cor de cada lado quando o jogo é o clássico: a primeira cor da bandeira de cada clube (Time A = clube A, Time B = clube B,
+ * como o sorteio com torcida). Null se faltar um clube ou uma cor válida: aí valem o vermelho e o azul de sempre.
+ */
+export function classicColors(c: Pick<Classic, 'a' | 'b'> | null | undefined): { a: string; b: string } | null {
+  const a = c?.a?.colors?.[0];
+  const b = c?.b?.colors?.[0];
+  return a && b && HEX.test(a) && HEX.test(b) ? { a, b } : null;
+}

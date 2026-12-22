@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classicDone, classicError, cleanClassicName, isScope, normalizeClassics, versus } from '../src/lib/classics.ts';
+import { classicColors, classicDone, classicError, cleanClassicName, isScope, normalizeClassics, versus } from '../src/lib/classics.ts';
 
 test('nome e alcance do clássico', () => {
   assert.equal(cleanClassicName(' Grenal '), 'Grenal');
@@ -27,4 +27,12 @@ test('textos do jogo clássico', async () => {
   assert.match(gameClassicError('23514'), /Escolha o clássico/);
   assert.match(gameClassicError('x'), /Não foi possível/);
   assert.equal(gameClassicDone(true), 'Jogo marcado como clássico.');
+});
+
+test('cores do clássico: primeira cor de cada clube, só hex válido', () => {
+  const club = (c) => ({ key: 'k', name: 'K', pattern: 'solid', colors: c, crest_url: null });
+  assert.deepEqual(classicColors({ a: club(['#112233', '#fff']), b: club(['#445566']) }), { a: '#112233', b: '#445566' });
+  assert.equal(classicColors({ a: club(['azul']), b: club(['#445566']) }), null);
+  assert.equal(classicColors({ a: null, b: club(['#445566']) }), null);
+  assert.equal(classicColors(null), null);
 });
