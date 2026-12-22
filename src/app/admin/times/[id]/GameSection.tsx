@@ -18,6 +18,7 @@ export function GameSection({
   players,
   config,
   now,
+  top,
 }: {
   teamId: string;
   game: GameSummary | null;
@@ -29,6 +30,8 @@ export function GameSection({
   config: SportConfig;
   /** localValue(new Date()) do servidor. */
   now: string;
+  /** Caixa do clássico, no começo do bloco do jogo. */
+  top?: React.ReactNode;
 }) {
   return (
     <div className="draw-panel">
@@ -39,6 +42,7 @@ export function GameSection({
         players={players}
         sport={config}
         now={now}
+        top={top}
         manage={{
           ...past,
           save: saveGame.bind(null, teamId),

@@ -68,6 +68,7 @@ export function GameBoard({
   meId,
   answer,
   manage,
+  top,
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -82,6 +83,8 @@ export function GameBoard({
   meId?: string;
   answer?: Mark;
   manage?: Manage;
+  /** Entra no começo do bloco "Próximo jogo" (a caixa do clássico). */
+  top?: React.ReactNode;
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -262,6 +265,7 @@ export function GameBoard({
         </div>
       ) : live ? (
         <section className="section strong" ref={gameRef}>
+          {top}
           <div className="row between">
             <span className="label accent">{live.phase === 'open' ? 'Próximo jogo' : 'Jogo de agora'}</span>
             <div className="row">
