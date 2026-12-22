@@ -23,6 +23,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 6: Movimento** - App inteiro animado com a impeccable e as skills de movimento do Emil Kowalski (mesmo padrão da fase 52 do lupa-vagas)
 - [ ] **Phase 7: MVP da partida** - Quem jogou vota no MVP no dia do jogo; o MVP aparece com foto, coroa pixel e confetes; MVP do mês, coroa no campinho, perfil e controle no /admin
 - [ ] **Phase 9: Pagamentos do time** - Cobrança por jogo ou mensal (dia limite), marcação individual de quem pagou, no time e no /admin
+- [ ] **Phase 10: Fotos e vídeos do time** - Álbum do time com envio pelo celular, compartilhar, limites de espaço e controle no /admin
+- [ ] **Phase 11: Publicar no Instagram do time** - Conectar a conta do time e publicar foto, carrossel e Reels do álbum
 
 ## Phase Details
 
@@ -305,3 +307,45 @@ Plans:
 
 Plans:
 - [x] 09-01-PLAN.md — migration 20261229, regras puras (`src/lib/payments.ts`), leitura/gravação, tela `/times/[id]/pagamentos`, seção na aba Jogo do /admin, testes
+
+### Phase 10: Fotos e vídeos do time
+
+**Goal:** Qualquer membro envia fotos e vídeos curtos para o álbum do time, só o time vê, e cada item pode ser compartilhado pelo celular
+**Requirements**: MID-01, MID-02, MID-03, MID-04, MID-05, MID-06, MID-07, MID-08
+**Depends on:** Phase 7
+**Plans:** 0/5 plans executed
+
+Plans:
+**Wave 1** *(nada no app chama o banco novo; pode ir para a main antes da migration)*
+- [ ] 10-01-PLAN.md — banco: álbum, espaço, lixo de arquivos e bucket privado `team-media`; prova local e 10-verify.sql — wave 1
+- [ ] 10-02-PLAN.md — regras testadas (`media.ts`), preparo de foto e vídeo no navegador, leitura e gravação — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 10-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 10-04-PLAN.md — `/times/[id]/fotos`: enviar em lote, álbum por jogo, item aberto, compartilhar e apagar — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 10-05-PLAN.md — /admin: aba Fotos, uso e limites em `/admin/midia`, apagar o time leva os arquivos — wave 4
+
+### Phase 11: Publicar no Instagram do time
+
+**Goal:** Quem administra o time conecta o Instagram do time e publica fotos, carrosséis e Reels do álbum, com prévia e confirmação
+**Requirements**: INS-01, INS-02, INS-03, INS-04, INS-05, INS-06, INS-07, INS-08
+**Depends on:** Phase 10, resposta da D-01 em 11-CONTEXT.md
+**Plans:** 0/5 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 11-01-PLAN.md — banco: conta, token no Vault e publicações em etapas; prova local e 11-verify.sql — wave 1
+- [ ] 11-02-PLAN.md — três Edge Functions que falam com a Meta, com os passos testados — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 11-03-PLAN.md — [BLOCKING] páginas de privacidade e termos; você configura o app da Meta e o Supabase — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 11-04-PLAN.md — conectar, publicar e acompanhar na tela de fotos — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 11-05-PLAN.md — /admin, UAT e pedido de análise da Meta — wave 4

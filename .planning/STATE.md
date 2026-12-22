@@ -69,6 +69,7 @@ Progress: [░░░░░░░░░░] 0%
 ### Roadmap Evolution
 
 - Phase 7 added: MVP da partida (votação de quem jogou, MVP com foto, coroa inclinada e confetes)
+- Phases 10 and 11 added: fotos e vídeos do time; publicar no Instagram do time (a 11 aguarda a D-01)
 
 ### Decisions
 
