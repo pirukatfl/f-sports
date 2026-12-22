@@ -57,3 +57,19 @@ export async function shareOrCopy(text: string): Promise<Shared> {
     return 'failed';
   }
 }
+
+/**
+ * Manda um arquivo pelo "Compartilhar" do aparelho (Instagram, WhatsApp…). 'unsupported' = o navegador não
+ * compartilha arquivos: quem chama oferece baixar. Só no navegador.
+ */
+export async function shareFile(file: File): Promise<Exclude<Shared, 'copied'> | 'unsupported'> {
+  if (typeof navigator.share !== 'function' || !navigator.canShare?.({ files: [file] })) return 'unsupported';
+  try {
+    await navigator.share({ files: [file] });
+    return 'shared';
+  } catch (e) {
+    const name = (e as Error).name;
+    if (name === 'AbortError') return 'cancelled';
+    return name === 'NotAllowedError' ? 'retry' : 'failed';
+  }
+}

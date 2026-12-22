@@ -2,7 +2,7 @@
 // Server Actions: só páginas e actions que já autenticaram chamam. Quem pode o quê é do banco (20270101).
 import {
   DEFAULT_LIMITS, editError, mediaError, paths,
-  type Ext, type Kind, type Limits, type MediaGame, type MediaItem, type MediaResult,
+  type Ext, type Kind, type Limits, type MediaGame, type MediaItem, type MediaResult, type Upload, type UploadInput,
 } from './media';
 import type { createClient } from './supabase/server';
 
@@ -97,19 +97,6 @@ export async function signMedia(db: Db, mediaId: string): Promise<{ url: string;
   const url = (await sign(db, [p.main])).get(p.main);
   return url ? { url, teamId: data.team_id as string } : null;
 }
-
-export type UploadInput = {
-  kind: Kind;
-  ext: Ext;
-  bytes: number;
-  width: number;
-  height: number;
-  seconds: number | null;
-  hasThumb: boolean;
-  gameId: string | null;
-  caption: string;
-};
-export type Upload = { ok: true; id: string; main: string; thumb: string | null } | { ok: false; msg: string };
 
 /** Reserva o espaço e devolve um endereço de envio por arquivo. */
 export async function startUpload(db: Db, teamId: string, input: UploadInput): Promise<Upload> {

@@ -140,3 +140,48 @@ export function suggestedGame(games: readonly MediaGame[], now: number): string 
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
   return recent[0]?.id ?? null;
 }
+
+export type UploadInput = {
+  kind: Kind;
+  ext: Ext;
+  bytes: number;
+  width: number;
+  height: number;
+  seconds: number | null;
+  hasThumb: boolean;
+  gameId: string | null;
+  caption: string;
+};
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const whole = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
+
+/** O pedido de envio vem do navegador: só passa o que tem o formato certo (os limites quem confere é o banco). */
+export function toUploadInput(raw: unknown): UploadInput | null {
+  const v = (raw ?? {}) as Record<string, unknown>;
+  const photo = v.kind === 'photo';
+  if (!photo && v.kind !== 'video') return null;
+  if (photo ? v.ext !== 'jpg' : v.ext !== 'mp4' && v.ext !== 'mov') return null;
+  if (!whole(v.bytes) || !whole(v.width) || !whole(v.height)) return null;
+  if (photo ? v.seconds !== null : typeof v.seconds !== 'number' || !Number.isFinite(v.seconds)) return null;
+  if (typeof v.hasThumb !== 'boolean' || typeof v.caption !== 'string') return null;
+  if (v.gameId !== null && !(typeof v.gameId === 'string' && UUID.test(v.gameId))) return null;
+  return {
+    kind: v.kind as Kind, ext: v.ext as Ext, bytes: v.bytes, width: v.width, height: v.height,
+    seconds: v.seconds as number | null, hasThumb: v.hasThumb, gameId: v.gameId as string | null, caption: v.caption,
+  };
+}
+
+export type Upload = { ok: true; id: string; main: string; thumb: string | null } | { ok: false; msg: string };
+
+/** As actions do álbum, do time ou do /admin, passadas por props às ilhas de cliente. */
+export type MediaActions = {
+  edit: (teamId: string, mediaId: string, caption: string, gameId: string | null) => Promise<MediaResult>;
+  remove: (teamId: string, mediaId: string) => Promise<MediaResult>;
+  open: (mediaId: string) => Promise<string | null>;
+};
+export type UploadActions = {
+  begin: (teamId: string, input: UploadInput) => Promise<Upload>;
+  finish: (teamId: string, mediaId: string) => Promise<MediaResult>;
+  cancel: (teamId: string, mediaId: string) => Promise<MediaResult>;
+};
