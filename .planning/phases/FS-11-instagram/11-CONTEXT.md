@@ -1,15 +1,14 @@
 # Fase 11: Publicar no Instagram do time — Contexto
 
 **Reunido:** 2026-12-22
-**Status:** Planejada sobre a D-01, que aguarda a resposta do responsável. Não executar a fase antes dela.
+**Status:** Planejada, D-01 respondida em 2026-12-22. Executar depois da fase 10.
 **Depende de:** fase 10.
 
 ## Fronteira
 Quem administra o time conecta a conta de Instagram do time e publica fotos, carrosséis e Reels do álbum sem sair do app.
 
 ## Decisões
-- **D-01 [AGUARDA] Conta de cada time.** Alternativas no cartão: um perfil oficial do F-sports (some a conexão por time; fica uma conta, conectada
-  pelo admin) ou só o "Compartilhar" da fase 10 (esta fase sai do roadmap).
+- **D-01 Conta de cada time** (escolha do responsável em 2026-12-22). Descartados: um perfil oficial do F-sports e só o "Compartilhar" da fase 10.
 - **D-02 Conta profissional:** a API só publica em conta Comercial ou Criador de conteúdo. A tela explica como mudar antes de conectar. Não precisa de
   Página do Facebook, porque usamos o "Instagram API with Instagram Login".
 - **D-03 Dois momentos de liberação:** (a) já: contas cadastradas como testadoras no app da Meta, começando pelo time do responsável;

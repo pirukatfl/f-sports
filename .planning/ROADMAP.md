@@ -333,7 +333,7 @@ Plans:
 
 **Goal:** Quem administra o time conecta o Instagram do time e publica fotos, carrosséis e Reels do álbum, com prévia e confirmação
 **Requirements**: INS-01, INS-02, INS-03, INS-04, INS-05, INS-06, INS-07, INS-08
-**Depends on:** Phase 10, resposta da D-01 em 11-CONTEXT.md
+**Depends on:** Phase 10
 **Plans:** 0/5 plans executed
 
 Plans:
