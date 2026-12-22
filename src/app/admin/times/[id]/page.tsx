@@ -208,12 +208,8 @@ export default async function AdminTeamPage({
           players={players}
           config={config}
           now={localValue(new Date())}
+          top={live ? <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} /> : undefined}
         />
-        {live && (
-          <section className="section">
-            <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} />
-          </section>
-        )}
         <MvpSection teamId={team.id} data={mvp} />
         <AttendanceList rows={attendance} />
         <PaymentsSection teamId={team.id} data={pay ?? null} />

@@ -349,6 +349,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   players={players}
                   sport={config}
                   now={now}
+                  top={
+                    live && football ? (
+                      <GameClassic
+                        gameId={live.game_id}
+                        classic={teamClassic}
+                        value={gameIsClassic}
+                        canSet={canManage}
+                        action={setGameClassic.bind(null, team.id)}
+                      />
+                    ) : undefined
+                  }
                   meId={user?.id}
                   answer={markPresence.bind(null, team.id)}
                   manage={
@@ -362,17 +373,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       : undefined
                   }
                 />
-                {live && football && (
-                  <div className="section">
-                    <GameClassic
-                      gameId={live.game_id}
-                      classic={teamClassic}
-                      value={gameIsClassic}
-                      canSet={canManage}
-                      action={setGameClassic.bind(null, team.id)}
-                    />
-                  </div>
-                )}
               </div>
               {game?.phase === 'started' && (
                 <GameScore gameId={game.game_id} value={gameScore} canSet={canManage} action={setGameScore.bind(null, team.id)} />
