@@ -42,10 +42,10 @@ const HEAD = /^\s*\*+\s*/;
 // Numeração e marcadores de lista colados do WhatsApp: "1. ", "2) ", "3 - ", "- ", "• ".
 const LEAD = /^\s*(?:\d{1,3}\s*[.)\-–:]\s+|[-–•·▪●]\s+)/;
 
-/** Um nome por linha (ou separado por vírgula/ponto e vírgula quando só há uma linha). */
+/** Nomes separados por linha, vírgula, ponto e vírgula ou numeração ("1. Ana 2. Beto"), em qualquer mistura. */
 export function parseNames(text: string): QuickPlayer[] {
   const raw = text.replace(/\r/g, '');
-  const parts = raw.includes('\n') ? raw.split('\n') : raw.split(/[,;]/);
+  const parts = raw.split(/[\n,;]|\s(?=\d{1,3}[.)]\s)/);
   const out: QuickPlayer[] = [];
   for (const line of parts) {
     let t = line.replace(LEAD, '').trim();

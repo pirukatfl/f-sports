@@ -81,3 +81,12 @@ test('quickLines: formação do esporte quando bate; senão divide em linhas de 
       assert.ok(l.length <= 5 && l.every((x) => x >= 1 && x <= 6));
     }
 });
+
+test('parseNames: vírgula, ponto e vírgula, numeração na mesma linha e mistura com linhas', () => {
+  const names = (t) => parseNames(t).map((p) => p.name);
+  assert.deepEqual(names('1. Ana 2. Beto* 3. Carla'), ['Ana', 'Beto', 'Carla']);
+  assert.deepEqual(names('1) Ana, 2) Beto; 3) Carla'), ['Ana', 'Beto', 'Carla']);
+  assert.deepEqual(names('Ana, Beto\nCarla; Davi (g)\n5. Edu 6. Fabi'), ['Ana', 'Beto', 'Carla', 'Davi', 'Edu', 'Fabi']);
+  assert.deepEqual(parseNames('Ana,Beto*,,Carla').map((p) => p.keeper), [false, true, false]);
+  assert.deepEqual(names('João Pedro 2, Zé'), ['João Pedro 2', 'Zé']);
+});
