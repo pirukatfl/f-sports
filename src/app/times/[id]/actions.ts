@@ -10,6 +10,8 @@ import { remindPending } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
+import { editError, mediaError, toUploadInput, type MediaResult, type Upload, type UploadInput } from '@/lib/media';
+import { finishUpload, removeMedia, signMedia, startUpload, writeMedia } from '@/lib/media-write';
 import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeGamePaid, writeMonthly, writePlan } from '@/lib/payments-write';
@@ -289,4 +291,56 @@ export async function markGamePaid(teamId: string, gameId: string, userId: strin
   const result = await writeGamePaid(auth.supabase, gameId, userId, paid);
   refreshPay(teamId);
   return result;
+}
+
+// ───────── Álbum do time (fase 10) ─────────
+
+function refreshAlbum(teamId: string) {
+  if (isUuid(teamId)) revalidatePath(`/times/${teamId}/fotos`);
+}
+
+/** Reserva o espaço e devolve os endereços de envio. Quem pode é do banco. */
+export async function beginMedia(teamId: string, input: UploadInput): Promise<Upload> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: mediaError('42501') };
+  const checked = toUploadInput(input);
+  if (!isUuid(teamId) || !checked) return { ok: false, msg: mediaError('22023') };
+  return startUpload(auth.supabase, teamId, checked);
+}
+
+export async function finishMedia(teamId: string, mediaId: string): Promise<MediaResult> {
+  const auth = await signedIn();
+  if (!auth || !isUuid(mediaId)) return { ok: false, msg: mediaError('42501') };
+  const result = await finishUpload(auth.supabase, mediaId);
+  refreshAlbum(teamId);
+  return result;
+}
+
+export async function deleteMedia(teamId: string, mediaId: string): Promise<MediaResult> {
+  const auth = await signedIn();
+  if (!auth || !isUuid(mediaId)) return { ok: false, msg: editError('42501') };
+  const result = await removeMedia(auth.supabase, mediaId);
+  refreshAlbum(teamId);
+  return result;
+}
+
+export async function editMedia(teamId: string, mediaId: string, caption: string, gameId: string | null): Promise<MediaResult> {
+  const auth = await signedIn();
+  if (!auth || !isUuid(mediaId)) return { ok: false, msg: editError('42501') };
+  if (typeof caption !== 'string' || (gameId !== null && !isUuid(gameId))) return { ok: false, msg: editError('22023') };
+  const result = await writeMedia(auth.supabase, mediaId, caption, gameId);
+  refreshAlbum(teamId);
+  return result;
+}
+
+/** Endereço assinado do arquivo de um item: a RLS decide se a pessoa o vê. */
+export async function openMedia(mediaId: string): Promise<string | null> {
+  const auth = await signedIn();
+  if (!auth || !isUuid(mediaId)) return null;
+  return (await signMedia(auth.supabase, mediaId))?.url ?? null;
+}
+
+/** Envio que falhou no meio: tira a reserva para não ocupar espaço. */
+export async function cancelMedia(teamId: string, mediaId: string): Promise<MediaResult> {
+  return deleteMedia(teamId, mediaId);
 }

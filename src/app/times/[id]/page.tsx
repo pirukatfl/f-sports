@@ -384,6 +384,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 </div>
                 <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
               </div>
+              <div className="section">
+                <Link className="btn btn-block" href={`${base}/fotos`} style={{ minHeight: 44 }}>
+                  Fotos do time
+                </Link>
+              </div>
               {hasDraw && (
                 <div className="section">
                   <Link className="btn btn-block" href={`${base}?ver=times`} style={{ minHeight: 44 }}>
@@ -570,6 +575,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           <Link className="btn btn-sm" href={`${base}/pagamentos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
             {PAY.link}
+          </Link>
+
+          <Link className="btn btn-sm" href={`${base}/fotos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+            Fotos do time
           </Link>
 
           <section className="stack" style={{ gap: 'var(--gs)' }}>

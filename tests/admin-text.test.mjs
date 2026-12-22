@@ -307,7 +307,7 @@ test('dono (D-05)', () => {
 
 test('apagar o time (D-06)', () => {
   const tail =
-    ' e a escalação, as notas que uns deram aos outros neste time, o jogo com a lista de presença, o último sorteio e os links de convite. Continuam: as contas das pessoas, a autoavaliação e os outros times.';
+    ' e a escalação, as notas que uns deram aos outros neste time, o jogo com a lista de presença, o último sorteio, as fotos e vídeos e os links de convite. Continuam: as contas das pessoas, a autoavaliação e os outros times.';
   assert.equal(deleteTeamText(9), `Some para sempre: o elenco com 9 jogadores${tail}`);
   assert.equal(deleteTeamText(1), `Some para sempre: o elenco com 1 jogador${tail}`);
   assert.equal(deleteTeamQuestion('Pelada de Quinta'), 'Apagar o Pelada de Quinta e tudo que é dele? Não dá para desfazer.');

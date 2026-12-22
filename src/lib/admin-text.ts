@@ -279,7 +279,7 @@ export const PASS_EMPTY = 'Escolha o novo dono.';
 // ───────── Apagar o time [P D-06] ─────────
 
 export function deleteTeamText(players: number): string {
-  return `Some para sempre: o elenco com ${teamPlayers(players)} e a escalação, as notas que uns deram aos outros neste time, o jogo com a lista de presença, o último sorteio e os links de convite. Continuam: as contas das pessoas, a autoavaliação e os outros times.`;
+  return `Some para sempre: o elenco com ${teamPlayers(players)} e a escalação, as notas que uns deram aos outros neste time, o jogo com a lista de presença, o último sorteio, as fotos e vídeos e os links de convite. Continuam: as contas das pessoas, a autoavaliação e os outros times.`;
 }
 
 export function deleteTeamQuestion(team: string): string {

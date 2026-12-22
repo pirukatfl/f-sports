@@ -875,13 +875,18 @@ div.spot, button.spot { min-width: 44px; }
     .skills > .skill { animation: row-in var(--ease-out) backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
   }
 
+  /* Álbum (fase 10): as miniaturas entram em onda e o item aberto sobe como o painel do jogador. */
+  .album > * { animation: pop-in var(--d-state) var(--ease-snap) backwards; animation-delay: calc(min(var(--i, 0), 10) * var(--d-stagger)); }
+  .media-dialog[open] { animation: page-in var(--d-overlay) var(--ease-out) backwards; }
+  @media (max-width: 639px) { .media-dialog[open] { animation: sheet-up var(--d-overlay) var(--ease-drawer) backwards; } }
+
   /* Esqueleto de carregamento. */
   .bone { animation: bone 1.2s ease-in-out infinite alternate; }
 }
 
 /* Movimento reduzido: sem deslocamento nem escala; o que chega à tela só aparece. */
 @media (prefers-reduced-motion: reduce) {
-  .toast, .picker { animation: fade-in var(--d-press) linear backwards; }
+  .toast, .picker, .media-dialog[open] { animation: fade-in var(--d-press) linear backwards; }
 }
 
 /* Bandeira do time do coração: plana, com borda como o avatar. */
@@ -901,4 +906,19 @@ div.spot, button.spot { min-width: 44px; }
 .avatar-club > .flag.sm { position: absolute; right: -5px; bottom: -3px; width: 16px; height: 11px; }
 /* Tela do time: ficha, convite, pagamentos e ajustes moram na aba Gestão no celular; no computador ficam ao lado. */
 @media (max-width: 1023px) { .rail-gestao { display: none; } }
+
+
+/* Álbum do time (fase 10): grade quadrada e item aberto em <dialog>. */
+.album { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gx); list-style: none; padding: 0; margin: 0; }
+@media (min-width: 640px) { .album { grid-template-columns: repeat(5, 1fr); } }
+.album button { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; cursor: pointer; border: 1px solid var(--outline-variant); border-radius: var(--r-sm); background: var(--surface-container); }
+.album button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.album img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.album .tag { position: absolute; right: 4px; bottom: 4px; }
+.media-dialog { width: min(720px, 100%); max-width: 100%; max-height: 92dvh; margin: auto; padding: var(--gm); overflow-y: auto; color: inherit; background: var(--surface-lowest); border: 1px solid var(--on-surface); border-radius: var(--r-lg); }
+@media (max-width: 639px) { .media-dialog { margin-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; } }
+.media-dialog::backdrop { background: rgb(15 23 42 / 0.75); }
+.media-dialog .view { display: block; width: 100%; max-height: 60dvh; object-fit: contain; background: var(--primary); border-radius: var(--r-md); }
+.upload-list { list-style: none; padding: 0; margin: 0; }
+.upload-list progress { width: 100%; accent-color: var(--accent); }
 .skill[hidden] { display: none; }
