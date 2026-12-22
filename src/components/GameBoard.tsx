@@ -23,6 +23,7 @@ import {
   myStatus,
   placesTotal,
   savedText,
+  skippedNote,
   weeklyTag,
   theirSituation,
   theirStatus,
@@ -269,6 +270,7 @@ export function GameBoard({
           <div className="stack-xs">
             <Heading className="headline-md num" tabIndex={-1} ref={headRef}>{gameTitle(live.starts_at, now)}</Heading>
             <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
+            {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
           </div>
           <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>
           {meId && answer && (

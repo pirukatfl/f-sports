@@ -10,6 +10,7 @@ import {
   gameTitle,
   mySituation,
   myStatus,
+  skippedNote,
   weeklyTag,
   type Answer,
   type GameSummary,
@@ -83,6 +84,7 @@ export function GameStrip({
           <div className="stack-xs">
             <h2 className="headline-md num">{gameTitle(live.starts_at, now)}</h2>
             {live.weekly && <p className="label muted">{weeklyTag(live.starts_at)}</p>}
+            {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
             <p className="muted" style={{ overflowWrap: 'anywhere' }}>{live.place}</p>
           </div>
           {going.length > 0 && (

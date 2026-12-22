@@ -245,6 +245,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   }
   const myRated = Boolean(user && skills.some((k) => selfRes.data.some((r) => r.user_id === user.id && r.skill === k.key)));
   const myPhoto = Boolean(players.find((p) => p.user_id === user?.id)?.avatar_url);
+  // Um guia por vez: na Escalação, os primeiros passos vêm antes do passo do dia do jogo.
+  const firstStepsOpen = canManage && !(myPhoto && myRated && players.length > 1 && starters > 0);
 
   const legend = (
     <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
@@ -301,7 +303,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </nav>
           </div>
 
-          {nextStep && (
+          {nextStep && !(view === 'escalacao' && firstStepsOpen) && (
             <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
           )}
           {canManage && view === 'escalacao' && (

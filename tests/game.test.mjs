@@ -862,3 +862,9 @@ test('nextOnWeekday: próxima data no dia escolhido, hoje só antes da hora', ()
   assert.equal(nextOnWeekday(3, '09:00', '2026-12-16T12:00'), '2026-12-23');
   assert.equal(weekdayOf('2026-12-22'), 2);
 });
+
+test('skippedNote: só quando o próximo jogo semanal está a mais de 7 dias', async () => {
+  const { skippedNote } = await import('../src/lib/game.ts');
+  assert.equal(skippedNote('2027-01-05T20:00', '2026-12-21T10:00'), 'Sem jogo nas semanas anteriores: o próximo é ter, 05/01.');
+  assert.equal(skippedNote('2026-12-22T20:00', '2026-12-21T10:00'), null);
+});
