@@ -64,7 +64,7 @@ test('quickDraw: goleiros a mais jogam na linha; esporte sem goleiro ignora a ma
 test('quickDraw: poucos nomes dividem igualmente e texto de compartilhar', () => {
   const r = quickDraw(parseNames('a\nb\nc\nd\ne'), 2, 11, false, mulberry32(3));
   assert.deepEqual(r.teams.map((t) => t.length).sort(), [2, 3]);
-  assert.match(quickShareText(quickDraw(parseNames('a*\nb'), 2, 5, true, mulberry32(1)), 'Futsal'), /Sorteio de Futsal[\s\S]*🧤 a/);
+  assert.match(quickShareText(quickDraw(parseNames('a*\nb'), 2, 5, true, mulberry32(1)), 'Futsal'), /Sorteio de Futsal[\s\S]*🧤 a[\s\S]*Sorteio feito no https:\/\/f-sports\.app\.br$/);
 });
 
 test('quickLines: formação do esporte quando bate; senão divide em linhas de até 6 que somam os titulares', () => {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Player } from '@/lib/types';
 import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, parseNames, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
 import { Pitch } from './Pitch';
+import { ShareButton } from './ShareButton';
 
 type Drawn = QuickResult & { sport: QuickSport; perTeam: number; id: number };
 
@@ -25,7 +26,6 @@ export function QuickDraw() {
   const [text, setText] = useState('');
   const [result, setResult] = useState<Drawn | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const players = parseNames(text);
   const keepers = sport.goalkeeper ? players.filter((p) => p.keeper).length : 0;
@@ -42,18 +42,7 @@ export function QuickDraw() {
     const per = Number(perTeam);
     const issue = !Number.isInteger(per) || per < 1 || per > MAX_PER_TEAM ? `Jogadores por time: de 1 a ${MAX_PER_TEAM}.` : quickIssue(players, n);
     setError(issue);
-    setCopied(false);
     setResult(issue ? null : { ...quickDraw(players, n, per, sport.goalkeeper, Math.random), sport, perTeam: per, id: (result?.id ?? 0) + 1 });
-  }
-
-  async function copy() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(quickShareText(result, result.sport.label));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
   }
 
   const gk = result?.sport.goalkeeper ?? false;
@@ -106,7 +95,7 @@ export function QuickDraw() {
         <section className="section strong tinted" aria-live="polite">
           <div className="row between">
             <span className="label">Resultado</span>
-            <button type="button" className="btn btn-sm" onClick={copy}>{copied ? 'Copiado' : 'Copiar lista'}</button>
+            <ShareButton className="btn btn-sm" label="Compartilhar" text={quickShareText(result, result.sport.label)} />
           </div>
           {pitchIsPair && (
             <Pitch

@@ -107,9 +107,12 @@ export function quickDraw(players: readonly QuickPlayer[], teams: number, perTea
   return { teams: out, bench };
 }
 
+/** Endereço que vai no fim do texto compartilhado. */
+export const QUICK_SITE = 'https://f-sports.app.br';
+
 /** "Time 1:\n*Ana\nBeto\n\nReservas:\n..." para colar no WhatsApp. */
 export function quickShareText(result: QuickResult, sportLabel: string): string {
   const blocks = result.teams.map((t, i) => [`*Time ${i + 1}*`, ...t.map((p) => (p.keeper ? `🧤 ${p.name}` : p.name))].join('\n'));
   if (result.bench.length) blocks.push(['*Reservas*', ...result.bench.map((p) => p.name)].join('\n'));
-  return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}`;
+  return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}\n\nSorteio feito no ${QUICK_SITE}`;
 }
