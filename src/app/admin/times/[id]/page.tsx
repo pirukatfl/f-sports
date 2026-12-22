@@ -16,6 +16,9 @@ import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
 import { readPayments } from '@/lib/payments-write';
+import { MediaGrid } from '@/components/MediaGrid';
+import { usageText } from '@/lib/media';
+import { PAGE, readMedia } from '@/lib/media-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
 import type { SidedPlayer } from '@/lib/sides';
 import { rosterTag } from '@/lib/team';
@@ -32,7 +35,7 @@ import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic } from './actions';
+import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -43,6 +46,7 @@ const TABS = [
   { view: 'sorteio', label: 'Sorteio', ver: 'sorteio' },
   { view: 'convites', label: 'Convites', ver: 'convites' },
   { view: 'notas', label: 'Notas', ver: 'notas' },
+  { view: 'fotos', label: 'Fotos', ver: 'fotos' },
   { view: 'time', label: 'Time', ver: 'time' },
 ] as const;
 type View = (typeof TABS)[number]['view'];
@@ -244,6 +248,33 @@ export default async function AdminTeamPage({
         ratingsOpen={team.ratings_visible === true}
         raters={(ratersRes?.data ?? null) as RaterRow[] | null}
       />
+    );
+  } else if (view === 'fotos') {
+    const album = await readMedia(supabase, team.id, PAGE * 10);
+    content = (
+      <section className="section roomy">
+        {album === null ? (
+          <p className="muted">O álbum ainda não está disponível: falta aplicar a migration das fotos.</p>
+        ) : (
+          <>
+            <p className="muted">
+              {usageText(album.used, album.limit)}. <Link href="/admin/midia" style={{ textDecoration: 'underline' }}>Limites do app</Link>
+            </p>
+            {album.items.length === 0 ? (
+              <p className="muted">Este time ainda não enviou fotos nem vídeos.</p>
+            ) : (
+              <MediaGrid
+                teamId={team.id}
+                items={album.items}
+                games={album.games}
+                me={null}
+                manage
+                actions={{ edit: editMedia, remove: deleteMedia, open: openMedia }}
+              />
+            )}
+          </>
+        )}
+      </section>
     );
   } else if (view === 'convites') {
     const rows = (invitesRes?.data ?? []) as { ref: string; created_by_name: string; created_at: string; expires_at: string }[];

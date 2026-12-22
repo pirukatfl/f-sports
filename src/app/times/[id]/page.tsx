@@ -556,6 +556,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
             {PAY.link}
           </Link>
 
+          <Link className="btn btn-sm" href={`${base}/fotos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
+            Fotos do time
+          </Link>
+
           <section className="stack" style={{ gap: 'var(--gs)' }}>
             <span className="label accent">Convite</span>
             <InviteButton {...invite} label="Convidar por link" />

@@ -192,3 +192,23 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [x] **MVP-10**: Coroa pixel 16-bit própria inclinada para a direita e confetes só em CSS, como segundo momento autoral, com caminho para movimento reduzido
 - [x] **MVP-11**: No `/admin/times/[id]` o admin vê os votos com autor, o MVP e o MVP do mês de cada partida, e apaga um voto (o MVP é recalculado)
 - [x] **MVP-12**: Tudo com RLS, "conta bloqueada" e funções definer que conferem acesso com os helpers do banco
+
+## Fotos e vídeos do time (fase 10)
+- [ ] **MID-01**: Membro do time envia até 10 fotos ou vídeos por vez, com progresso e nova tentativa por arquivo
+- [ ] **MID-02**: Foto vira JPEG reduzido sem EXIF; vídeo MP4 ou MOV de até 60 s e 50 MB; o que não serve é recusado antes do envio
+- [ ] **MID-03**: Só o elenco e o admin veem o álbum e baixam os arquivos (bucket privado, endereço assinado)
+- [ ] **MID-04**: Quem enviou, quem administra o time e o admin apagam, e o arquivo sai do Storage junto
+- [ ] **MID-05**: Álbum agrupado por jogo, com legenda opcional
+- [ ] **MID-06**: Limite de espaço por time e do app, que vale também com envios simultâneos
+- [ ] **MID-07**: "Compartilhar" manda o arquivo para qualquer app do celular; sem suporte, baixa
+- [ ] **MID-08**: No /admin: itens de qualquer time, uso por time, limites e arquivos por apagar
+
+## Instagram do time (fase 11)
+- [ ] **INS-01**: O dono conecta e desconecta a conta profissional do time; ninguém consegue ler o token
+- [ ] **INS-02**: Quem administra publica 1 foto, 1 vídeo (Reels) ou carrossel de 2 a 10 itens do álbum
+- [ ] **INS-03**: Toda publicação passa por prévia, legenda, concordância de quem aparece e confirmação com o nome da conta
+- [ ] **INS-04**: Fechar o app no meio não perde nem duplica a publicação
+- [ ] **INS-05**: O token se renova sozinho; vencido ou revogado, a tela pede para reconectar
+- [ ] **INS-06**: Cada publicação mostra estado, link ou motivo da falha com o próximo passo; o admin vê tudo e desconecta
+- [ ] **INS-07**: Páginas públicas de privacidade, termos e exclusão de dados, e os avisos da Meta atendidos
+- [ ] **INS-08**: Qualquer time pode conectar, depois do App Review e da verificação de empresa
