@@ -33,9 +33,11 @@ import { PaymentsSection } from './PaymentsSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
+import { GameScore } from '@/components/GameScore';
+import { normalizeScore } from '@/lib/score';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic } from './actions';
+import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic, setGameScore } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -169,16 +171,19 @@ export default async function AdminTeamPage({
   let classics: ReturnType<typeof normalizeClassics> = [];
   let classicId: string | null = null;
   let gameIsClassic = false;
+  let gameScore: ReturnType<typeof normalizeScore> = null;
   if (view === 'time' || view === 'jogo' || view === 'sorteio') {
-    const [cRes, idRes, gRes] = await Promise.all([
+    const [cRes, idRes, gRes, sRes] = await Promise.all([
       supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name'),
       supabase.rpc('team_classic', { p_team: id }),
       live ? supabase.rpc('game_is_classic', { p_game: live.game_id }) : null,
+      live?.phase === 'started' ? supabase.rpc('game_score', { p_game: live.game_id }) : null,
     ]);
-    if (cRes.error || idRes.error || gRes?.error) throw new Error('admin: leitura falhou');
+    if (cRes.error || idRes.error || gRes?.error || sRes?.error) throw new Error('admin: leitura falhou');
     classics = normalizeClassics(cRes.data);
     classicId = typeof idRes.data === 'string' ? idRes.data : null;
     gameIsClassic = gRes?.data === true;
+    gameScore = normalizeScore(sRes?.data);
   }
 
   let content: React.ReactNode;
@@ -190,6 +195,9 @@ export default async function AdminTeamPage({
           <section className="section">
             <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} />
           </section>
+        )}
+        {live?.phase === 'started' && (
+          <GameScore gameId={live.game_id} value={gameScore} canSet action={setGameScore.bind(null, team.id)} />
         )}
         <GameSection
           teamId={team.id}

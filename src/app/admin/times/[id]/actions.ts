@@ -15,6 +15,7 @@ import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { remindPending } from '@/lib/push';
 import { writeBilling, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
+import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
 import { cleanName } from '@/lib/profile';
 import { ratingsOpenDone } from '@/lib/ratings';
 import { teamError, type TeamResult } from '@/lib/team';
@@ -327,6 +328,17 @@ export async function setGameClassic(teamId: string, gameId: string, on: boolean
   const { error } = await supabase.rpc('set_game_classic', { p_game: gameId, p_value: on });
   refresh(teamId);
   return error ? { ok: false, msg: gameClassicError(error.code) } : { ok: true, msg: gameClassicDone(on) };
+}
+
+/** Grava (ou apaga, com null) o placar do jogo em andamento: dono, administrador do time ou admin, decidido por set_game_score. */
+export async function setGameScore(teamId: string, gameId: string, score: Score | null): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(gameId)) return { ok: false, msg: scoreError('P0002') };
+  const a = score ? clampScore(score.a) : null;
+  const b = score ? clampScore(score.b) : null;
+  const { error } = await supabase.rpc('set_game_score', { p_game: gameId, p_a: a, p_b: b });
+  refresh(teamId);
+  return error ? { ok: false, msg: scoreError(error.code) } : { ok: true, msg: scoreDone(score) };
 }
 
 // ───────── Apagar o time (D-06) ─────────
