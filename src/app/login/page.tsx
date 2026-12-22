@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <div className="frame">
       <header className="topbar">
-        <span className="brand label-lg">f-sport</span>
+        <span className="brand label-lg">F-sports</span>
         <span className="wide label muted">Futsal semanal</span>
         <span className="wide label muted">Times &amp; escalação</span>
         <span className="wide label muted">Auto vs média</span>
@@ -74,7 +74,7 @@ export default async function LoginPage({ searchParams }: Props) {
                 <input className="input" name="password" type="password" placeholder={cadastro ? 'Mínimo 6 caracteres' : '••••••••'} minLength={6} required />
               </label>
               <button className="btn btn-accent btn-block" style={{ marginTop: 'var(--gs)' }}>
-                {cadastro ? 'Criar conta' : 'Entrar no f-sport'}
+                {cadastro ? 'Criar conta' : 'Entrar no F-sports'}
               </button>
             </form>
 

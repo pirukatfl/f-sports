@@ -1,7 +1,7 @@
 /* Design system "f-sport Tactical Spec" (docs/DESIGN.md). Plano: sem sombras, gradientes ou blur. */
 :root {
   /* Cores */
-  --accent: #007a52;
+  --accent: #00704a;
   --on-accent: #fff;
   --accent-container: #d1fae5;
   --pitch: #0f6b3e;
@@ -67,7 +67,7 @@ button, input, select { font: inherit; color: inherit; }
 .display { font: 400 30px/34px var(--font-display), sans-serif; letter-spacing: -0.5px; text-wrap: balance; }
 .headline { font: 500 28px/32px var(--font-display), sans-serif; letter-spacing: -0.4px; }
 .headline-md { font: 500 22px/28px var(--font-display), sans-serif; letter-spacing: -0.2px; }
-.label { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
+.label { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
 .label-lg { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
 .small { font-size: 12px; line-height: 18px; }
 .muted { color: var(--on-surface-variant); }
@@ -141,7 +141,7 @@ button, input, select { font: inherit; color: inherit; }
 .btn-dark { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn-dark:hover { background: var(--accent); border-color: var(--accent); }
 .btn-white { background: var(--surface-lowest); padding-block: 12px; }
-.btn-sm { padding: 4px var(--gs); font-size: 11px; line-height: 14px; letter-spacing: 0.8px; border-radius: var(--r-sm); }
+.btn-sm { padding: 4px var(--gs); font-size: 12px; line-height: 14px; letter-spacing: 0.8px; border-radius: var(--r-sm); }
 .btn-block { width: 100%; }
 /* Na confirmação de "Salvar formação" o botão de bloco fica um nível abaixo da linha. */
 .row > .stack-xs:has(> .btn-block) { width: 100%; }
@@ -154,7 +154,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Campos */
 .field { display: flex; flex-direction: column; gap: var(--gx); width: 100%; }
-.field > span { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; color: var(--on-surface-variant); }
+.field > span { font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; color: var(--on-surface-variant); }
 .input {
   width: 100%; padding: var(--gs) 0; background: transparent;
   border: 0; border-bottom: 1px solid var(--on-surface); border-radius: 0;
@@ -192,7 +192,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .answer.pending { background: var(--surface-container); color: var(--on-surface-variant); border: 1px solid var(--outline); }
 .spot .dot .answer.corner { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; font-size: 11px; }
 .tag-late { background: var(--warning-container); color: var(--on-warning-container); border: 1px solid var(--warning); }
-.tag { display: inline-block; padding: 2px 6px; border-radius: var(--r-sm); font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
+.tag { display: inline-block; padding: 2px 6px; border-radius: var(--r-sm); font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
 .tag-outline { border: 1px solid var(--on-surface); }
 .tag-dark { background: var(--primary); color: var(--on-primary); }
 .tag-soft { background: var(--surface-container); color: var(--on-surface-variant); }
@@ -260,7 +260,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .table { width: 100%; border-collapse: collapse; text-align: left; }
 .table th {
   padding: var(--gs); background: var(--surface-low); border-bottom: 1px solid var(--on-surface);
-  font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; color: var(--on-surface-variant);
+  font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; color: var(--on-surface-variant);
 }
 .table td { padding: var(--gs); border-top: 1px solid var(--outline-variant); }
 .table tbody tr { transition: background-color var(--t-state); }
@@ -353,7 +353,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .spot .dot, .ghost .dot {
   width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
   background: var(--team-home); color: #fff; border: 1px solid #fff;
-  font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
+  font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
 .spot .name, .ghost .name { padding: 0 4px; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 16px; border-radius: 4px; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .spot .dot.face { position: relative; }
@@ -372,7 +372,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .pitch.dense .spot .dot { width: 44px; height: 44px; }
 /* Celular (IN-09): com 6 colunas o passo é 12,4% da largura do campinho (~42px em 343px) e a pílula de 48px
    cobriria a vizinha. Ela encolhe com a largura (11cqw < 12,4%); a partir de ~440px continua 48px. */
-.pitch.dense .spot .name { max-width: min(56px, 11cqw); }
+.pitch.dense .spot .name { max-width: min(64px, 13cqw); }
 
 /* Painel admin (fase 4): linhas editáveis de posições e habilidades e grade das sugestões por vaga. */
 .entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs); padding: var(--gs) var(--gm); min-height: 44px; }
@@ -567,7 +567,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
    54px por coluna menos 108px dá ~36px entre colunas vizinhas; 4 por time (1-2-1 + goleiro) cabem em 360px sem rolar. */
 .pitch.duo { min-width: calc(var(--cols) * 64px - 128px); min-height: max(260px, calc(min(var(--depth, 0) - 2, 1) * var(--tall-dense)), calc(var(--depth, 0) * 76px)); }
 .pitch.duo .spot .dot { width: 44px; height: 44px; }
-.pitch.duo .spot .name { max-width: 44px; }
+.pitch.duo .spot .name { max-width: 56px; }
 .spot.home .dot { border-width: 2px; border-color: var(--team-home); }
 .spot.away .dot { border-width: 2px; border-color: var(--team-away); }
 .spot.away:not(.empty) .dot { background: var(--team-away); } /* sem foto, as iniciais ficam na cor do time */

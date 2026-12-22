@@ -63,3 +63,9 @@ export function courtMarks(shape: PitchShape, two: boolean): string[] {
   if (shape === 'areia') return two ? ['net'] : ['net r'];
   return MARKS.get(shape) ?? [];
 }
+
+/** Esportes de futebol (quadra, campo, society, areia de futebol): só neles há clássico e "campinho". */
+export function isFootball(shape: unknown): boolean {
+  const k = shapeOf(shape);
+  return k === 'quadra' || k === 'campo' || k === 'society' || k === 'futebol_areia';
+}

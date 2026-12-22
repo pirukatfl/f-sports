@@ -60,7 +60,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
   return (
     <div className="frame narrow">
       <header className="topbar">
-        <span className="brand label-lg">f-sport</span>
+        <span className="brand label-lg">F-sports</span>
         <span className="label muted">Convite de time</span>
       </header>
       <main className="section grow" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>

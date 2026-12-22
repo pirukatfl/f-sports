@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { LAST_TEAM_COOKIE } from '@/lib/nav';
+import { campinhoTeam } from '@/lib/campinho';
 
 type Props = { current?: 'campinho' | 'times' | 'avaliar' | 'sorteio' | 'perfil'; teamId?: string };
 
@@ -49,11 +48,7 @@ export async function BottomNav({ current, teamId }: Props) {
   if (teamId) {
     campinho = `/times/${teamId}`;
   } else {
-    const [store, supabase] = await Promise.all([cookies(), createClient()]);
-    const { data: teams } = await supabase.from('teams').select('id').order('created_at');
-    // O cookie só vale se for um id da lista (RLS); o href vem sempre do banco.
-    const saved = store.get(LAST_TEAM_COOKIE)?.value;
-    const pick = teams?.find((t) => t.id === saved) ?? teams?.[0];
+    const pick = await campinhoTeam(await createClient());
     if (pick) campinho = `/times/${pick.id}`;
   }
   const cur = (key: Props['current']) => (current === key ? { 'aria-current': 'page' as const } : {});
