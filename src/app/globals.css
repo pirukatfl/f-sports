@@ -171,11 +171,12 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 
 /* Abas segmentadas */
 .tabs { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
-.tabs > a { padding: var(--gs); min-height: 44px; display: grid; place-items: center; text-align: center; transition: background-color var(--t-state); }
-.tabs > a:hover { background: var(--surface-container); }
+.tabs > button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.tabs > a, .tabs > button { padding: var(--gs); min-height: 44px; display: grid; place-items: center; text-align: center; transition: background-color var(--t-state); }
+.tabs > a:hover, .tabs > button:hover { background: var(--surface-container); }
 /* Para dentro: o overflow do .tabs cortaria o contorno de foco por fora. */
-.tabs > a:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-.tabs > a[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
+.tabs > a:focus-visible, .tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.tabs > a[aria-selected='true'], .tabs > button[aria-selected='true'], .tabs > a[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
 /* Seis abas (time, 04.3) em duas linhas de três no celular; de 640px em diante é uma linha, como .tabs. */
 @media (max-width: 639px) {
   .tabs.six { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
