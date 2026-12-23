@@ -339,6 +339,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   players={players}
                   sport={config}
                   positions={config.positions}
+                  aside={<AttendanceList rows={attendance} />}
                   now={now}
                   top={
                     live && football ? (
@@ -397,7 +398,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 ))}
                 {mvp && <MvpHistory matches={mvp.history} />}
               </div>
-              <AttendanceList rows={attendance} />
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>
                 <div className="row between" style={{ flexWrap: 'nowrap' }}>

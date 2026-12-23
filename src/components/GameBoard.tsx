@@ -73,6 +73,7 @@ export function GameBoard({
   manage,
   top,
   positions = [],
+  aside,
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -91,6 +92,8 @@ export function GameBoard({
   top?: React.ReactNode;
   /** Posições do esporte, para a ficha mostrar o nome por extenso; sem elas, a sigla. */
   positions?: { key: string; label: string }[];
+  /** Bloco ao lado de "Quem vai" (a presença nos últimos jogos); sem jogo aberto, aparece sozinho. */
+  aside?: React.ReactNode;
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -405,6 +408,7 @@ export function GameBoard({
       </div>
 
       {live && (
+        <div className={aside ? 'quemvai' : undefined}>
         <section className="section" style={status ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
           <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
           <p className="muted">
@@ -447,7 +451,7 @@ export function GameBoard({
               </div>
             );
           })()}
-          <div className="teams">
+          <div className="teams one">
             {gameBlocks(players, list, live).map((block) => (
               <ul key={block.key} className="list" aria-label={block.label} style={{ alignSelf: 'start' }}>
                 <li>
@@ -528,7 +532,10 @@ export function GameBoard({
             ))}
           </div>
         </section>
+        {aside}
+        </div>
       )}
+      {!live && aside}
 
       {live && sel && (
         <section className="picker" role="region" aria-label={`Presença de ${sel.name}`}>

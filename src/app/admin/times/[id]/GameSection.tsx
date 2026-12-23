@@ -19,6 +19,7 @@ export function GameSection({
   config,
   now,
   top,
+  aside,
 }: {
   teamId: string;
   game: GameSummary | null;
@@ -32,6 +33,8 @@ export function GameSection({
   now: string;
   /** Caixa do clássico, no começo do bloco do jogo. */
   top?: React.ReactNode;
+  /** Presença nos últimos jogos, ao lado de "Quem vai". */
+  aside?: React.ReactNode;
 }) {
   return (
     <div className="draw-panel">
@@ -44,6 +47,7 @@ export function GameSection({
         positions={config.positions}
         now={now}
         top={top}
+        aside={aside}
         manage={{
           ...past,
           save: saveGame.bind(null, teamId),

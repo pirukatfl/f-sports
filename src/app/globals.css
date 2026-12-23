@@ -628,6 +628,10 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
 @media (min-width: 640px) { .teams { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+/* Uma coluna só: os grupos de "Quem vai" (vai, espera, sem resposta, não vão) ficam um abaixo do outro e crescem ou esvaziam conforme as respostas. */
+.teams.one { grid-template-columns: 1fr; }
+/* "Quem vai" ao lado da presença nos últimos jogos quando cabe; no celular, um abaixo do outro. */
+.quemvai { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
 
 /* Fase 04.2: botões de presença (2 a 4). Com 3, o terceiro ocupa a linha toda no celular. */
 .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs); }
