@@ -420,7 +420,8 @@ export function LineupBoard({
             </div>
           </>
         ) : (
-          <div ref={pitchRef}>
+          <div className="field">
+          <div className="field-pitch" ref={pitchRef}>
             <Pitch
               lines={sport.lines}
               goalkeeper={sport.goalkeeper}
@@ -434,8 +435,7 @@ export function LineupBoard({
               dnd={{ sourceProps, draggingId: drag?.id ?? null, over, savingIds }}
             />
           </div>
-        )}
-        {!draft && (
+          <div className="field-side">
           <div className="stack-xs">
             <span className="label muted">{`Banco de reservas · ${bench.length} de ${players.length}`}</span>
             <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
@@ -466,6 +466,8 @@ export function LineupBoard({
                 );
               })}
             </div>
+          </div>
+          </div>
           </div>
         )}
         <p className="muted" aria-live="polite">{hint()}</p>

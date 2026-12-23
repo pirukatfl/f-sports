@@ -327,6 +327,13 @@ export function DrawBoard({
               ? { selectedId: chosen?.user_id ?? null, onPick: pickSpot, dnd: { sourceProps, draggingId: drag?.id ?? null, over, savingIds: [] } }
               : undefined
           }
+          benches={
+            editable
+              ? shown.mode === 'melhores'
+                ? { b: benchBox('Reservas', benchOf(null), 'banco', 'Arraste alguém para cá para tirar do time.') }
+                : { a: benchBox('Banco do Time A', benchOf(1), 'bancoA', 'Arraste alguém para cá.'), b: benchBox('Banco do Time B', benchOf(2), 'bancoB', 'Arraste alguém para cá.') }
+              : undefined
+          }
           status={
             preview ? (
               <span className="tag tag-outline">{isPending ? 'Salvando…' : 'Não salvo'}</span>
@@ -337,15 +344,7 @@ export function DrawBoard({
         >
         {editable && (
           <div className="stack">
-            {shown.mode === 'melhores' ? (
-              benchBox('Reservas', benchOf(null), 'banco', 'Arraste alguém para cá para tirar do time.')
-            ) : (
-              <>
-                {benchBox('Banco do Time A', benchOf(1), 'bancoA', 'Arraste alguém para cá.')}
-                {benchBox('Banco do Time B', benchOf(2), 'bancoB', 'Arraste alguém para cá.')}
-                {benchOf(null).length > 0 && benchBox('Sem time', benchOf(null), 'banco', '')}
-              </>
-            )}
+            {shown.mode !== 'melhores' && benchOf(null).length > 0 && benchBox('Sem time', benchOf(null), 'banco', '')}
             <p className="muted" aria-live="polite">
               {chosen
                 ? `${firstName(chosen.name)}: toque na vaga de destino ou em outro jogador para trocar.`
