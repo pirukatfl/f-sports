@@ -2,7 +2,7 @@ import type { ClubMini } from '@/lib/types';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
-import { DrawStageProvider, HideWhenDrawing } from '@/components/DrawStage';
+import { DrawStageProvider } from '@/components/DrawStage';
 import { ScrollToBlock } from '@/components/ScrollToBlock';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch } from '@/components/DrawResult';
@@ -422,7 +422,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <DrawStageProvider>
             <>
               {canManage ? (
-                <HideWhenDrawing>
                 <LineupBoard
                   teamId={team.id}
                   lineupTwo={team.lineup_two}
@@ -448,7 +447,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   sportFormation={sport.formation}
                   game={live ? { list, reserves: live.reserves } : undefined}
                 />
-                </HideWhenDrawing>
               ) : (
                 <div className="board">
                   {/* Com um sorteio salvo, o campinho do dia é o dele (logo abaixo): o da escalação sai da tela. */}
