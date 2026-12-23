@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LEGAL_PAGES, legalReady } from '@/lib/legal';
 import { Flash } from '@/components/Flash';
 import { Pitch } from '@/components/Pitch';
 import { loginFlash } from '@/lib/login';
@@ -84,6 +85,11 @@ export default async function LoginPage({ searchParams }: Props) {
           <p className="small muted" style={{ paddingTop: 'var(--gl)', borderTop: '1px solid var(--outline-variant)' }}>
             Recebeu um link de convite? Entre com Google para cair direto no time.
           </p>
+          {legalReady() && (
+            <nav className="row small" style={{ flexWrap: 'wrap' }} aria-label="Sobre os seus dados">
+              {LEGAL_PAGES.map((p) => <Link key={p.href} href={p.href} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{p.label}</Link>)}
+            </nav>
+          )}
         </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface-container)' }}>

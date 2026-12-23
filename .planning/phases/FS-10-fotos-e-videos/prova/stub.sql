@@ -16,3 +16,9 @@ grant execute on function storage.foldername(text) to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+-- Vault falso (no Supabase o segredo é cifrado).
+create schema vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), secret text not null, name text unique);
+create view vault.decrypted_secrets as select id, secret as decrypted_secret, name from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null) returns uuid language sql as $$
+  insert into vault.secrets (secret, name) values (new_secret, new_name) returning id $$;
