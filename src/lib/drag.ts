@@ -8,7 +8,8 @@ export const EDGE = 48;
 export const SCROLL_STEP = 8;
 
 /** Vaga (1..15) ou a faixa "Banco". */
-export type DropTarget = number | 'banco';
+/** `bancoA` e `bancoB` só existem no sorteio: o banco de reservas de cada time. */
+export type DropTarget = number | 'banco' | 'bancoA' | 'bancoB';
 
 /** Props de quem pode ser arrastado. `from` = vaga atual, null = banco. */
 export type DragSource = (id: string, from: number | null) => { onPointerDown: React.PointerEventHandler<HTMLElement> };
@@ -19,6 +20,7 @@ export function passed(dx: number, dy: number): boolean {
 
 /** Valor de data-drop sob o ponteiro. null = fora de um alvo, ou o lugar onde o jogador já está: soltar aí cancela. */
 export function parseDrop(value: string | undefined, from: number | null): DropTarget | null {
+  if (value === 'bancoA' || value === 'bancoB') return value;
   if (value === 'banco') return from === null ? null : 'banco';
   // 101..115 = vagas do Time B no campinho de dois times (lib/sides).
   if (value === undefined || !/^([1-9]|1[0-5]|10[1-9]|11[0-5])$/.test(value)) return null;
@@ -59,6 +61,7 @@ export function dragHint(h: {
 }): string {
   if (h.target === null) return `Solte numa vaga${h.from === null ? '' : ' ou no banco'}. Solte fora para cancelar.`;
   if (h.target === 'banco') return `Mandar ${h.name} para o banco.`;
+  if (h.target === 'bancoA' || h.target === 'bancoB') return `Mandar ${h.name} para o banco do Time ${h.target === 'bancoA' ? 'A' : 'B'}.`;
   if (h.occupant !== null) return `Trocar ${h.name} com ${h.occupant}.`;
   return `Soltar ${h.name} no slot ${h.target}${h.role ? ` · ${h.role}` : ''}.`;
 }

@@ -31,6 +31,7 @@ import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { DrawPitch, DrawTeams } from './DrawResult';
+import { useDrawOnStage } from './DrawStage';
 
 /**
  * Sorteio na tela, ainda não salvo. `names` guarda quem estava no elenco: quem sai depois some dos dados da página.
@@ -63,6 +64,7 @@ export function DrawBoard({
   emptyNote,
   game,
   classic,
+  clear,
 }: {
   players: Player[];
   /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
@@ -78,6 +80,8 @@ export function DrawBoard({
   game?: DrawGame;
   /** Jogo marcado como clássico: as chaves dos dois clubes do clássico do time. O sorteio separa os torcedores. */
   classic?: { a: string; b: string } | null;
+  /** Apaga o sorteio salvo e devolve o campinho à escalação do time. Ausente = sem o botão. */
+  clear?: () => Promise<{ ok: boolean; msg: string }>;
 }) {
   const [mode, setMode] = useState<DrawMode>('equilibrado');
   // Não vai para o servidor nem muda a lista do jogo. Outro jogo (ou nenhum) recomeça as marcas e mantém a prévia.
@@ -94,6 +98,8 @@ export function DrawBoard({
   const drawRef = useRef<HTMLButtonElement>(null);
 
   const shown = preview ?? saved;
+  // Com um sorteio na tela, o campinho é o dele: a escalação do time se esconde (ver DrawStage).
+  useDrawOnStage(shown !== null);
   const roster = [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const answers = new Map(game?.list.map((p) => [p.user_id, p]));
   const byHand: Marks['by'] = marks.game === game?.id ? marks.by : new Map();
@@ -129,12 +135,14 @@ export function DrawBoard({
     });
   const spotted = placed(shown?.picks ?? []);
   const reserves = spotted.filter((p) => p.slot === null);
+  // Um banco para cada time; quem não é banco de ninguém (modo dos melhores, sorteio antigo) fica em "Sem time".
+  const benchOf = (b: 1 | 2 | null) => reserves.filter((p) => (p.bench ?? null) === b);
   const chosen = editable ? spotted.find((p) => p.user_id === selected) : undefined;
 
-  function move(userId: string, target: number | null) {
+  function move(userId: string, target: number | null, toBench?: 1 | 2) {
     if (!shown || !editable || isPending) return;
     setSelected(null);
-    const picks = movePick(shown.picks, userId, target);
+    const picks = movePick(shown.picks, userId, target, toBench);
     if (!picks.some((k) => k.side === 1)) return void toast.warning('O Time A precisa de pelo menos 1 jogador.');
     if (shown.goalkeeper) {
       const why = goalBlock(placed(shown.picks), placed(picks), goalkeeperKey(sport), game?.list ?? null);
@@ -269,75 +277,126 @@ export function DrawBoard({
     salvar(preview, false);
   }
 
+
+  /** Banco de reservas de um time (ou o das reservas soltas): cada um é um alvo de arraste. */
+  const benchBox = (title: string, list: typeof reserves, drop: 'banco' | 'bancoA' | 'bancoB', empty: string) => (
+    <div className="stack-xs" key={drop}>
+      <span className="label muted num">{`${title} · ${list.length}`}</span>
+      <div className={`bench ${shapeOf(sport.shape)}${over === drop ? ' over' : ''}`} data-drop={drop}>
+        {list.length === 0 && empty && <span className="muted">{empty}</span>}
+        {list.map((p) => {
+          const cls = ['spot', 'dnd', p.user_id === chosen?.user_id ? 'sel' : '', p.user_id === drag?.id ? 'lifting' : '']
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <button
+              key={p.user_id}
+              type="button"
+              className={cls}
+              aria-pressed={p.user_id === chosen?.user_id}
+              aria-label={`${p.name}, ${title.toLowerCase()}`}
+              disabled={isPending}
+              onClick={() => pickReserve(p.user_id)}
+              {...sourceProps(p.user_id, null)}
+            >
+              <span className="dot face">
+                <Avatar src={p.avatar_url} name={p.name} className="" />
+              </span>
+              <span className="name">{firstName(p.name)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <div {...boardProps}>
-      <DrawPitch
-        enter={rounds}
-        picks={shown?.picks ?? []}
-        mode={shown?.mode ?? 'equilibrado'}
-        formation={shown?.formation ?? config.formation}
-        goalkeeper={shown?.goalkeeper ?? config.goalkeeper}
-        shape={sport.shape}
-        players={players}
-        edit={
-          editable
-            ? { selectedId: chosen?.user_id ?? null, onPick: pickSpot, dnd: { sourceProps, draggingId: drag?.id ?? null, over, savingIds: [] } }
-            : undefined
-        }
-        status={
-          preview ? (
-            <span className="tag tag-outline">{isPending ? 'Salvando…' : 'Não salvo'}</span>
-          ) : (
-            saved && <span className="tag tag-soft num">Salvo em {drawDate(saved.createdAt)}</span>
-          )
-        }
-      >
-        {!shown && <p className="muted">Escolha o modo e toque em Sortear.</p>}
+      {!shown && (
+        <section className="section">
+          <p className="muted">Escolha o modo e toque em Sortear.</p>
+        </section>
+      )}
+      {shown && (
+        <div {...boardProps}>
+        <DrawPitch
+          enter={rounds}
+          picks={shown?.picks ?? []}
+          mode={shown?.mode ?? 'equilibrado'}
+          formation={shown?.formation ?? config.formation}
+          goalkeeper={shown?.goalkeeper ?? config.goalkeeper}
+          shape={sport.shape}
+          players={players}
+          edit={
+            editable
+              ? { selectedId: chosen?.user_id ?? null, onPick: pickSpot, dnd: { sourceProps, draggingId: drag?.id ?? null, over, savingIds: [] } }
+              : undefined
+          }
+          status={
+            preview ? (
+              <span className="tag tag-outline">{isPending ? 'Salvando…' : 'Não salvo'}</span>
+            ) : (
+              saved && <span className="tag tag-soft num">Salvo em {drawDate(saved.createdAt)}</span>
+            )
+          }
+        >
         {editable && (
-          <div className="stack-xs">
-            <span className="label muted num">{`Reservas · ${reserves.length}${reserves.some((p) => p.bench) ? ' (A ou B: banco do time)' : ''}`}</span>
-            <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
-              {reserves.length === 0 && <span className="muted">Arraste alguém para cá para tirar dos times.</span>}
-              {reserves.map((p) => {
-                const cls = ['spot', 'dnd', p.user_id === chosen?.user_id ? 'sel' : '', p.user_id === drag?.id ? 'lifting' : '']
-                  .filter(Boolean)
-                  .join(' ');
-                return (
-                  <button
-                    key={p.user_id}
-                    type="button"
-                    className={cls}
-                    aria-pressed={p.user_id === chosen?.user_id}
-                    aria-label={`${p.name}, nas reservas`}
-                    disabled={isPending}
-                    onClick={() => pickReserve(p.user_id)}
-                    {...sourceProps(p.user_id, null)}
-                  >
-                    <span className="dot face">
-                      <Avatar src={p.avatar_url} name={p.name} className="" />
-                    </span>
-                    <span className="name">{firstName(p.name)}</span>
-                    {p.bench && <span className="tag tag-soft">{p.bench === 1 ? 'A' : 'B'}</span>}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="stack">
+            {shown.mode === 'melhores' ? (
+              benchBox('Reservas', benchOf(null), 'banco', 'Arraste alguém para cá para tirar do time.')
+            ) : (
+              <>
+                {benchBox('Banco do Time A', benchOf(1), 'bancoA', 'Arraste alguém para cá.')}
+                {benchBox('Banco do Time B', benchOf(2), 'bancoB', 'Arraste alguém para cá.')}
+                {benchOf(null).length > 0 && benchBox('Sem time', benchOf(null), 'banco', '')}
+              </>
+            )}
             <p className="muted" aria-live="polite">
               {chosen
                 ? `${firstName(chosen.name)}: toque na vaga de destino ou em outro jogador para trocar.`
                 : 'Arraste, ou toque num jogador e depois na vaga, para ajustar os times.'}
             </p>
             {chosen && chosen.slot !== null && (
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => move(chosen.user_id, null)}>
-                Mandar para as reservas
-              </button>
+              <div className="row">
+                {shown.mode === 'melhores' ? (
+                  <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => move(chosen.user_id, null)}>
+                    Mandar para as reservas
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => move(chosen.user_id, null, 1)}>
+                      Banco do Time A
+                    </button>
+                    <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => move(chosen.user_id, null, 2)}>
+                      Banco do Time B
+                    </button>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}
-        {shown && !editable && <p className="muted">A formação do time mudou. Sorteie de novo para ajustar os jogadores.</p>}
-      </DrawPitch>
-      </div>
+        {!editable && <p className="muted">A formação do time mudou. Sorteie de novo para ajustar os jogadores.</p>}
+        {clear && saved && !preview && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{ minHeight: 44, alignSelf: 'flex-start' }}
+            aria-disabled={isPending || undefined}
+            onClick={() => {
+              if (isPending) return;
+              startTransition(async () => {
+                const r = await clear();
+                if (!r.ok) toast.error(r.msg);
+              });
+            }}
+          >
+            Voltar à escalação do time
+          </button>
+        )}
+        </DrawPitch>
+        </div>
+      )}
       {dragged &&
         createPortal(
           <div ref={ghostRef} className="ghost" aria-hidden="true">

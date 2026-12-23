@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
-import type { DrawSaveResult } from '@/lib/draw';
+import { DRAW_CLEARED, type DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { remindPending } from '@/lib/push';
@@ -149,6 +149,15 @@ export async function saveDraw(teamId: string, mode: unknown, picks: unknown, dr
   // Em qualquer desfecho: se alguém saiu ou a formação mudou, o próximo sorteio precisa dos dados de agora.
   revalidatePath(`/times/${teamId}`);
   return result;
+}
+
+/** Apaga o sorteio salvo: o campinho volta a mostrar a escalação do time. A escalação em si nunca é tocada. */
+export async function clearDraw(teamId: string): Promise<TeamResult> {
+  const own = await managedTeam(teamId, 'sorteio');
+  if (own.error !== undefined) return { ok: false, msg: own.error };
+  const { error } = await own.supabase.rpc('clear_team_draw', { p_team: own.team.id });
+  revalidatePath(`/times/${teamId}`);
+  return error ? { ok: false, msg: teamError(error.code, 'dono', 'sorteio') } : { ok: true, msg: DRAW_CLEARED };
 }
 
 /** Em qualquer desfecho: uma recusa quer dizer que a tela estava velha. */

@@ -73,3 +73,9 @@ test('dragHint', () => {
   assert.equal(dragHint(h), 'Solte numa vaga ou no banco. Solte fora para cancelar.');
   assert.equal(dragHint({ ...h, from: null }), 'Solte numa vaga. Solte fora para cancelar.');
 });
+
+test('parseDrop aceita o banco de cada time do sorteio, também para quem já é reserva', () => {
+  assert.equal(parseDrop('bancoA', null), 'bancoA');
+  assert.equal(parseDrop('bancoB', 4), 'bancoB');
+  assert.equal(dragHint({ name: 'Eduardo', from: 4, target: 'bancoB', role: null, occupant: null }), 'Mandar Eduardo para o banco do Time B.');
+});
