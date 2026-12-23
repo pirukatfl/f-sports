@@ -690,6 +690,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .escala .board > .section:first-child { grid-column: 2; grid-row: 1; border-right: 0; }
   .escala .board > .section + .section { grid-column: 1; grid-row: 1; border-right: 1px solid var(--on-surface); }
   .escala .draw-stage { grid-column: 2; grid-row: 1; }
+  .escala .board > .section:first-child, .escala .draw-stage { position: static; } /* rola com a página, sem passar por cima do "Como sortear" */
   .escala .draw-options { border-right: 0; border-top: 1px solid var(--on-surface); }
 }
 /* Meus times: cartões em grade em vez de uma lista estreita. */
