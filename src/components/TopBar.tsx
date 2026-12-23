@@ -23,11 +23,11 @@ export async function TopBar({ current, teamHref }: Props) {
       <Link
         href={teamHref ?? (last ? `/times/${last.id}` : '/times')}
         className="wide label-lg"
-        title={last ? `Campinho: ${last.name}` : undefined}
+        title={last ? `Meu time: ${last.name}` : undefined}
         {...page('campinho')}
       >
         <span style={{ display: 'grid', minWidth: 0, textAlign: 'center' }}>
-          <span>Campinho</span>
+          <span>Meu time</span>
           {last && <span className="small muted" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{last.name}</span>}
         </span>
       </Link>

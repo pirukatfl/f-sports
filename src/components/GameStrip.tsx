@@ -25,7 +25,7 @@ import { PresenceButtons } from './PresenceButtons';
 
 /**
  * Faixa "Próximo jogo" acima do campinho (D-03): quem abre o time responde num toque, sem procurar a aba. Respondeu,
- * ela encolhe para a situação e "Ver jogo"; mudar de ideia é na aba Jogo.
+ * ela encolhe para a situação e "Ver jogo"; mudar de ideia é no bloco Jogo.
  */
 export function GameStrip({
   game,

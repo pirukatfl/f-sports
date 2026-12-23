@@ -75,6 +75,8 @@ const DAY = 86_400_000;
 export default async function TeamPage({ params, searchParams }: Props) {
   const [{ id }, { ver }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
+  // Bloco que abre na aba Time; os endereços antigos (?ver=jogo, ?ver=times, ?ver=sorteio) só escolhem qual.
+  const focus: 'elenco' | 'jogo' | 'sorteio' = ver === 'jogo' ? 'jogo' : ver === 'times' || ver === 'sorteio' ? 'sorteio' : 'elenco';
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
   const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
@@ -96,7 +98,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     // Jogo e lista de presença; se a leitura falha, a página também falha (nunca vira "sem jogo").
     readGame(supabase, id),
     // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
-    readMvp(supabase, id, ver === 'jogo'),
+    readMvp(supabase, id, focus === 'jogo'),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
   if (teamRes.error || teamsRes.error || membersRes.error || extraRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
@@ -113,10 +115,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const canManage = isOwner || (user != null && members.some((m) => m.user_id === user.id && m.role === 'manager'));
   // O sorteio mora na aba Jogo: quem administra sempre sorteia ali; o jogador vê o último sorteio salvo.
   const hasDraw = canManage || saved !== null;
-  // Quatro abas: Jogo, Times (sorteio), Elenco e Gestão. ?ver=sorteio e ?ver=escalacao são os endereços antigos de Times e
-  // Elenco. Qualquer outro valor cai no Elenco.
-  const view: 'jogo' | 'times' | 'elenco' | 'gestao' =
-    ver === 'jogo' ? 'jogo' : ver === 'times' || ver === 'sorteio' ? 'times' : ver === 'gestao' ? 'gestao' : 'elenco';
+  // Duas abas: Time (elenco, jogo e sorteio numa tela só, em blocos recolhíveis) e Gestão. Os endereços antigos
+  // continuam valendo e só escolhem o bloco que abre: ?ver=jogo, ?ver=times|sorteio e ?ver=elenco (também o padrão).
+  const view: 'time' | 'gestao' = ver === 'gestao' ? 'gestao' : 'time';
 
   const now = localValue(new Date());
   // Cartão do MVP: só jogo fechado e apurado, com ao menos um MVP (D-14). O do mês entra no mês seguinte (D-16).
@@ -125,7 +126,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
   // Milissegundos até o jogo (negativo = já começou).
   const until = game ? Date.parse(game.starts_at) - new Date().getTime() : 0;
-  // Jogo nas próximas 24h e nenhuma aba pedida: abre na aba Jogo. Vira redirect para a URL ficar presa nela: assim,
+  // Jogo nas próximas 24h e nenhuma aba pedida: abre na bloco Jogo. Vira redirect para a URL ficar presa nela: assim,
   // cancelar ou encerrar o jogo não troca a tela debaixo de quem está olhando.
   if (ver === undefined && game?.phase === 'open' && until <= DAY) redirect(`/times/${team.id}?ver=jogo`);
 
@@ -138,7 +139,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
     supabase.from('skills').select('key, label, short, sort').eq('sport', team.sport).eq('active', true).order('sort').order('key'),
     supabase.from('self_ratings').select('user_id, skill, score').in('user_id', memberIds),
     // Só para o formulário de quem administra.
-    view === 'jogo' && canManage ? readPlaces(supabase, id) : null,
+    focus === 'jogo' && canManage ? readPlaces(supabase, id) : null,
   ]);
   // Clássicos: a lista é pequena; o elenco vê o escolhido e quem administra escolhe.
   const classicsRes = await supabase.from('classics').select(CLASSIC_SELECT).order('state').order('name');
@@ -230,15 +231,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
             : 4;
   // Cada passo some na aba que já faz aquilo.
   const onScreen =
-    (step === 1 && view === 'jogo') ||
+    (step === 1 && view === 'time' && focus === 'jogo') ||
     // A aba Jogo já tem o link da presença; a aba Times já sorteia.
-    (step === 2 && view === 'jogo') ||
-    (step === 3 && view === 'times') ||
+    (step === 2 && view === 'time' && focus === 'jogo') ||
+    (step === 3 && view === 'time' && focus === 'sorteio') ||
     // Nas duas abas os botões de presença já estão logo abaixo.
     (step === 2 && live?.phase === 'open' && live.my_answer === null);
   const nextStep = onScreen ? null : step;
   // Banco sem a migration 20270106 (ranking de presença): a lista some, o resto da tela segue.
-  const attendanceRes = view === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
+  const attendanceRes = view === 'time' && focus === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
@@ -297,14 +298,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
                 {teams.length > 1 && <Link className="label muted" href="/times" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'underline' }}>Trocar de time</Link>}
               </span>
-              <h1 className="headline">{football ? 'Campinho' : 'Quadra'} &amp; elenco</h1>
+              <h1 className="headline">Meu time</h1>
             </div>
             <div className="row">
               <InviteButton {...invite} className="btn btn-sm" />
               {/* Na aba Jogo só importam os confirmados (abaixo); escalados e elenco ficam na Escalação. */}
-              {view === 'elenco' && <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>}
+              {view === 'time' && <span className="tag tag-outline num">{`${starters} de ${spotsTotal} escalados`}</span>}
               <span className="tag tag-soft">{sport.label}</span>
-              {view === 'elenco' && <span className="tag tag-soft num">{rosterTag(players.length)}</span>}
+              {view === 'time' && <span className="tag tag-soft num">{rosterTag(players.length)}</span>}
             </div>
           </div>
 
@@ -320,22 +321,104 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           <div className="section">
             <nav className="tabs label-lg" aria-label="Ver">
-              <Link href={`/times/${team.id}?ver=jogo`} aria-current={view === 'jogo' ? 'page' : undefined}>Jogo</Link>
-              <Link href={`/times/${team.id}?ver=times`} aria-current={view === 'times' ? 'page' : undefined}>Times</Link>
-              <Link href={`/times/${team.id}?ver=elenco`} aria-current={view === 'elenco' ? 'page' : undefined}>Elenco</Link>
+              <Link href={`/times/${team.id}?ver=elenco`} aria-current={view === 'time' ? 'page' : undefined}>Time</Link>
               <Link href={`/times/${team.id}?ver=gestao`} aria-current={view === 'gestao' ? 'page' : undefined}>Gestão</Link>
             </nav>
           </div>
 
-          {nextStep && !(view === 'elenco' && firstStepsOpen) && (
+          {nextStep && !(view === 'time' && firstStepsOpen) && (
             <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
           )}
-          {canManage && view === 'elenco' && (
+          {canManage && view === 'time' && (
             <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
           )}
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
-          {view === 'jogo' ? (
+          {view === 'gestao' ? (
+            <section className="section">
+              <p className="muted">Ficha, convite, pagamentos e ajustes do time.</p>
+            </section>
+          ) : (
+            <>
+              <details className="fold" open={focus === 'elenco'}>
+                <summary>
+                  <span className="label accent">Elenco e escalação</span>
+                  <span className="small muted">{`${starters} de ${spotsTotal} escalados`}</span>
+                </summary>
+            <>
+              {user && (
+                <GameStrip
+                  game={game}
+                  list={list}
+                  players={players}
+                  now={now}
+                  meId={user.id}
+                  canOpen={canManage && nextStep !== 1}
+                  save={markPresence.bind(null, team.id)}
+                />
+              )}
+              {canManage ? (
+                <LineupBoard
+                  teamId={team.id}
+                  lineupTwo={team.lineup_two}
+                  teamName={team.name}
+                  players={lineup}
+                  meId={user.id}
+                  actions={{
+                    move: moveToSlot,
+                    positions: setPositions,
+                    number: setNumber,
+                    remove: removeMember,
+                    formation: saveTeamFormation,
+                    two: setLineupTwo,
+                    // Só o dono escolhe os administradores do time (D-14): para os outros a ação nem chega ao navegador.
+                    ...(isOwner ? { manager: setManager } : {}),
+                  }}
+                  who="dono"
+                  legend={legend}
+                  rosterHead={rosterHead}
+                  sheets={sheets}
+                  sport={config}
+                  teamFormation={team.formation}
+                  sportFormation={sport.formation}
+                  game={live ? { list, reserves: live.reserves } : undefined}
+                />
+              ) : (
+                <div className="board">
+                  <section className="section strong tinted">
+                    <div className="row between">
+                      {legend}
+                      <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
+                    </div>
+                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
+                    {(team.lineup_two || players.some((p) => p.slot && p.side === 2)) && (
+                      <>
+                        <span className="label muted">Time B</span>
+                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => p.slot && p.side === 2)} label="Time B" />
+                      </>
+                    )}
+                    {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
+                  </section>
+
+                  <TeamRoster
+                    players={lineup}
+                    meId={user?.id}
+                    rosterHead={rosterHead}
+                    sheets={sheets}
+                    teamId={team.id}
+                    teamName={team.name}
+                    positions={config.positions}
+                    savePositions={setPositions}
+                  />
+                </div>
+              )}
+            </>
+              </details>
+              <details className="fold" open={focus === 'jogo'}>
+                <summary>
+                  <span className="label accent">Próximo jogo</span>
+                  <span className="small muted">{live ? gameTitle(live.starts_at, now) : 'Sem jogo marcado'}</span>
+                </summary>
             <>
               {canManage && game?.phase === 'open' && pushConfigured() && (
                 <div className="section">
@@ -420,21 +503,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   Fotos do time
                 </Link>
               </div>
-              {hasDraw && (
-                <div className="section">
-                  <Link className="btn btn-block" href={`${base}?ver=times`} style={{ minHeight: 44 }}>
-                    {canManage ? 'Sortear os times' : 'Ver times sorteados'}
-                  </Link>
-                </div>
-              )}
             </>
-          ) : view === 'times' ? (
+              </details>
+              <details className="fold" open={focus === 'sorteio'}>
+                <summary>
+                  <span className="label accent">Sorteio dos times</span>
+                  <span className="small muted">{saved ? 'Sorteio salvo' : canManage ? 'Sortear' : 'Ainda não há sorteio'}</span>
+                </summary>
             <>
               {hasDraw && (
                 <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
-                  <div className="section">
-                    <h2 className="headline-md">Sorteio dos times</h2>
-                  </div>
                   {saved && step !== 4 && (
                     <div className="section">
                       <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
@@ -469,7 +547,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                             </span>
                           }
                         >
-                          <p className="muted">Times do último sorteio. A escalação oficial está na aba Escalação.</p>
+                          <p className="muted">Times do último sorteio. A escalação oficial está no bloco Elenco.</p>
                         </DrawPitch>
                         <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
                       </>
@@ -479,78 +557,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               )}
               {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
             </>
-          ) : view === 'gestao' ? (
-            <section className="section">
-              <p className="muted">Ficha, convite, pagamentos e ajustes do time.</p>
-            </section>
-          ) : (
-            <>
-              {user && (
-                <GameStrip
-                  game={game}
-                  list={list}
-                  players={players}
-                  now={now}
-                  meId={user.id}
-                  canOpen={canManage && nextStep !== 1}
-                  save={markPresence.bind(null, team.id)}
-                />
-              )}
-              {canManage ? (
-                <LineupBoard
-                  teamId={team.id}
-                  lineupTwo={team.lineup_two}
-                  teamName={team.name}
-                  players={lineup}
-                  meId={user.id}
-                  actions={{
-                    move: moveToSlot,
-                    positions: setPositions,
-                    number: setNumber,
-                    remove: removeMember,
-                    formation: saveTeamFormation,
-                    two: setLineupTwo,
-                    // Só o dono escolhe os administradores do time (D-14): para os outros a ação nem chega ao navegador.
-                    ...(isOwner ? { manager: setManager } : {}),
-                  }}
-                  who="dono"
-                  legend={legend}
-                  rosterHead={rosterHead}
-                  sheets={sheets}
-                  sport={config}
-                  teamFormation={team.formation}
-                  sportFormation={sport.formation}
-                  game={live ? { list, reserves: live.reserves } : undefined}
-                />
-              ) : (
-                <div className="board">
-                  <section className="section strong tinted">
-                    <div className="row between">
-                      {legend}
-                      <span className="label muted num">{formationNote(team.formation, sport.formation)}</span>
-                    </div>
-                    <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => !p.slot || p.side !== 2)} label={team.lineup_two || players.some((p) => p.slot && p.side === 2) ? 'Time A' : undefined} />
-                    {(team.lineup_two || players.some((p) => p.slot && p.side === 2)) && (
-                      <>
-                        <span className="label muted">Time B</span>
-                        <Pitch lines={config.lines} goalkeeper={config.goalkeeper} shape={config.shape} suggest={config.suggest} players={lineup.filter((p) => p.slot && p.side === 2)} label="Time B" />
-                      </>
-                    )}
-                    {starters === 0 && <p className="muted">Ninguém foi escalado como titular ainda.</p>}
-                  </section>
-
-                  <TeamRoster
-                    players={lineup}
-                    meId={user?.id}
-                    rosterHead={rosterHead}
-                    sheets={sheets}
-                    teamId={team.id}
-                    teamName={team.name}
-                    positions={config.positions}
-                    savePositions={setPositions}
-                  />
-                </div>
-              )}
+              </details>
             </>
           )}
         </div>

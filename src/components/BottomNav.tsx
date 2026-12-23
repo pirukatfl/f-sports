@@ -57,7 +57,7 @@ export async function BottomNav({ current, teamId }: Props) {
     <nav className="bottomnav" aria-label="Navegação principal">
       <Link href={campinho} {...cur('campinho')}>
         <BallIcon />
-        <span className="label">Campinho</span>
+        <span className="label">Meu time</span>
       </Link>
       <Link href="/times" {...cur('times')}>
         <TeamsIcon />
