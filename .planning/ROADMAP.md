@@ -339,10 +339,10 @@ Plans:
 Plans:
 **Wave 1**
 - [ ] 11-01-PLAN.md — banco: conta, token no Vault e publicações em etapas; prova local e 11-verify.sql — wave 1
-- [ ] 11-02-PLAN.md — três Edge Functions que falam com a Meta, com os passos testados — wave 1
+- [ ] 11-02-PLAN.md — duas Edge Functions que falam com a Meta (Unified Login), com os passos testados — wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 11-03-PLAN.md — [BLOCKING] páginas de privacidade e termos; você configura o app da Meta e o Supabase — wave 2
+- [ ] 11-03-PLAN.md — [BLOCKING] páginas de privacidade e termos; você configura a Meta (pode começar antes) e o Supabase — wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 11-04-PLAN.md — conectar, publicar e acompanhar na tela de fotos — wave 3
