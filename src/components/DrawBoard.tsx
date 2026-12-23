@@ -98,7 +98,7 @@ export function DrawBoard({
   const drawRef = useRef<HTMLButtonElement>(null);
 
   const shown = preview ?? saved;
-  // Com um sorteio na tela, o campinho é o dele: a escalação do time se esconde (ver DrawStage).
+  // Com um sorteio na tela, o campinho é o dele: o campinho da escalação se esconde e o elenco continua (ver DrawStage).
   useDrawOnStage(shown !== null);
   const roster = [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const answers = new Map(game?.list.map((p) => [p.user_id, p]));

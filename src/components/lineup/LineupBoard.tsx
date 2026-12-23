@@ -10,6 +10,7 @@ import { CROWN_LABEL, Crown, Crowned } from '@/components/Crown';
 import { Pitch } from '@/components/Pitch';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { PositionsEditor } from '@/components/PositionsEditor';
+import { useDrawActive } from '@/components/DrawStage';
 import { RosterPanel } from '@/components/RosterPanel';
 import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
@@ -142,6 +143,8 @@ export function LineupBoard({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
   const rosterHeadRef = useRef<HTMLDivElement>(null);
+  // Com um sorteio na tela o campinho é o dele: o da escalação se esconde, e o elenco abaixo continua.
+  const drawing = useDrawActive();
   const openerRef = useRef<Element | null>(null);
   const focusSlot = useRef<number | null>(null);
   const formationRef = useRef<HTMLDivElement>(null);
@@ -348,7 +351,7 @@ export function LineupBoard({
   return (
     <>
       <div className="board">
-      <section className="section strong tinted" {...boardProps}>
+      <section className="section strong tinted" hidden={drawing} {...boardProps}>
         <div className="row between">
           {legend}
           <div className="row">

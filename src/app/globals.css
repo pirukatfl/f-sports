@@ -118,6 +118,7 @@ button, input, select { font: inherit; color: inherit; }
 .section { padding: var(--gm); display: flex; flex-direction: column; gap: var(--gm); border-bottom: 1px solid var(--outline-variant); }
 .section.strong { border-bottom-color: var(--on-surface); }
 .section.tinted { background: var(--surface-container); }
+.section[hidden] { display: none; }
 .section:last-child { border-bottom: 0; }
 @media (min-width: 1024px) { .section.roomy { padding: var(--gxl); } }
 .stack { display: flex; flex-direction: column; gap: var(--gm); }
