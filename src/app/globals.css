@@ -725,6 +725,19 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .bench .spot { position: relative; transform: none; }
 .bench .spot.sel::before { top: -12px; }
 .bench .muted { color: var(--pitch-line); }
+/* Campinho em pé com os bancos de reservas em pé ao lado (sorteio: Time A à esquerda e Time B à direita; escalação: um banco à direita).
+   Abaixo de 640px não sobra largura para o campinho ficar legível: o campinho vem primeiro e os bancos embaixo, em linha. */
+.field { display: flex; flex-direction: column; gap: var(--gm); }
+.field-pitch { order: -1; min-width: 0; }
+@media (min-width: 640px) {
+  .field { flex-direction: row; align-items: start; gap: var(--gs); }
+  .field-pitch { order: 0; flex: 1; }
+  .field-side { flex: none; width: 96px; align-self: stretch; display: flex; flex-direction: column; text-align: center; }
+  .field-side > .stack-xs { flex: 1; display: flex; flex-direction: column; }
+  .field-side .bench { flex: 1; flex-direction: column; flex-wrap: nowrap; align-items: center; padding: var(--gs); min-height: 0; }
+  .field-side .bench .spot .name { max-width: 76px; }
+}
+@media (min-width: 1024px) { .field-side { width: 108px; } }
 
 /* Uso no celular: esqueletos, avatares dos confirmados, próximo passo e aviso de instalação. */
 .bone { border-radius: var(--r-md); background: var(--surface-container); }

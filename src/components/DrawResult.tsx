@@ -34,6 +34,7 @@ export function DrawPitch({
   status,
   children,
   edit,
+  benches,
   enter,
   ...result
 }: Result & {
@@ -45,6 +46,8 @@ export function DrawPitch({
   enter?: number;
   /** Nota abaixo do campinho. */
   children?: React.ReactNode;
+  /** Bancos editáveis, em pé ao lado do campinho (esquerda = Time A, direita = Time B; com um time só, o da direita). */
+  benches?: { a?: React.ReactNode; b?: React.ReactNode };
   /** Quem administra mexe no sorteio: vagas viram botões e alvos de arraste (Time B = vaga + 100). */
   edit?: {
     selectedId: string | null;
@@ -55,6 +58,10 @@ export function DrawPitch({
   const lines = parseFormation(formation);
   const { teams, out } = sidesOf(result);
   const [home, away] = teams;
+  // Bancos ao lado do campinho, um de cada lado; só leitura, são os do sorteio. As reservas de ninguém ficam embaixo.
+  const flankA = edit ? benches?.a : away && <StaticBench title="Banco do Time A" list={home.bench} shape={shape} />;
+  const flankB = edit ? benches?.b : away && <StaticBench title="Banco do Time B" list={away.bench} shape={shape} />;
+  const side = (node: React.ReactNode) => (node ? <div className="field-side">{node}</div> : null);
   const balance = away ? balanceText(home.average, away.average) : null;
   return (
     <section className="section strong tinted">
@@ -72,6 +79,9 @@ export function DrawPitch({
           <span className="label muted num">Formação {formation}</span>
         </div>
       </div>
+      <div className="field">
+        {side(flankA)}
+        <div className="field-pitch">
       {lines && edit && (
         <Pitch
           key={enter}
@@ -111,9 +121,11 @@ export function DrawPitch({
           }
         />
       )}
+        </div>
+        {side(flankB)}
+      </div>
       {balance && <p className="num" style={{ fontWeight: 500 }}>{balance}</p>}
-      {/* Só leitura: os bancos aparecem aqui; quem administra recebe os bancos editáveis em `children`. */}
-      {!edit && teams.map((t) => <StaticBench key={t.name} title={`Banco do ${t.name}`} list={t.bench} shape={shape} />)}
+      {/* Só leitura: as reservas de ninguém aparecem aqui; quem administra recebe as dele em `children`. */}
       {!edit && <StaticBench title="Reservas" list={out} shape={shape} />}
       {children}
     </section>
