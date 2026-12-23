@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { shapeOf } from '@/lib/courts';
-import { firstName, goalBlock } from '@/lib/lineup';
+import { alsoPlays, firstName, goalBlock } from '@/lib/lineup';
 import { useLineupDrag } from './lineup/useLineupDrag';
 import {
   DRAW_DONE,
@@ -90,6 +90,8 @@ export function DrawBoard({
   const [preview, setPreview] = useState<Preview | null>(null);
   // Jogador escolhido com um toque, para mandar a uma vaga ou trocar com outro.
   const [selected, setSelected] = useState<string | null>(null);
+  // Jogador com a ficha aberta na lista "Quem vai".
+  const [info, setInfo] = useState<string | null>(null);
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
   // Sorteios feitos nesta tela: cada um novo faz o time entrar em campo de novo (fase 6, D-07). Abrir a página = 0.
@@ -436,52 +438,69 @@ export function DrawBoard({
           ))}
         </fieldset>
 
-        <details>
-          <summary className="num" style={{ fontWeight: 500, paddingBlock: 12, cursor: 'pointer' }}>
-            Quem vai jogar ({present.length} de {players.length})
-          </summary>
-          <div className="stack" style={{ gap: 'var(--gs)' }}>
-            <p className="muted">
-              {byList
-                ? 'Começa com quem confirmou. Mudar aqui vale só para este sorteio, não muda a lista do jogo.'
-                : 'Desmarque quem não vem hoje.'}{' '}
-              Sem nota conta como {START}.
-            </p>
-            <div className="row">
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), starts)}>
-                {byList ? 'Só os confirmados' : 'Marcar todos'}
-              </button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), () => false)}>
-                Desmarcar todos
-              </button>
-            </div>
-            <fieldset style={plainFieldset}>
-              <legend className="sr-only">Presença</legend>
-              {roster.map((p) => (
-                <label key={p.user_id} className="check" style={{ display: 'flex' }}>
-                  <input
-                    type="checkbox"
-                    style={{ flex: 'none' }}
-                    checked={comes(p.user_id)}
-                    onChange={(e) => mark([p.user_id], () => e.target.checked)}
-                  />
-                  <Avatar src={p.avatar_url} name={p.name} size="sm" club={p.club} />
-                  <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
-                  {!starts(p.user_id) && (
-                    <span className="tag tag-outline">{absence(answers.get(p.user_id))}</span>
-                  )}
-                  {p.source && <span className="tag tag-outline">{SOURCE_LABEL[p.source]}</span>}
-                  <span className="num">{fmt(p.overall)}</span>
-                </label>
-              ))}
-            </fieldset>
+        {/* A lista do elenco com um "vai / não vai" por jogador. Tocar no nome mostra posição, número e nota. As marcas valem só para este sorteio. */}
+        <div className="stack" style={{ gap: 'var(--gs)' }}>
+          <span className="label muted num">{`Quem vai · ${present.length} de ${players.length}`}</span>
+          <p className="muted">
+            {byList
+              ? 'Começa com quem confirmou. Mudar aqui vale só para este sorteio, não muda a lista do jogo.'
+              : 'Desmarque quem não vem hoje.'}{' '}
+            Sem nota conta como {START}. Toque no nome para ver a posição.
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), starts)}>
+              {byList ? 'Só os confirmados' : 'Marcar todos'}
+            </button>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), () => false)}>
+              Desmarcar todos
+            </button>
           </div>
-        </details>
+          <ul className="list" aria-label="Quem vai jogar">
+            {roster.map((p) => {
+              const open = info === p.user_id;
+              const main = config.positions.find((k) => k.key === p.position)?.label ?? p.position;
+              return (
+                <li key={p.user_id}>
+                  <div className="item" style={{ justifyContent: 'flex-start' }}>
+                    <input
+                      type="checkbox"
+                      style={{ flex: 'none', width: 24, height: 24 }}
+                      aria-label={`${p.name} vai jogar`}
+                      checked={comes(p.user_id)}
+                      onChange={(e) => mark([p.user_id], () => e.target.checked)}
+                    />
+                    <button
+                      type="button"
+                      className="row grow"
+                      style={{ minWidth: 0, minHeight: 44, flexWrap: 'nowrap', textAlign: 'left' }}
+                      aria-expanded={open}
+                      onClick={() => setInfo(open ? null : p.user_id)}
+                    >
+                      <Avatar src={p.avatar_url} name={p.name} size="sm" club={p.club} />
+                      <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
+                      {p.position && <span className="tag tag-soft">{p.position}</span>}
+                      {!starts(p.user_id) && <span className="tag tag-outline">{absence(answers.get(p.user_id))}</span>}
+                      <span className="num">{fmt(p.overall)}</span>
+                    </button>
+                  </div>
+                  {open && (
+                    <div className="item stack-xs" style={{ alignItems: 'flex-start', background: 'var(--surface-low)' }}>
+                      <span>{main ? `Posição: ${main}.` : 'Sem posição principal.'}</span>
+                      {alsoPlays(p.extra) && <span className="muted">{alsoPlays(p.extra)}</span>}
+                      {p.number != null && <span className="muted">{`Camisa ${p.number}.`}</span>}
+                      <span className="muted">{`Nota ${fmt(p.overall)}${p.source ? ` · ${SOURCE_LABEL[p.source]}` : ''}.`}</span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
         {few && <p className="muted" id="sorteio-pouca-gente">{DRAW_FEW}</p>}
         {game && !few && !byList && (
           <p className="muted">
-            Ainda há menos de 2 confirmados, então o elenco todo entra no sorteio. Desmarque quem não vem em Quem vai jogar.
+            Ainda há menos de 2 confirmados, então o elenco todo entra no sorteio. Desmarque quem não vem em Quem vai.
           </p>
         )}
         {/* Região sempre montada: um role="status" que já nasce com texto costuma não ser lido. */}
