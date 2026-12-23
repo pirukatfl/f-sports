@@ -79,6 +79,20 @@ export function PlaceMap({
       });
       map.current = m;
       sync();
+      // Jogo salvo só com o nome do local (sem pin): parte da busca pelo nome, como se a pessoa a tivesse feito.
+      const name = live.current.place.trim();
+      if (!start && name.length >= 3) {
+        try {
+          const res = await fetch(searchUrl(name), { headers: { Accept: 'application/json' } });
+          const [hit] = res.ok ? parsePlaces(await res.json()) : [];
+          if (hit && !gone && !live.current.pin) {
+            m.setView([hit.lat, hit.lon], 16);
+            live.current.onPin({ lat: hit.lat, lng: hit.lon });
+          }
+        } catch {
+          /* fica no mapa do Brasil: a pessoa busca ou toca */
+        }
+      }
     })();
     return () => {
       gone = true;
@@ -189,7 +203,7 @@ export function PlaceMap({
         style={{ position: 'relative', zIndex: 0, isolation: 'isolate', height: 280, width: '100%', border: '1px solid var(--on-surface)', borderRadius: 'var(--r-md)', overflow: 'hidden' }}
       />
       <div className="row between">
-        <p className="muted small">{pin ? 'Pin no mapa. Arraste para ajustar.' : 'Toque no mapa para pôr o pin.'}</p>
+        <p className="muted small">{pin ? 'Pin no mapa. Arraste para ajustar; confira se é o lugar certo.' : 'Toque no mapa para pôr o pin.'}</p>
         {pin && (
           <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} aria-disabled={disabled || undefined} onClick={() => !disabled && onPin(null)}>
             Tirar o pin
