@@ -466,7 +466,7 @@ export function DrawBoard({
           <p className="muted">
             {preview && !isPending
               ? 'Não deu para salvar. Salvar troca o sorteio que o time vê; a escalação não muda.'
-              : 'O time vê este sorteio na aba Jogo até o fim do dia do jogo. No dia seguinte ele some e dá para sortear de novo.'}
+              : 'O time vê este sorteio no bloco Sorteio até o fim do dia do jogo. No dia seguinte ele some e dá para sortear de novo.'}
           </p>
         )}
       </section>

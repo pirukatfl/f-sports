@@ -930,3 +930,7 @@ div.spot, button.spot { min-width: 44px; }
 /* Pin do local do jogo no mapa (PlaceMap). Arte própria, parada: sem movimento. */
 .map-pin-wrap { background: none; border: 0; }
 .map-pin { display: block; width: 22px; height: 22px; margin: 3px; background: var(--accent); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); outline: 1px solid var(--on-surface); }
+
+/* Tela do time: elenco, jogo e sorteio em blocos recolhíveis (só um abre por vez pelo endereço). */
+.fold > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--gs); flex-wrap: wrap; min-height: 48px; padding: var(--gs) var(--gm); border-top: 1px solid var(--on-surface); cursor: pointer; }
+.fold > summary:hover { background: var(--surface-container); }
