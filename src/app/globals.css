@@ -350,7 +350,7 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 /* Formação cheia: 5+ colunas ou linha com 4+; --depth = maior linha (64px por jogador). */
 .pitch.dense { min-height: max(260px, calc(min(var(--depth) - 2, 1) * var(--tall-dense)), calc(var(--depth) * 76px)); container-type: inline-size; }
 .spot { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-/* --x = ao longo do campo (0 = o próprio gol), --y = de lado a lado (Pitch). Deitado aqui; em pé no celular (abaixo). */
+/* --x = ao longo do campo (0 = o próprio gol), --y = de lado a lado (Pitch). Em pé: ver o bloco "Campinho em pé" abaixo. */
 .pitch .spot { left: var(--x); top: var(--y); }
 .spot .dot, .ghost .dot {
   width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
@@ -576,51 +576,54 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .spot.home .name { background: var(--team-home); color: #fff; }
 .spot.away .name { background: var(--team-away); color: #fff; }
 
-/* Celular: campinho em pé. O próprio gol fica embaixo e o time ataca para cima; com dois times, A embaixo e B em cima.
+/* Campinho em pé em qualquer tela (celular e desktop). O próprio gol fica embaixo e o time ataca para cima; com dois times, A embaixo e B em cima.
    As vagas trocam de eixo (--x vira altura, --y vira largura) e cada traço da quadra é redesenhado girado.
    A altura mínima segue as linhas da formação (--cols), não mais a maior linha: elas agora se empilham. */
-@media (max-width: 639px) {
-  .pitch .spot { left: var(--y); top: calc(100% - var(--x)); }
-  .pitch, .pitch.dense { aspect-ratio: 3 / 5; min-height: max(360px, calc((var(--cols, 4) - 1) * 126px)); }
-  .pitch.campo, .pitch.society, .pitch.futebol_areia { aspect-ratio: 2 / 3; }
-  .pitch.basquete { aspect-ratio: 15 / 26; }
-  .pitch.duo { aspect-ratio: 9 / 16; min-width: 0; min-height: max(520px, calc((var(--cols, 8) - 2) * 97px)); }
-  .plate { padding-block: var(--section); }
-  .plate .pitch { width: min(100%, 200px); min-height: 0; }
+.pitch .spot { left: var(--y); top: calc(100% - var(--x)); }
+.pitch, .pitch.dense { aspect-ratio: 3 / 5; min-height: max(360px, calc((var(--cols, 4) - 1) * 126px)); }
+.pitch.campo, .pitch.society, .pitch.futebol_areia { aspect-ratio: 2 / 3; }
+.pitch.basquete { aspect-ratio: 15 / 26; }
+.pitch.duo { aspect-ratio: 9 / 16; min-width: 0; min-height: max(520px, calc((var(--cols, 8) - 2) * 97px)); }
+.plate { padding-block: var(--section); }
+.plate .pitch { width: min(100%, 200px); min-height: 0; }
 
-  .pitch .line { inset: auto; border-width: 0; transform: none; margin: 0; }
-  .pitch .mid { inset-inline: 0; top: 50%; border-top-width: 2px; }
-  .pitch .circle { top: 50%; left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
-  .pitch.campo .circle, .pitch.society .circle, .pitch.basquete .circle { width: 24%; height: auto; }
-  .pitch .box { left: 50%; width: 112px; height: 40px; transform: translateX(-50%); border-width: 2px; }
-  .pitch.campo .box, .pitch.society .box { width: 56%; height: 12%; }
-  /* Os lados .l/.r do desenho deitado têm mais peso que .pitch .line: cada um repõe left/right aqui. */
-  .pitch .box.l, .pitch .goal.l, .pitch .key.l, .pitch .six.l, .pitch .nine.l { left: 50%; bottom: 0; border-bottom-width: 0; }
-  .pitch .box.r, .pitch .goal.r, .pitch .key.r, .pitch .six.r, .pitch .nine.r { left: 50%; right: auto; top: 0; border-top-width: 0; }
-  .pitch.quadra .box.l, .pitch .six.l, .pitch .nine.l { border-radius: 999px 999px 0 0; }
-  .pitch.quadra .box.r, .pitch .six.r, .pitch .nine.r { border-radius: 0 0 999px 999px; }
-  .pitch .goal { left: 50%; width: 28%; height: 4%; transform: translateX(-50%); border-width: 2px; }
-  .pitch.handebol .goal { width: 15%; height: 1.5%; }
-  .pitch .net { inset-inline: 0; top: 50%; margin-top: -3px; border-top: 6px dashed var(--pitch-line); }
-  .pitch .net.r { inset-inline: 0; top: 0; margin-top: 0; }
-  .pitch .net::before, .pitch .net::after { top: -3px; bottom: auto; left: 0; width: 8px; height: 12px; }
-  .pitch .net::after { left: auto; right: 0; }
-  .pitch .atk { inset-inline: 0; border-top-width: 2px; }
-  .pitch .atk.l { left: 0; top: 66.67%; }
-  .pitch .atk.r { left: 0; top: 33.33%; }
-  .pitch .atk.solo { left: 0; top: 40%; }
-  .pitch .key { left: 50%; width: 32.7%; height: 19%; transform: translateX(-50%); border-width: 2px; }
-  .pitch .arc { left: 50%; width: 90%; height: auto; transform: translate(-50%, -50%); border-width: 2px; }
-  .pitch .arc.l, .pitch .hoop.l { left: 50%; top: 95.5%; }
-  .pitch .arc.r, .pitch .hoop.r { left: 50%; top: 4.5%; }
-  .pitch .hoop { left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
-  .pitch .hoop::before { top: auto; right: auto; left: 50%; width: 28px; height: 2px; margin: 0 0 0 -14px; }
-  .pitch .hoop.l::before, .pitch .hoop.r::before { left: 50%; right: auto; margin: 0 0 0 -14px; }
-  .pitch .hoop.l::before { top: 100%; margin-top: 4px; }
-  .pitch .hoop.r::before { bottom: 100%; margin-bottom: 4px; }
-  .pitch .six, .pitch .nine { left: 50%; transform: translateX(-50%); border-width: 2px; }
-  .pitch .six { width: 75%; height: 12%; }
-  .pitch .nine { width: 105%; height: 18%; }
+.pitch .line { inset: auto; border-width: 0; transform: none; margin: 0; }
+.pitch .mid { inset-inline: 0; top: 50%; border-top-width: 2px; }
+.pitch .circle { top: 50%; left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
+.pitch.campo .circle, .pitch.society .circle, .pitch.basquete .circle { width: 24%; height: auto; }
+.pitch .box { left: 50%; width: 112px; height: 40px; transform: translateX(-50%); border-width: 2px; }
+.pitch.campo .box, .pitch.society .box { width: 56%; height: 12%; }
+/* Os lados .l/.r do desenho deitado têm mais peso que .pitch .line: cada um repõe left/right aqui. */
+.pitch .box.l, .pitch .goal.l, .pitch .key.l, .pitch .six.l, .pitch .nine.l { left: 50%; bottom: 0; border-bottom-width: 0; }
+.pitch .box.r, .pitch .goal.r, .pitch .key.r, .pitch .six.r, .pitch .nine.r { left: 50%; right: auto; top: 0; border-top-width: 0; }
+.pitch.quadra .box.l, .pitch .six.l, .pitch .nine.l { border-radius: 999px 999px 0 0; }
+.pitch.quadra .box.r, .pitch .six.r, .pitch .nine.r { border-radius: 0 0 999px 999px; }
+.pitch .goal { left: 50%; width: 28%; height: 4%; transform: translateX(-50%); border-width: 2px; }
+.pitch.handebol .goal { width: 15%; height: 1.5%; }
+.pitch .net { inset-inline: 0; top: 50%; margin-top: -3px; border-top: 6px dashed var(--pitch-line); }
+.pitch .net.r { inset-inline: 0; top: 0; margin-top: 0; }
+.pitch .net::before, .pitch .net::after { top: -3px; bottom: auto; left: 0; width: 8px; height: 12px; }
+.pitch .net::after { left: auto; right: 0; }
+.pitch .atk { inset-inline: 0; border-top-width: 2px; }
+.pitch .atk.l { left: 0; top: 66.67%; }
+.pitch .atk.r { left: 0; top: 33.33%; }
+.pitch .atk.solo { left: 0; top: 40%; }
+.pitch .key { left: 50%; width: 32.7%; height: 19%; transform: translateX(-50%); border-width: 2px; }
+.pitch .arc { left: 50%; width: 90%; height: auto; transform: translate(-50%, -50%); border-width: 2px; }
+.pitch .arc.l, .pitch .hoop.l { left: 50%; top: 95.5%; }
+.pitch .arc.r, .pitch .hoop.r { left: 50%; top: 4.5%; }
+.pitch .hoop { left: 50%; transform: translate(-50%, -50%); border-width: 2px; }
+.pitch .hoop::before { top: auto; right: auto; left: 50%; width: 28px; height: 2px; margin: 0 0 0 -14px; }
+.pitch .hoop.l::before, .pitch .hoop.r::before { left: 50%; right: auto; margin: 0 0 0 -14px; }
+.pitch .hoop.l::before { top: 100%; margin-top: 4px; }
+.pitch .hoop.r::before { bottom: 100%; margin-bottom: 4px; }
+.pitch .six, .pitch .nine { left: 50%; transform: translateX(-50%); border-width: 2px; }
+.pitch .six { width: 75%; height: 12%; }
+.pitch .nine { width: 105%; height: 18%; }
+/* Telas largas: o campinho continua em pé, só não cresce até a largura da coluna. */
+@media (min-width: 640px) {
+  .pitch { max-width: 420px; margin-inline: auto; }
+  .plate .pitch { max-width: none; margin-inline: 0; }
 }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
@@ -765,7 +768,6 @@ div.spot, button.spot { min-width: 44px; }
 @keyframes bone { to { opacity: 0.45; } }
 @keyframes spot-land { from { opacity: 0; scale: 0.4; translate: 0 -40px; } }
 @keyframes spot-appear { from { opacity: 0; scale: 0.6; } }
-@keyframes pitch-in { from { clip-path: inset(0 100% 0 0 round var(--r-xl)); } to { clip-path: inset(0 round var(--r-xl)); } }
 @keyframes confetti-fall { from { opacity: 0; translate: 0 -12px; rotate: 0deg; } 8% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--fall); rotate: var(--spin); } }
 @keyframes type-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes stat-in { from { opacity: 0; translate: 0 40%; scale: 0.9; } }
@@ -827,9 +829,8 @@ div.spot, button.spot { min-width: 44px; }
   .picker { animation: slide-in var(--d-overlay) var(--ease-out) backwards; }
   @media (max-width: 1023px) { .picker { animation: sheet-up var(--d-overlay) var(--ease-drawer) backwards; } }
 
-  /* Campinho: se desenha ao abrir, do próprio gol para o ataque (em pé no celular, de baixo para cima). */
-  .pitch { animation: pitch-in var(--d-overlay) var(--ease-out) backwards; }
-  @media (max-width: 639px) { .pitch { animation-name: pitch-up; } }
+  /* Campinho: se desenha ao abrir, do próprio gol para o ataque (em pé, de baixo para cima). */
+  .pitch { animation: pitch-up var(--d-overlay) var(--ease-out) backwards; }
   /* Só leitura: os jogadores aparecem em onda logo depois. No editável não, porque as vagas remontam a cada toque. */
   .pitch[role='img']:not(.enter) .spot { animation: spot-appear var(--d-state) var(--ease-snap) backwards; animation-delay: calc(var(--d-press) + min(var(--i, 0), 10) * var(--d-stagger)); }
 
