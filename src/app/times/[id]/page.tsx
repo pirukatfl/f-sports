@@ -5,7 +5,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { DrawStageProvider, HideWhenDrawing } from '@/components/DrawStage';
 import { ScrollToBlock } from '@/components/ScrollToBlock';
 import { DrawBoard } from '@/components/DrawBoard';
-import { DrawPitch, DrawTeams } from '@/components/DrawResult';
+import { DrawPitch } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
 import { RemindButton } from '@/components/RemindButton';
 import { pushConfigured } from '@/lib/push';
@@ -524,7 +524,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                         >
                           <p className="muted">Times do último sorteio. A escalação oficial está no bloco Elenco.</p>
                         </DrawPitch>
-                        <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
                       </>
                     )
                   )}

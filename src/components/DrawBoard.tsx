@@ -30,7 +30,7 @@ import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
-import { DrawPitch, DrawTeams } from './DrawResult';
+import { DrawPitch } from './DrawResult';
 import { useDrawOnStage } from './DrawStage';
 
 /**
@@ -301,6 +301,7 @@ export function DrawBoard({
             >
               <span className="dot face">
                 <Avatar src={p.avatar_url} name={p.name} className="" />
+                <span className="no num">{fmt(p.overall)}</span>
               </span>
               <span className="name">{firstName(p.name)}</span>
             </button>
@@ -529,7 +530,6 @@ export function DrawBoard({
       </section>
       </div>
 
-      {shown && <DrawTeams key={rounds} enter={rounds > 0} picks={shown.picks} mode={shown.mode} players={players} />}
     </>
   );
 }
