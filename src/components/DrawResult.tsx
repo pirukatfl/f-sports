@@ -1,6 +1,8 @@
 import type { DragSource, DropTarget } from '@/lib/drag';
 import { balanceText, sideAverage, splitSides, type DrawMode, type DrawPick } from '@/lib/draw';
+import { shapeOf } from '@/lib/courts';
 import { parseFormation } from '@/lib/formation';
+import { firstName } from '@/lib/lineup';
 import { START, fmt } from '@/lib/ratings';
 import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
@@ -51,7 +53,9 @@ export function DrawPitch({
   };
 }) {
   const lines = parseFormation(formation);
-  const [home, away] = sidesOf(result).teams;
+  const { teams, out } = sidesOf(result);
+  const [home, away] = teams;
+  const balance = away ? balanceText(home.average, away.average) : null;
   return (
     <section className="section strong tinted">
       <div className="row between">
@@ -75,6 +79,7 @@ export function DrawPitch({
           lines={lines}
           goalkeeper={goalkeeper}
           shape={shape}
+          badge="score"
           suggest={{}}
           // Quem está selecionado nas reservas entra sem vaga: é o que faz as vagas vazias virarem destino.
           players={[
@@ -95,6 +100,7 @@ export function DrawPitch({
           lines={lines}
           goalkeeper={goalkeeper}
           shape={shape}
+          badge="score"
           suggest={{}}
           players={home.list}
           teams={{ away: away ? away.list : null }}
@@ -105,72 +111,32 @@ export function DrawPitch({
           }
         />
       )}
+      {balance && <p className="num" style={{ fontWeight: 500 }}>{balance}</p>}
+      {/* Só leitura: os bancos aparecem aqui; quem administra recebe os bancos editáveis em `children`. */}
+      {!edit && teams.map((t) => <StaticBench key={t.name} title={`Banco do ${t.name}`} list={t.bench} shape={shape} />)}
+      {!edit && <StaticBench title="Reservas" list={out} shape={shape} />}
       {children}
     </section>
   );
 }
 
-function PlayerRow({ player, slot }: { player: Player; slot?: number }) {
+/** Banco de reservas só para ler: foto, nome e pontuação, como no campinho. Sem reservas, não aparece. */
+function StaticBench({ title, list, shape }: { title: string; list: Player[]; shape: PitchShape }) {
+  if (list.length === 0) return null;
   return (
-    <li>
-      <div className="item">
-        {slot !== undefined && <span className="num muted">{String(slot).padStart(2, '0')}</span>}
-        <Avatar src={player.avatar_url} name={player.name} size="sm" club={player.club} />
-        <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{player.name}</span>
-        {player.position && <span className="tag tag-soft">{player.position}</span>}
-        <span className="num">{fmt(player.overall)}</span>
-      </div>
-    </li>
-  );
-}
-
-/** Os times em texto: tudo o que o campinho mostra por posição e cor também está aqui. */
-export function DrawTeams({ enter, ...result }: Result & { enter?: boolean }) {
-  const { teams, out } = sidesOf(result);
-  const balance = teams.length === 2 ? balanceText(teams[0].average, teams[1].average) : null;
-  const head = { background: 'var(--surface-low)' };
-  return (
-    <section className={enter ? 'section draw-teams enter' : 'section draw-teams'}>
-      {balance && <p className="num" style={{ fontWeight: 500 }}>{balance}</p>}
-      <div className="teams" style={{ alignItems: 'start' }}>
-        {teams.map((t) => (
-          <ul key={t.name} className="list" aria-label={t.name}>
-            <li>
-              <div className="item" style={head}>
-                <div className="stack-xs">
-                  <span className="row" style={{ flexWrap: 'nowrap' }}>
-                    <span className={`legend${t.color}`} style={{ flex: 'none' }} />
-                    <span className="label">{t.label}</span>
-                  </span>
-                  <span className="muted num">{`${t.list.length} ${t.list.length === 1 ? 'jogador' : 'jogadores'}${t.bench.length > 0 ? ` + ${t.bench.length} no banco` : ''}`}</span>
-                </div>
-                <span className="row" style={{ flexWrap: 'nowrap' }}>
-                  <span className="label muted">Média</span>
-                  <span className="headline-md num">{fmt(t.average)}</span>
-                </span>
-              </div>
-            </li>
-            {t.list.map((p) => <PlayerRow key={p.user_id} player={p} slot={p.slot} />)}
-            {t.bench.length > 0 && (
-              <>
-                <li>
-                  <div className="item" style={head}><span className="label num">{`Reservas do ${t.name} (${t.bench.length})`}</span></div>
-                </li>
-                {t.bench.map((p) => <PlayerRow key={p.user_id} player={p} />)}
-              </>
-            )}
-          </ul>
+    <div className="stack-xs">
+      <span className="label muted num">{`${title} · ${list.length}`}</span>
+      <div className={`bench ${shapeOf(shape)}`}>
+        {list.map((p) => (
+          <div key={p.user_id} className="spot">
+            <span className="dot face">
+              <Avatar src={p.avatar_url} name={p.name} className="" />
+              <span className="no num">{fmt(p.overall)}</span>
+            </span>
+            <span className="name">{firstName(p.name)}</span>
+          </div>
         ))}
-        {out.length > 0 && (
-          // Só quem não é banco de nenhum time (1 time com os melhores, ou sorteio antigo).
-          <ul className="list" aria-label={`Reservas (${out.length})`}>
-            <li>
-              <div className="item" style={head}><span className="label num">Reservas ({out.length})</span></div>
-            </li>
-            {out.map((p) => <PlayerRow key={p.user_id} player={p} />)}
-          </ul>
-        )}
       </div>
-    </section>
+    </div>
   );
 }

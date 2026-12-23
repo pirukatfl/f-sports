@@ -844,7 +844,6 @@ div.spot, button.spot { min-width: 44px; }
      e na entrada. O campo se desenha, e os jogadores caem nas vagas do gol para o ataque, Time A e B juntos. */
   .pitch.enter .spot { animation: spot-land var(--d-moment) var(--ease-snap) both; animation-delay: calc(var(--d-press) + min(var(--i, 0), 8) * var(--d-stagger)); }
   .pitch.enter .spot.empty { animation-name: spot-appear; }
-  .draw-teams.enter { animation: page-in var(--d-overlay) var(--ease-out) both; animation-delay: var(--d-moment); }
 
   /* Avisos e confirmações (D-08): caem de onde nascem, com sobra. */
   .toast { animation: rise-in var(--d-state) var(--ease-snap) backwards; }

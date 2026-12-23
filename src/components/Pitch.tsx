@@ -5,6 +5,7 @@ import { firstName, spotLabel } from '@/lib/lineup';
 import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { Crown } from './Crown';
+import { fmt } from '@/lib/ratings';
 
 /** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
@@ -27,6 +28,7 @@ export function Pitch({
   duo,
   label,
   enter,
+  badge = 'number',
 }: {
   lines: number[];
   goalkeeper: boolean;
@@ -45,6 +47,8 @@ export function Pitch({
   /** Entrada em campo (fase 6, D-07/D-09): os jogadores caem nas vagas em onda, do gol para o ataque.
    *  Só no sorteio novo e na placa do login; quem usa remonta o campinho (key) para repetir. */
   enter?: boolean;
+  /** O que vai na etiqueta do jogador: o número da camisa (escalação) ou a pontuação (sorteio). */
+  badge?: 'number' | 'score';
 }) {
   const spots = formationSpots(lines, goalkeeper);
   const dense = isDense(lines, goalkeeper);
@@ -83,7 +87,11 @@ export function Pitch({
         <span className="dot face">
           <Avatar src={p.avatar_url} name={p.name} className="" />
           {p.crown && <Crown kind="partida" />}
-          {p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>}
+          {badge === 'score' ? (
+            <span className="no num">{fmt(p.overall)}</span>
+          ) : (
+            p.number != null && <span className="no num">{String(p.number).padStart(2, '0')}</span>
+          )}
         </span>
       ) : (
         <span className="dot">{vacant}</span>
