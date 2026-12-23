@@ -2,6 +2,7 @@ import type { ClubMini } from '@/lib/types';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { CampoToggle } from '@/components/CampoToggle';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
@@ -340,11 +341,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </section>
           ) : (
             <>
-              <details className="fold" open={focus === 'elenco'}>
+              <details className="fold" open={focus !== 'jogo'}>
                 <summary>
-                  <span className="label accent">Elenco e escalação</span>
-                  <span className="small muted">{`${starters} de ${spotsTotal} escalados`}</span>
+                  <span className="label accent">Campinho</span>
+                  <span className="small muted">{`${starters} de ${spotsTotal} escalados${saved ? ' · sorteio salvo' : ''}`}</span>
                 </summary>
+                <CampoToggle
+                  initial={focus === 'sorteio' ? 'sorteio' : 'escalacao'}
+                  sorteioLabel="Sorteio do dia"
+                  escalacao={
             <>
               {user && (
                 <GameStrip
@@ -413,6 +418,57 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 </div>
               )}
             </>
+                  }
+                  sorteio={
+            <>
+              {hasDraw && (
+                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
+                  {saved && step !== 4 && (
+                    <div className="section">
+                      <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
+                      <a className="btn btn-block" href={`${base}/cartaz`} download="times-sorteados.png" style={{ minHeight: 44, marginTop: 'var(--gs)' }}>
+                        Baixar cartaz dos times
+                      </a>
+                    </div>
+                  )}
+                  {canManage ? (
+                    <DrawBoard
+                      players={players}
+                      sport={sport}
+                      config={config}
+                      saved={saved}
+                      save={saveDraw.bind(null, team.id)}
+                      game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: `${base}?ver=jogo#jogo` } : undefined}
+                      classic={gameIsClassic && teamClassic?.a && teamClassic.b ? { a: teamClassic.a.key, b: teamClassic.b.key } : null}
+                    />
+                  ) : (
+                    saved && (
+                      <>
+                        <DrawPitch
+                          picks={saved.picks}
+                          mode={saved.mode}
+                          formation={saved.formation}
+                          goalkeeper={saved.goalkeeper}
+                          shape={sport.shape}
+                          players={players}
+                          status={
+                            <span className="tag tag-soft num">
+                              Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
+                            </span>
+                          }
+                        >
+                          <p className="muted">Times do último sorteio. A escalação oficial está no bloco Elenco.</p>
+                        </DrawPitch>
+                        <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
+                      </>
+                    )
+                  )}
+                </div>
+              )}
+              {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
+            </>
+                  }
+                />
               </details>
               <details className="fold" open={focus === 'jogo'}>
                 <summary>
@@ -503,59 +559,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   Fotos do time
                 </Link>
               </div>
-            </>
-              </details>
-              <details className="fold" open={focus === 'sorteio'}>
-                <summary>
-                  <span className="label accent">Sorteio dos times</span>
-                  <span className="small muted">{saved ? 'Sorteio salvo' : canManage ? 'Sortear' : 'Ainda não há sorteio'}</span>
-                </summary>
-            <>
-              {hasDraw && (
-                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
-                  {saved && step !== 4 && (
-                    <div className="section">
-                      <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
-                      <a className="btn btn-block" href={`${base}/cartaz`} download="times-sorteados.png" style={{ minHeight: 44, marginTop: 'var(--gs)' }}>
-                        Baixar cartaz dos times
-                      </a>
-                    </div>
-                  )}
-                  {canManage ? (
-                    <DrawBoard
-                      players={players}
-                      sport={sport}
-                      config={config}
-                      saved={saved}
-                      save={saveDraw.bind(null, team.id)}
-                      game={live ? { id: live.game_id, startsAt: live.starts_at, list, href: `${base}?ver=jogo#jogo` } : undefined}
-                      classic={gameIsClassic && teamClassic?.a && teamClassic.b ? { a: teamClassic.a.key, b: teamClassic.b.key } : null}
-                    />
-                  ) : (
-                    saved && (
-                      <>
-                        <DrawPitch
-                          picks={saved.picks}
-                          mode={saved.mode}
-                          formation={saved.formation}
-                          goalkeeper={saved.goalkeeper}
-                          shape={sport.shape}
-                          players={players}
-                          status={
-                            <span className="tag tag-soft num">
-                              Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}
-                            </span>
-                          }
-                        >
-                          <p className="muted">Times do último sorteio. A escalação oficial está no bloco Elenco.</p>
-                        </DrawPitch>
-                        <DrawTeams picks={saved.picks} mode={saved.mode} players={players} />
-                      </>
-                    )
-                  )}
-                </div>
-              )}
-              {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
             </>
               </details>
             </>
