@@ -312,13 +312,10 @@ export function DrawBoard({
 
   return (
     <>
-      {!shown && (
-        <section className="section">
-          <p className="muted">Escolha o modo e toque em Sortear.</p>
-        </section>
-      )}
+      {/* Telas largas: as opções do sorteio à esquerda e o campinho com os jogadores à direita (CSS .draw-split). */}
+      <div className="draw-split">
       {shown && (
-        <div {...boardProps}>
+        <div className="draw-stage" {...boardProps}>
         <DrawPitch
           enter={rounds}
           picks={shown?.picks ?? []}
@@ -408,8 +405,9 @@ export function DrawBoard({
           document.body,
         )}
 
-      <section className="section">
+      <section className="section draw-options">
         {!shown && emptyNote && <p className="muted">{emptyNote}</p>}
+        {!shown && <p className="muted">Escolha o modo e toque em Sortear.</p>}
         <h2 className="label accent" tabIndex={-1} ref={titleRef}>Como sortear</h2>
         {game && (
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
@@ -529,6 +527,7 @@ export function DrawBoard({
           </p>
         )}
       </section>
+      </div>
 
       {shown && <DrawTeams key={rounds} enter={rounds > 0} picks={shown.picks} mode={shown.mode} players={players} />}
     </>

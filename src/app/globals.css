@@ -658,6 +658,12 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .board > .section:first-child { position: sticky; top: 49px; border-bottom: 0; border-right: 1px solid var(--on-surface); }
   .board > .section + .section { border-bottom: 0; }
 }
+/* Sorteio: opções à esquerda, campinho com os jogadores à direita (metade e metade); no celular, empilhado. */
+@media (min-width: 1200px) {
+  .draw-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .draw-split > .draw-stage { grid-column: 2; grid-row: 1; position: sticky; top: 49px; }
+  .draw-split > .draw-options { grid-column: 1; grid-row: 1; border-bottom: 0; border-right: 1px solid var(--on-surface); }
+}
 /* Meus times: cartões em grade em vez de uma lista estreita. */
 .list.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gs); border: 0; border-radius: 0; overflow: visible; }
 .list.cards > li { border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
