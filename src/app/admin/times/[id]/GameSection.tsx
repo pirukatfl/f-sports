@@ -41,6 +41,7 @@ export function GameSection({
         list={list}
         players={players}
         sport={config}
+        positions={config.positions}
         now={now}
         top={top}
         manage={{
