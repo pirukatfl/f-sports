@@ -686,6 +686,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .escala { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .escala :is(.board, #sorteio, .draw-split) { display: contents; }
   .escala > :not(.board, #sorteio), .escala #sorteio > .section, .escala .draw-options { grid-column: 1 / -1; }
+  .escala .draw-options { grid-row: auto; } /* .draw-split > .draw-options a prendia na linha 1, por cima do elenco */
   .escala .board > .section:first-child { grid-column: 2; grid-row: 1; border-right: 0; }
   .escala .board > .section + .section { grid-column: 1; grid-row: 1; border-right: 1px solid var(--on-surface); }
   .escala .draw-stage { grid-column: 2; grid-row: 1; }
