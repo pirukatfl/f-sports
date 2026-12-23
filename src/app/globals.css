@@ -679,6 +679,18 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .draw-split > .draw-stage { grid-column: 2; grid-row: 1; position: sticky; top: 49px; }
   .draw-split > .draw-options { grid-column: 1; grid-row: 1; border-bottom: 0; border-right: 1px solid var(--on-surface); }
 }
+/* Escalação e sorteio de quem administra, numa grade só: elenco à esquerda, campinho à direita (o da escalação ou o do sorteio,
+   nunca os dois) e "Como sortear" embaixo, na largura toda. .board, #sorteio e .draw-split deixam de ser caixas (contents) e
+   seus filhos entram direto na grade. Sem jogo ou sorteio, o campinho da escalação ocupa o lugar do sorteio. */
+@media (min-width: 1200px) {
+  .escala { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .escala :is(.board, #sorteio, .draw-split) { display: contents; }
+  .escala > :not(.board, #sorteio), .escala #sorteio > .section, .escala .draw-options { grid-column: 1 / -1; }
+  .escala .board > .section:first-child { grid-column: 2; grid-row: 1; border-right: 0; }
+  .escala .board > .section + .section { grid-column: 1; grid-row: 1; border-right: 1px solid var(--on-surface); }
+  .escala .draw-stage { grid-column: 2; grid-row: 1; }
+  .escala .draw-options { border-right: 0; border-top: 1px solid var(--on-surface); }
+}
 /* Meus times: cartões em grade em vez de uma lista estreita. */
 .list.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gs); border: 0; border-radius: 0; overflow: visible; }
 .list.cards > li { border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }

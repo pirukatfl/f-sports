@@ -419,6 +419,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <span className="small muted">{`${starters} de ${spotsTotal} escalados${saved ? ' · sorteio salvo' : ''}`}</span>
                 </summary>
             <DrawStageProvider>
+            {/* Telas largas, para quem administra: elenco à esquerda, campinho (o da escalação ou o do sorteio) à direita e "Como sortear" embaixo, na largura toda (CSS .escala). */}
+            <div className={canManage ? 'escala' : undefined}>
             <>
               {canManage ? (
                 <LineupBoard
@@ -528,6 +530,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               )}
               {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
             </>
+            </div>
             </DrawStageProvider>
               </details>
             </>
