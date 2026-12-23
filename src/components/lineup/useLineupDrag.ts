@@ -28,7 +28,8 @@ export function useLineupDrag({
 }: {
   disabled: boolean;
   onStart: () => void;
-  onDrop: (id: string, slot: number | null) => void;
+  /** `bench` só vem no sorteio, ao soltar no banco de um dos times (1 = A, 2 = B). */
+  onDrop: (id: string, slot: number | null, bench?: 1 | 2) => void;
 }) {
   const [drag, setDrag] = useState<{ id: string; from: number | null } | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
@@ -111,7 +112,8 @@ export function useLineupDrag({
     setTimeout(() => {
       swallow.current = false;
     }, 0);
-    if (target !== null) latest.current.onDrop(g.id, target === 'banco' ? null : target);
+    if (target === 'bancoA' || target === 'bancoB') latest.current.onDrop(g.id, null, target === 'bancoA' ? 1 : 2);
+    else if (target !== null) latest.current.onDrop(g.id, target === 'banco' ? null : target);
   }
 
   function down(e: React.PointerEvent<HTMLElement>, id: string, from: number | null) {

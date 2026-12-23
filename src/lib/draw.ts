@@ -366,15 +366,15 @@ export function drawStale(drawn: unknown, formation: string, goalkeeper: boolean
 
 /**
  * Ajuste à mão do sorteio: leva o jogador para `target` (vaga; Time B = vaga + 100, como em lib/sides; null = reservas).
- * Quem estava na vaga vai para o lugar antigo dele.
+ * Quem estava na vaga vai para o lugar antigo dele. `toBench` (1 = A, 2 = B) escolhe o banco de quem vai para as reservas.
  */
-export function movePick(picks: readonly DrawPick[], userId: string, target: number | null): DrawPick[] {
+export function movePick(picks: readonly DrawPick[], userId: string, target: number | null, toBench?: 1 | 2): DrawPick[] {
   const me = picks.find((p) => p.user_id === userId);
   if (!me) return [...picks];
   const side: DrawPick['side'] = target === null ? null : target > 100 ? 2 : 1;
   const slot = target === null ? null : target > 100 ? target - 100 : target;
   // Quem vai para as reservas fica no banco do time que deixou (ou no que já era o dele).
-  const bench = target === null ? (me.side ?? me.bench ?? null) : null;
+  const bench = target === null ? (toBench ?? me.side ?? me.bench ?? null) : null;
   const inherit = (to: DrawPick): DrawPick =>
     to.side === null ? { user_id: to.user_id, side: null, slot: null, ...(me.bench ? { bench: me.bench } : me.side ? { bench: me.side } : {}) } : to;
   return picks.map((p) => {

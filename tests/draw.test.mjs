@@ -606,3 +606,13 @@ test('toSavedDraw e parsePicks guardam o banco', () => {
   assert.deepEqual(saved.picks[1], { user_id: id(2), side: null, slot: null, bench: 2 });
   assert.deepEqual(parsePicks([{ user_id: id(1), side: 1, slot: 1 }, { user_id: id(2), side: null, slot: null, bench: 2 }])[1].bench, 2);
 });
+
+test('movePick: toBench escolhe o banco do time de quem vai para as reservas', () => {
+  const picks = [
+    { user_id: 'a', side: 1, slot: 1 },
+    { user_id: 'b', side: 2, slot: 1 },
+  ];
+  assert.deepEqual(movePick(picks, 'a', null, 2)[0], { user_id: 'a', side: null, slot: null, bench: 2 });
+  // Sem toBench, fica no banco do time que deixou.
+  assert.deepEqual(movePick(picks, 'a', null)[0], { user_id: 'a', side: null, slot: null, bench: 1 });
+});

@@ -70,7 +70,7 @@ export function GameStrip({
   const asking = live?.phase === 'open' && live.my_answer === null;
   const notice = live && asking && fullNotice(live);
   const openLink = canOpen && (
-    <Link href={`${base}?ver=jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Abrir jogo</Link>
+    <Link href={`${base}?ver=elenco#jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Abrir jogo</Link>
   );
 
   const going = players.filter((p) => list.some((x) => x.user_id === p.user_id && x.wait === 0 && x.answer !== 'out'));
@@ -107,7 +107,7 @@ export function GameStrip({
               {saving ? 'Salvando…' : mySituation(live)}
             </div>
             {!asking && (
-              <Link href={`${base}?ver=jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Ver jogo</Link>
+              <Link href={`${base}?ver=elenco#jogo`} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }} ref={linkRef}>Ver jogo</Link>
             )}
           </div>
           {notice && <p className="muted">{notice}</p>}

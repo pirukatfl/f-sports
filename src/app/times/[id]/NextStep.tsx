@@ -15,8 +15,8 @@ export function NextStep({ step, base, answered, callText, drawText }: {
   /** Times sorteados, prontos para o WhatsApp. */
   drawText: string;
 }) {
-  const link = (ver: string, label: string) => (
-    <Link className="btn btn-accent btn-block" href={`${base}?ver=${ver}`}>{label}</Link>
+  const link = (anchor: string, label: string) => (
+    <Link className="btn btn-accent btn-block" href={`${base}?ver=elenco#${anchor}`}>{label}</Link>
   );
   return (
     <section className="section tinted" style={{ gap: 'var(--gs)' }} aria-label="Próximo passo">
@@ -24,7 +24,7 @@ export function NextStep({ step, base, answered, callText, drawText }: {
       <h2 className="headline-md">{STEPS[step - 1]}</h2>
       {step === 1 && link('jogo', 'Abrir jogo')}
       {step === 2 && (answered ? <ShareButton text={callText} label="Chamar a galera" /> : link('jogo', 'Confirmar presença'))}
-      {step === 3 && link('times', 'Sortear times')}
+      {step === 3 && link('sorteio', 'Sortear times')}
       {step === 4 && <ShareButton text={drawText} label="Compartilhar times" />}
     </section>
   );
