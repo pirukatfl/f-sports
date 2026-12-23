@@ -38,6 +38,8 @@ import {
   type Presence,
   type PresenceResult,
 } from '@/lib/game';
+import { alsoPlays } from '@/lib/lineup';
+import { fmt } from '@/lib/ratings';
 import type { Player, SportConfig } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { ConfirmInline } from './ConfirmInline';
@@ -70,6 +72,7 @@ export function GameBoard({
   answer,
   manage,
   top,
+  positions = [],
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -86,6 +89,8 @@ export function GameBoard({
   manage?: Manage;
   /** Entra no começo do bloco "Próximo jogo" (a caixa do clássico). */
   top?: React.ReactNode;
+  /** Posições do esporte, para a ficha mostrar o nome por extenso; sem elas, a sigla. */
+  positions?: { key: string; label: string }[];
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -98,6 +103,8 @@ export function GameBoard({
   // O painel guarda também o jogo: quando ele acaba ou outro abre, a escolha deixa de valer, e não volta no jogo seguinte.
   const [editing, setEditing] = useState<string | null>(null);
   const [pick, setPick] = useState<{ game: string; user: string } | null>(null);
+  // Ficha aberta de quem não administra (quem administra a vê no painel de presença).
+  const [look, setLook] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const id = useId();
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -171,9 +178,9 @@ export function GameBoard({
   }
 
   /** O dono marca por alguém (D-03): um toque salva e fecha o painel; com erro, ele fica aberto. */
-  function markSelected(next: Answer | null) {
-    if (!manage || !live || !sel || isPending || (person?.answer ?? null) === next) return;
-    const { user_id, name } = sel;
+  function markFor(who: { user_id: string; name: string }, current: Answer | null, next: Answer | null) {
+    if (!manage || !live || isPending || current === next) return;
+    const { user_id, name } = who;
     const goalkeeper = live.goal_spots > 0;
     setStatus('Salvando…');
     startTransition(async () => {
@@ -193,6 +200,10 @@ export function GameBoard({
         toast.warning(goneText(name));
       });
     });
+  }
+
+  function markSelected(next: Answer | null) {
+    if (sel) markFor(sel, person?.answer ?? null, next);
   }
 
   function edit(gameId: string) {
@@ -396,7 +407,11 @@ export function GameBoard({
       {live && (
         <section className="section" style={status ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
           <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
-          {manage && <p className="muted">Toque num jogador para marcar a presença dele.</p>}
+          <p className="muted">
+            {manage
+              ? 'O elenco todo. Marque a caixa de quem vai, ou toque no nome para ver a ficha e escolher gol ou linha.'
+              : 'O elenco todo. Toque no nome para ver a posição.'}
+          </p>
           {(() => {
             // Titulares: o gol confirmado e os primeiros da linha. O banco tem um círculo para cada outra pessoa do time.
             const blocks = gameBlocks(players, list, live);
@@ -458,23 +473,48 @@ export function GameBoard({
                       {p.position && <span className="tag tag-soft">{p.position}</span>}
                     </>
                   );
+                  const going = answerOf.get(p.user_id) !== undefined && answerOf.get(p.user_id) !== 'out';
                   return (
                     <li key={p.user_id} className={p.user_id === sel?.user_id ? 'sel' : undefined}>
                       {manage ? (
-                        <button
-                          type="button"
-                          id={`${id}-${p.user_id}`}
-                          className="pick item"
-                          style={{ outlineOffset: -4 }} // por fora, o overflow da lista cortaria o contorno de foco
-                          aria-label={`Marcar presença de ${p.name}`}
-                          aria-describedby={order ? `${id}-${p.user_id}-ordem` : undefined}
-                          aria-pressed={p.user_id === sel?.user_id}
-                          onClick={() => openPanel(p.user_id)}
-                        >
-                          {row}
-                        </button>
+                        <div className="row" style={{ flexWrap: 'nowrap', gap: 0 }}>
+                          <label className="row" style={{ flex: 'none', minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+                            <input
+                              type="checkbox"
+                              style={{ width: 24, height: 24 }}
+                              aria-label={`${p.name} vai`}
+                              checked={going}
+                              disabled={isPending}
+                              onChange={(e) => markFor(p, answerOf.get(p.user_id) ?? null, e.target.checked ? 'line' : 'out')}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            id={`${id}-${p.user_id}`}
+                            className="pick item grow"
+                            style={{ outlineOffset: -4 }} // por fora, o overflow da lista cortaria o contorno de foco
+                            aria-label={`Ficha e presença de ${p.name}`}
+                            aria-describedby={order ? `${id}-${p.user_id}-ordem` : undefined}
+                            aria-pressed={p.user_id === sel?.user_id}
+                            onClick={() => openPanel(p.user_id)}
+                          >
+                            {row}
+                          </button>
+                        </div>
                       ) : (
-                        <div className="item">{row}</div>
+                        <>
+                          <button
+                            type="button"
+                            id={`${id}-${p.user_id}`}
+                            className="pick item"
+                            style={{ outlineOffset: -4, width: '100%' }}
+                            aria-expanded={look === p.user_id}
+                            onClick={() => setLook(look === p.user_id ? null : p.user_id)}
+                          >
+                            {row}
+                          </button>
+                          {look === p.user_id && <PlayerInfo player={p} positions={positions} />}
+                        </>
                       )}
                     </li>
                   );
@@ -503,6 +543,7 @@ export function GameBoard({
             <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={closePanel}>Fechar</button>
           </div>
 
+          <PlayerInfo player={sel} positions={positions} plain />
           <div className="stack-xs">
             <p className="muted">{theirSituation(person, live.goal_spots > 0)}</p>
             {leaveNote(list, sel.user_id, names) && <p className="muted">{leaveNote(list, sel.user_id, names)}</p>}
@@ -550,4 +591,17 @@ function marks(game: GameSummary, person: Presence | null): { next: Answer | nul
     { next: 'out', label: 'Não vai' },
     ...(person ? [{ next: null, label: 'Tirar resposta' }] : []),
   ];
+}
+
+/** Ficha curta do jogador: posição, "também joga", camisa e nota. Só leitura. */
+function PlayerInfo({ player: p, positions, plain }: { player: Player; positions: { key: string; label: string }[]; plain?: boolean }) {
+  const main = positions.find((k) => k.key === p.position)?.label ?? p.position;
+  return (
+    <div className="stack-xs" style={plain ? undefined : { padding: 'var(--gs) var(--gm)', background: 'var(--surface-low)' }}>
+      <span>{main ? `Posição: ${main}.` : 'Sem posição principal.'}</span>
+      {alsoPlays(p.extra) && <span className="muted">{alsoPlays(p.extra)}</span>}
+      {p.number != null && <span className="muted">{`Camisa ${p.number}.`}</span>}
+      <span className="muted">{p.overall == null ? 'Sem nota ainda.' : `Nota ${fmt(p.overall)}.`}</span>
+    </div>
+  );
 }

@@ -339,6 +339,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   list={list}
                   players={players}
                   sport={config}
+                  positions={config.positions}
                   now={now}
                   top={
                     live && football ? (
