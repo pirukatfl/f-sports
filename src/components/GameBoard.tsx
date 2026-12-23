@@ -409,6 +409,7 @@ export function GameBoard({
 
       {live && (
         <div className={aside ? 'quemvai' : undefined}>
+        <div className={aside ? 'quemvai-in' : undefined}>
         <section className="section" style={status ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
           <Heading className="label accent" tabIndex={-1} ref={listRef}>Quem vai</Heading>
           <p className="muted">
@@ -533,6 +534,7 @@ export function GameBoard({
           </div>
         </section>
         {aside}
+        </div>
         </div>
       )}
       {!live && aside}
