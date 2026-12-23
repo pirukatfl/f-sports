@@ -631,7 +631,14 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 /* Uma coluna só: os grupos de "Quem vai" (vai, espera, sem resposta, não vão) ficam um abaixo do outro e crescem ou esvaziam conforme as respostas. */
 .teams.one { grid-template-columns: 1fr; }
 /* "Quem vai" ao lado da presença nos últimos jogos quando cabe; no celular, um abaixo do outro. */
-.quemvai { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.quemvai { container-type: inline-size; }
+.att-list { max-height: 264px; overflow-y: auto; }
+/* Lado a lado (640px ou mais): mesma largura e a altura de "Quem vai". A presença não conta na altura da linha (contain: size) e rola por dentro. */
+@container (min-width: 640px) {
+  .quemvai-in { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .quemvai-in > .att { contain: size; min-height: 240px; }
+  .quemvai-in > .att .att-list { flex: 1; min-height: 0; max-height: none; }
+}
 
 /* Fase 04.2: botões de presença (2 a 4). Com 3, o terceiro ocupa a linha toda no celular. */
 .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs); }
