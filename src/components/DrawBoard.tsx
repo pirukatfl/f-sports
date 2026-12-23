@@ -64,7 +64,6 @@ export function DrawBoard({
   emptyNote,
   game,
   classic,
-  clear,
 }: {
   players: Player[];
   /** O esporte como ele é: diz qual posição é a do goleiro, mesmo com formação própria do time. */
@@ -80,8 +79,6 @@ export function DrawBoard({
   game?: DrawGame;
   /** Jogo marcado como clássico: as chaves dos dois clubes do clássico do time. O sorteio separa os torcedores. */
   classic?: { a: string; b: string } | null;
-  /** Apaga o sorteio salvo e devolve o campinho à escalação do time. Ausente = sem o botão. */
-  clear?: () => Promise<{ ok: boolean; msg: string }>;
 }) {
   const [mode, setMode] = useState<DrawMode>('equilibrado');
   // Não vai para o servidor nem muda a lista do jogo. Outro jogo (ou nenhum) recomeça as marcas e mantém a prévia.
@@ -375,23 +372,6 @@ export function DrawBoard({
           </div>
         )}
         {!editable && <p className="muted">A formação do time mudou. Sorteie de novo para ajustar os jogadores.</p>}
-        {clear && saved && !preview && (
-          <button
-            type="button"
-            className="btn btn-sm"
-            style={{ minHeight: 44, alignSelf: 'flex-start' }}
-            aria-disabled={isPending || undefined}
-            onClick={() => {
-              if (isPending) return;
-              startTransition(async () => {
-                const r = await clear();
-                if (!r.ok) toast.error(r.msg);
-              });
-            }}
-          >
-            Voltar à escalação do time
-          </button>
-        )}
         </DrawPitch>
         </div>
       )}

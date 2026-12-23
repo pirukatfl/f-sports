@@ -45,7 +45,6 @@ import { isFootball } from '@/lib/courts';
 import { formationNote } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
 import {
-  clearDraw,
   endGame,
   markPresence,
   moveToSlot,
@@ -503,7 +502,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                       save={saveDraw.bind(null, team.id)}
                       game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
                       classic={gameIsClassic && teamClassic?.a && teamClassic.b ? { a: teamClassic.a.key, b: teamClassic.b.key } : null}
-                      clear={clearDraw.bind(null, team.id)}
                     />
                   ) : (
                     saved && (
