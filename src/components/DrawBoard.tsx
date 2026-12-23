@@ -39,8 +39,8 @@ import { useDrawOnStage } from './DrawStage';
  */
 type Preview = Omit<SavedDraw, 'createdAt'> & { names: Map<string, string>; from: DrawFrom | null };
 
-/** Jogo aberto ou começado do time: o sorteio parte de quem confirmou (D-07). `href` = onde está a lista dele. */
-export type DrawGame = { id: string; startsAt: string; list: Presence[]; href: string };
+/** Jogo aberto ou começado do time: o sorteio parte de quem confirmou (D-07). `href` = onde está a lista dele (sem ele, a lista está na mesma tela). */
+export type DrawGame = { id: string; startsAt: string; list: Presence[]; href?: string };
 
 /** Marcas feitas à mão, só onde diferem do começo: quem confirmar (ou entrar no time) depois já começa marcado. */
 type Marks = { game: string | undefined; by: ReadonlyMap<string, boolean> };
@@ -412,7 +412,7 @@ export function DrawBoard({
         {game && (
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <p className="num">{drawHeader(game.startsAt, confirmed)}</p>
-            <Link href={game.href} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }}>Ver jogo</Link>
+            {game.href && <Link href={game.href} className="btn btn-sm" style={{ minHeight: 44, flex: 'none' }}>Ver jogo</Link>}
           </div>
         )}
 
