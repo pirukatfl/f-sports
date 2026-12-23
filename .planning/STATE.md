@@ -70,6 +70,7 @@ Progress: [░░░░░░░░░░] 0%
 
 - Phase 7 added: MVP da partida (votação de quem jogou, MVP com foto, coroa inclinada e confetes)
 - Phases 10 and 11 added: fotos e vídeos do time; publicar no Instagram do time (D-01: conta de cada time)
+- Phase 11 replanejada em 2026-12-23: a Meta fechou o Instagram Login para apps novos, o plano usa o Unified Login (portfólio empresarial, token que não vence, duas funções)
 
 ### Decisions
 

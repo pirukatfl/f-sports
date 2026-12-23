@@ -208,7 +208,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [ ] **INS-02**: Quem administra publica 1 foto, 1 vídeo (Reels) ou carrossel de 2 a 10 itens do álbum
 - [ ] **INS-03**: Toda publicação passa por prévia, legenda, concordância de quem aparece e confirmação com o nome da conta
 - [ ] **INS-04**: Fechar o app no meio não perde nem duplica a publicação
-- [ ] **INS-05**: O token se renova sozinho; vencido ou revogado, a tela pede para reconectar
+- [ ] **INS-05**: A conexão não vence sozinha; revogada ou sem acesso, a tela pede para reconectar, sem perder nada
 - [ ] **INS-06**: Cada publicação mostra estado, link ou motivo da falha com o próximo passo; o admin vê tudo e desconecta
-- [ ] **INS-07**: Páginas públicas de privacidade, termos e exclusão de dados, e os avisos da Meta atendidos
+- [ ] **INS-07**: Páginas públicas de privacidade, termos e exclusão de dados, com o que a Meta pede
 - [ ] **INS-08**: Qualquer time pode conectar, depois do App Review e da verificação de empresa
