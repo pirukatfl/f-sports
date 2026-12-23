@@ -2,7 +2,6 @@ import type { ClubMini } from '@/lib/types';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
-import { CampoToggle } from '@/components/CampoToggle';
 import { DrawBoard } from '@/components/DrawBoard';
 import { DrawPitch, DrawTeams } from '@/components/DrawResult';
 import { GameBoard } from '@/components/GameBoard';
@@ -343,13 +342,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <>
               <details className="fold" open={focus !== 'jogo'}>
                 <summary>
-                  <span className="label accent">Campinho</span>
+                  <span className="label accent">Escalação e sorteio</span>
                   <span className="small muted">{`${starters} de ${spotsTotal} escalados${saved ? ' · sorteio salvo' : ''}`}</span>
                 </summary>
-                <CampoToggle
-                  initial={focus === 'sorteio' ? 'sorteio' : 'escalacao'}
-                  sorteioLabel="Sorteio do dia"
-                  escalacao={
             <>
               {user && (
                 <GameStrip
@@ -418,11 +413,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 </div>
               )}
             </>
-                  }
-                  sorteio={
             <>
               {hasDraw && (
                 <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
+                  <div className="section">
+                    <span className="label accent">Sorteio do dia</span>
+                  </div>
                   {saved && step !== 4 && (
                     <div className="section">
                       <ShareButton text={drawText} label="Compartilhar times" className="btn btn-block" />
@@ -467,8 +463,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
               )}
               {!hasDraw && <section className="section"><p className="muted">Ainda não há sorteio neste time.</p></section>}
             </>
-                  }
-                />
               </details>
               <details className="fold" open={focus === 'jogo'}>
                 <summary>
