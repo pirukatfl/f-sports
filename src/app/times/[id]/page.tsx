@@ -1,6 +1,6 @@
 import type { ClubMini } from '@/lib/types';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { DrawStageProvider } from '@/components/DrawStage';
 import { ScrollToBlock } from '@/components/ScrollToBlock';
@@ -33,7 +33,9 @@ import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
+import { PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
@@ -46,12 +48,17 @@ import { formationNote } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
 import {
   endGame,
+  markGamePaid,
+  markMonthly,
   markPresence,
   moveToSlot,
   remindTeam,
   removeMember,
+  saveBilling,
   saveDraw,
   saveGame,
+  savePix,
+  savePlan,
   saveTeamFormation,
   setLineupTwo,
   setManager,
@@ -114,6 +121,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const isOwner = user != null && team.owner_id === user.id;
   // Dono ou administrador do time (D-14, role no elenco): recebe o editor e as ferramentas do dia a dia. A regra real está no banco.
   const canManage = isOwner || (user != null && members.some((m) => m.user_id === user.id && m.role === 'manager'));
+  // A Gestão (dinheiro do time e presença) é só de quem administra: o jogador que abre o endereço volta para a tela do time.
+  if (view === 'gestao' && !canManage) redirect(`/times/${id}`);
   // O sorteio mora na aba Jogo: quem administra sempre sorteia ali; o jogador vê o último sorteio salvo.
   const hasDraw = canManage || saved !== null;
   // Duas abas: Time (elenco, jogo e sorteio numa tela só) e Gestão. Os endereços antigos (?ver=jogo, ?ver=times|sorteio,
@@ -230,6 +239,17 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const onScreen = step === 1 || step === 2;
   const nextStep = onScreen ? null : step;
   // Banco sem a migration 20270106 (ranking de presença): a lista some, o resto da tela segue.
+  // Pagamentos (fase 9): só na Gestão e só para quem administra. A leitura que falha mostra a etapa, nunca "ninguém deve".
+  let payData: PaymentsData | null = null;
+  let payFailed: PaymentsReadError | null = null;
+  if (view === 'gestao' && canManage) {
+    try {
+      payData = await readPayments(supabase, id);
+    } catch (e) {
+      if (!(e instanceof PaymentsReadError)) throw e;
+      payFailed = e;
+    }
+  }
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
@@ -305,10 +325,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
           )}
 
           <div className="section">
-            <nav className="tabs label-lg" aria-label="Ver">
-              <Link href={`/times/${team.id}?ver=elenco`} aria-current={view === 'time' ? 'page' : undefined}>Time</Link>
-              <Link href={`/times/${team.id}?ver=gestao`} aria-current={view === 'gestao' ? 'page' : undefined}>Gestão</Link>
-            </nav>
+            {canManage && (
+              <nav className="tabs label-lg" aria-label="Ver">
+                <Link href={`/times/${team.id}?ver=elenco`} aria-current={view === 'time' ? 'page' : undefined}>Time</Link>
+                <Link href={`/times/${team.id}?ver=gestao`} aria-current={view === 'gestao' ? 'page' : undefined}>Gestão</Link>
+              </nav>
+            )}
           </div>
 
           {nextStep && !(view === 'time' && firstStepsOpen) && (
@@ -322,7 +344,26 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {view === 'gestao' ? (
             <>
             <section className="section">
-              <p className="muted">Ficha, pagamentos, presença e ajustes do time. O convite fica no botão no alto da tela.</p>
+              <p className="muted">Pagamentos, presença e ajustes do time, só para o dono e os administradores. O convite fica no botão no alto da tela.</p>
+            </section>
+            <section className="section roomy" aria-labelledby="pay-title">
+              <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+                <h2 id="pay-title" className="headline-md">{PAY.title}</h2>
+                {payFailed ? (
+                  <p className="muted">
+                    Não foi possível ler os pagamentos agora. Tente de novo. Detalhe: {payFailed.step}, {payFailed.code ?? 'sem código'}.
+                  </p>
+                ) : (
+                  <Payments
+                    teamId={team.id}
+                    teamName={team.name}
+                    manage
+                    me={user?.id ?? null}
+                    data={payData}
+                    actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
+                  />
+                )}
+              </div>
             </section>
             <AttendanceList rows={attendance} />
             </>
@@ -595,9 +636,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
             )
           )}
 
-          <Link className="btn btn-sm" href={`${base}/pagamentos`} style={{ minHeight: 44, alignSelf: 'flex-start' }}>
-            {PAY.link}
-          </Link>
 
         </aside>
       </main>
