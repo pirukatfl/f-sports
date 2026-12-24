@@ -25,6 +25,7 @@ import { CLASSIC_SELECT, classicColors, normalizeClassics, versus } from '@/lib/
 import { RatingsOpen } from '@/components/RatingsOpen';
 import { RememberTeam } from '@/components/RememberTeam';
 import { CopyButton, ShareButton } from '@/components/ShareButton';
+import { CopyPix } from '@/components/CopyPix';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { teamFitting } from '@/lib/fitting';
@@ -230,6 +231,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const onScreen = step === 1 || step === 2;
   const nextStep = onScreen ? null : step;
   // Banco sem a migration 20270106 (ranking de presença): a lista some, o resto da tela segue.
+  // Chave Pix do time (20270110): o elenco todo lê só a chave, para copiar e pagar. Banco sem a migration = nada aparece.
+  const pixRes = view === 'time' ? await supabase.rpc('team_pix', { p_team: id }) : null;
+  const pix = typeof pixRes?.data === 'string' && pixRes.data.trim() !== '' ? pixRes.data : null;
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
@@ -328,6 +332,18 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </>
           ) : (
             <>
+              {pix && (
+                <section className="section" aria-label={PAY.pixTitle}>
+                  <div className="row between" style={{ flexWrap: 'nowrap' }}>
+                    <p style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      <span className="label muted">{PAY.pixTitle}</span>
+                      <br />
+                      <span className="num">{pix}</span>
+                    </p>
+                    <CopyPix value={pix} />
+                  </div>
+                </section>
+              )}
               <div className="jogo-bloco">
             <>
               {canManage && game?.phase === 'open' && pushConfigured() && (
