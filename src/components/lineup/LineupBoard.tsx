@@ -12,8 +12,10 @@ import { PlayerSheet } from '@/components/PlayerSheet';
 import { PositionsEditor } from '@/components/PositionsEditor';
 import { useDrawActive } from '@/components/DrawStage';
 import { RosterPanel } from '@/components/RosterPanel';
+import { useRosterPresence, type PresenceAction } from '@/components/useRosterPresence';
 import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
+import { presenceMarks, theirSituation, type GameSummary, type Presence } from '@/lib/game';
 import { goalkeeperKey, teamPreviewLabel } from '@/lib/formation';
 import {
   alsoPlays,
@@ -89,6 +91,7 @@ export function LineupBoard({
   teamFormation,
   sportFormation,
   game,
+  presence: presenceIn,
 }: {
   teamId: string;
   players: SidedPlayer[];
@@ -109,9 +112,12 @@ export function LineupBoard({
   sportFormation: string;
   /** Jogo aberto ou começado: trocar a formação muda as vagas dele. */
   game?: FormationGame;
+  /** Jogo aberto ou começado: o elenco ganha a marca de quem vai (e a caixa para marcar). */
+  presence?: { game: GameSummary; list: Presence[]; action: PresenceAction };
 }) {
   // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
   const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
+  const presence = useRosterPresence({ game: presenceIn?.game ?? null, list: presenceIn?.list ?? [], players, canManage: true, action: presenceIn?.action });
   // O modo vem do time (teams.lineup_two); o clique muda na hora e o banco confirma em seguida.
   // Como em RatingsOpen: se a página chega com outro valor (o dono, outro administrador do time ou o admin mudou o modo),
   // a tela também muda; o refresh ao voltar para o app não mantém o estado antigo.
@@ -481,6 +487,7 @@ export function LineupBoard({
           selectedId={selected}
           onSelect={toggle}
           disabled={isPending || editing}
+          presence={presence}
           grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending || editing }}
         />
       </section>
@@ -547,6 +554,29 @@ export function LineupBoard({
                 </button>
               </div>
             </div>
+
+            {presence && (
+              <div className="stack-xs">
+                <span className="label muted">Presença no jogo</span>
+                <p className="muted">{theirSituation(presence.answers.get(sel.user_id) ?? null, presence.game.goal_spots > 0)}</p>
+                <div className="rsvp" role="group" aria-label={`Marcar presença de ${sel.name}`}>
+                  {presenceMarks(presence.game, presence.answers.get(sel.user_id) ?? null).map(({ next, label, note }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="btn dest"
+                      aria-label={note && `${label}, ${note}`}
+                      aria-pressed={next === null ? undefined : presence.answers.get(sel.user_id)?.answer === next}
+                      aria-disabled={presence.pending || undefined}
+                      onClick={() => presence.mark(sel, next)}
+                    >
+                      <span>{label}</span>
+                      {note && <span className="label num">{note}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Só as posições ativas do esporte, na ordem dele. Posição desativada não pressiona nada; "Agora" ainda a mostra. */}
             <PositionsEditor
