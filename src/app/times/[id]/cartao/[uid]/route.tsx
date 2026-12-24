@@ -1,11 +1,14 @@
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { initials } from '@/lib/initials';
+import { teamFitting } from '@/lib/fitting';
 import { isUuid } from '@/lib/lineup';
+import { buildSheet, fmt, type Skill } from '@/lib/ratings';
 import { createClient } from '@/lib/supabase/server';
 
 /**
- * Cartão do jogador (PNG 1080x1350, para mandar no grupo): foto do perfil, nome, número, posição e presença nos últimos jogos. Só
+ * Cartão do jogador (PNG 1080x1350, para mandar no grupo): foto do perfil, nome, número, posição, nota média e pontos fortes (a mesma conta da ficha: média dos colegas, ou a autoavaliação).
+ * Aparece como prévia na ficha do jogador e o botão baixa o mesmo arquivo; nunca fica em cache, porque as notas mudam. Só
  * leitura pela RLS (o elenco lê o time); o proxy exige login. Arte própria, sem escudos nem sprites.
  */
 const PHOTO = 360;
@@ -31,12 +34,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id, uid } = await params;
   if (!isUuid(id) || !isUuid(uid)) return new Response('Não encontrado', { status: 404 });
   const supabase = await createClient();
-  const [teamRes, memberRes, attRes] = await Promise.all([
-    supabase.from('teams').select('name').eq('id', id).maybeSingle(),
+  const [teamRes, memberRes, avgsRes, selfRes, fit] = await Promise.all([
+    supabase.from('teams').select('name, sport').eq('id', id).maybeSingle(),
     supabase.from('team_members').select('number, position, profiles!team_members_user_id_fkey(name, avatar_url)').eq('team_id', id).eq('user_id', uid).maybeSingle(),
-    supabase.rpc('team_attendance', { p_team: id }),
+    supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id).eq('user_id', uid),
+    supabase.from('self_ratings').select('user_id, skill, score').eq('user_id', uid),
+    teamFitting(supabase, id),
   ]);
-  if (teamRes.error || memberRes.error) return new Response('Erro ao ler o jogador', { status: 500 });
+  if (teamRes.error || memberRes.error || avgsRes.error || selfRes.error || !fit.fitting) return new Response('Erro ao ler o jogador', { status: 500 });
   const team = teamRes.data;
   const member = memberRes.data;
   if (!team || !member) return new Response('Jogador não encontrado', { status: 404 });
@@ -44,8 +49,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const prof = Array.isArray(profRaw) ? profRaw[0] : profRaw;
   const name = prof?.name ?? 'Jogador';
   const photo = await photoDataUrl(prof?.avatar_url ?? null);
-  const rows = attRes.error || !Array.isArray(attRes.data) ? [] : (attRes.data as { user_id: string; played: number; games: number }[]);
-  const mine = rows.find((r) => r.user_id === uid);
+  // Habilidades ativas do esporte que valem para ele (goleiro e líbero só com a posição principal).
+  const skillsRes = await supabase.from('skills').select('key, label, short').eq('sport', team.sport).eq('active', true).order('sort').order('key');
+  if (skillsRes.error) return new Response('Erro ao ler as notas', { status: 500 });
+  const skills: Skill[] = skillsRes.data.map((k) => ({ key: k.key, label: k.label, short: k.short ?? null }));
+  const sheet = buildSheet(skills.filter((k) => fit.fitting?.get(uid)?.has(k.key)), selfRes.data, avgsRes.data, uid);
+  // Pontos fortes: as 3 melhores habilidades (média dos colegas; sem ela, a autoavaliação), só as que têm nota.
+  const strong = sheet.rows
+    .flatMap((r) => {
+      const score = r.avg ?? r.self;
+      return score === null ? [] : [{ label: r.label, score }];
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
 
   return new ImageResponse(
     (
@@ -66,13 +82,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           <div style={{ display: 'flex', fontSize: 96, fontWeight: 800, marginTop: 24 }}>{name.slice(0, 22)}</div>
           {member.position && <div style={{ display: 'flex', fontSize: 44, color: '#94a3b8', marginTop: 12 }}>{member.position}</div>}
         </div>
-        {mine && mine.games > 0 && (
-          <div style={{ display: 'flex', fontSize: 40, borderTop: '6px solid #1d4ed8', paddingTop: 24 }}>
-            {`Presença: ${mine.played} de ${mine.games} jogos`}
+        <div style={{ display: 'flex', flexDirection: 'column', borderTop: '6px solid #1d4ed8', paddingTop: 28 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', fontSize: 44 }}>
+            <div style={{ display: 'flex', color: '#94a3b8', marginRight: 24 }}>Nota média</div>
+            <div style={{ display: 'flex', fontSize: 96, fontWeight: 800 }}>{fmt(sheet.shown, '–')}</div>
           </div>
-        )}
+          {strong.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', marginTop: 20 }}>
+              <div style={{ display: 'flex', fontSize: 30, letterSpacing: 4, color: '#94a3b8' }}>PONTOS FORTES</div>
+              {strong.map((k) => (
+                <div key={k.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 44, marginTop: 12 }}>
+                  <div style={{ display: 'flex' }}>{k.label.slice(0, 26)}</div>
+                  <div style={{ display: 'flex', fontWeight: 800 }}>{fmt(k.score)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     ),
-    { width: 1080, height: 1350 },
+    { width: 1080, height: 1350, headers: { 'Cache-Control': 'private, no-store' } },
   );
 }
