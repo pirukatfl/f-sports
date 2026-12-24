@@ -25,6 +25,7 @@ import {
   myStatus,
   cheerText,
   placesTotal,
+  presenceMarks,
   savedText,
   skippedNote,
   weeklyTag,
@@ -41,6 +42,7 @@ import {
 import { alsoPlays } from '@/lib/lineup';
 import { fmt } from '@/lib/ratings';
 import type { Player, SportConfig } from '@/lib/types';
+import { AnswerMark } from './AnswerMark';
 import { Avatar } from './Avatar';
 import { ConfirmInline } from './ConfirmInline';
 import { GameForm } from './GameForm';
@@ -74,6 +76,7 @@ export function GameBoard({
   top,
   positions = [],
   aside,
+  hideList,
   heading: Heading = 'h2',
   submitClassName = 'btn btn-accent btn-block',
 }: {
@@ -94,6 +97,8 @@ export function GameBoard({
   positions?: { key: string; label: string }[];
   /** Bloco ao lado de "Quem vai" (a presença nos últimos jogos); sem jogo aberto, aparece sozinho. */
   aside?: React.ReactNode;
+  /** A lista "Quem vai" sai: quem a mostra é o elenco da página (RosterPanel com presença). O aside fica sozinho. */
+  hideList?: boolean;
   heading?: 'h2' | 'h3';
   submitClassName?: string;
 }) {
@@ -407,7 +412,7 @@ export function GameBoard({
         {status && <p className="num" style={{ padding: 'var(--gm)' }}>{status}</p>}
       </div>
 
-      {live && (
+      {live && !hideList && (
         <div className={aside ? 'quemvai' : undefined}>
         <div className={aside ? 'quemvai-in' : undefined}>
         <section className="section" style={status ? { borderTop: '1px solid var(--outline-variant)' } : undefined}>
@@ -537,7 +542,7 @@ export function GameBoard({
         </div>
         </div>
       )}
-      {!live && aside}
+      {(!live || hideList) && aside}
 
       {live && sel && (
         <section className="picker" role="region" aria-label={`Presença de ${sel.name}`}>
@@ -559,7 +564,7 @@ export function GameBoard({
           </div>
 
           <div className="rsvp" role="group" aria-label={`Marcar presença de ${sel.name}`}>
-            {marks(live, person).map(({ next, label, note }) => (
+            {presenceMarks(live, person).map(({ next, label, note }) => (
               <button
                 key={label}
                 type="button"
@@ -578,28 +583,6 @@ export function GameBoard({
       )}
     </div>
   );
-}
-
-/** Marca da resposta ao lado do nome: ✓ verde vai, ✗ vermelho não vai, ? ainda não respondeu. */
-function AnswerMark({ answer, corner }: { answer?: Answer; corner?: boolean }) {
-  const [kind, sign, text] =
-    answer === undefined ? ['pending', '?', 'Sem resposta'] : answer === 'out' ? ['declined', '✗', 'Não vai'] : ['going', '✓', 'Confirmado'];
-  return (
-    <span className={`answer ${kind}${corner ? ' corner' : ''}`} role="img" aria-label={text} title={text}>
-      {sign}
-    </span>
-  );
-}
-
-/** Botões do painel do dono. "Tirar resposta" só para quem respondeu. */
-function marks(game: GameSummary, person: Presence | null): { next: Answer | null; label: string; note?: string }[] {
-  const goalkeeper = game.goal_spots > 0;
-  return [
-    { next: 'line', label: goalkeeper ? 'Vai na linha' : 'Vai', note: buttonNote(game, 'line', person) },
-    ...(goalkeeper ? [{ next: 'goal' as const, label: 'Vai no gol', note: buttonNote(game, 'goal', person) }] : []),
-    { next: 'out', label: 'Não vai' },
-    ...(person ? [{ next: null, label: 'Tirar resposta' }] : []),
-  ];
 }
 
 /** Ficha curta do jogador: posição, "também joga", camisa e nota. Só leitura. */

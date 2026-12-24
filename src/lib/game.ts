@@ -487,6 +487,17 @@ export function mySituation(game: Pick<GameSummary, 'phase' | 'goal_spots' | 'my
   return wait ? `Você está ${text}.` : `${capital(text)}.`;
 }
 
+/** Botões de presença do painel de quem administra. "Tirar resposta" só para quem respondeu. */
+export function presenceMarks(game: GameSummary, person: Mark | null): { next: Answer | null; label: string; note?: string }[] {
+  const goalkeeper = game.goal_spots > 0;
+  return [
+    { next: 'line', label: goalkeeper ? 'Vai na linha' : 'Vai', note: buttonNote(game, 'line', person) },
+    ...(goalkeeper ? [{ next: 'goal' as const, label: 'Vai no gol', note: buttonNote(game, 'goal', person) }] : []),
+    { next: 'out', label: 'Não vai' },
+    ...(person ? [{ next: null, label: 'Tirar resposta' }] : []),
+  ];
+}
+
 /** Situação de outro jogador, no painel do dono; null = sem resposta. */
 export function theirSituation(person: Mark | null, goalkeeper: boolean): string {
   if (person === null) return 'Sem resposta.';

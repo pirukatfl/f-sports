@@ -1,6 +1,8 @@
 import type { DragSource } from '@/lib/drag';
 import { fmt, SOURCE_LABEL } from '@/lib/ratings';
 import type { Player } from '@/lib/types';
+import type { RosterPresence } from './useRosterPresence';
+import { AnswerMark } from './AnswerMark';
 import { Avatar } from './Avatar';
 import { WithClub } from './ClubFlag';
 import { CROWN_LABEL, Crowned } from './Crown';
@@ -8,7 +10,8 @@ import { CROWN_LABEL, Crowned } from './Crown';
 type Pick = { selectedId?: string | null; onSelect?: (userId: string) => void; disabled?: boolean };
 type Grip = { sourceProps: DragSource; liftingId: string | null; disabled?: boolean };
 
-function Row({ p, me, selectedId, onSelect, disabled, grip }: { p: Player; me: boolean; grip?: Grip } & Pick) {
+function Row({ p, me, selectedId, onSelect, disabled, grip, presence }: { p: Player; me: boolean; grip?: Grip; presence?: RosterPresence } & Pick) {
+  const reply = presence?.answers.get(p.user_id);
   const selected = p.user_id === selectedId;
   const cls = [me ? 'me' : '', selected ? 'sel' : '', grip?.liftingId === p.user_id ? 'lifting' : ''].filter(Boolean).join(' ') || undefined;
   const content = (
@@ -61,6 +64,26 @@ function Row({ p, me, selectedId, onSelect, disabled, grip }: { p: Player; me: b
           <span className="row" style={{ flexWrap: 'nowrap' }}>{content}</span>
         )}
       </td>
+      {presence && (
+        <td className="vai">
+          <span className="row" style={{ flexWrap: 'nowrap', justifyContent: 'center', gap: 'var(--gx)' }}>
+            {presence.canMark && (
+              <label className="row" style={{ flex: 'none', minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+                <input
+                  type="checkbox"
+                  style={{ width: 24, height: 24 }}
+                  aria-label={`${p.name} vai`}
+                  checked={reply !== undefined && reply.answer !== 'out'}
+                  disabled={presence.pending}
+                  onChange={(e) => presence.mark(p, e.target.checked ? 'line' : 'out')}
+                />
+              </label>
+            )}
+            <AnswerMark answer={reply?.answer} />
+            {!!reply?.wait && <span className="tag tag-soft num" title="Na lista de espera">{`${reply.wait}º`}</span>}
+          </span>
+        </td>
+      )}
       <td className={`r score${me ? ' accent' : ''}`}>
         <span className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap', gap: 'var(--gx)' }}>
           {p.source && (
@@ -85,7 +108,8 @@ export function RosterPanel({
   onSelect,
   disabled,
   grip,
-}: { players: Player[]; meId?: string; grip?: Grip } & Pick) {
+  presence,
+}: { players: Player[]; meId?: string; grip?: Grip; presence?: RosterPresence } & Pick) {
   const starters = players.filter((p) => p.slot).sort((a, b) => a.slot! - b.slot!);
   const bench = players.filter((p) => !p.slot);
   const row = (p: Player) => (
@@ -97,9 +121,12 @@ export function RosterPanel({
       onSelect={onSelect}
       disabled={disabled}
       grip={grip}
+      presence={presence}
     />
   );
   return (
+    <>
+    {presence && <p className="muted num" style={{ marginBottom: 'var(--gs)' }}>{`Quem vai no jogo: ${presence.summary}`}</p>}
     <div className="table-wrap">
       <table className="table">
         <thead>
@@ -108,17 +135,19 @@ export function RosterPanel({
             <th scope="col">#</th>
             <th scope="col">Pos</th>
             <th scope="col">Atleta</th>
+            {presence && <th scope="col" className="r">Vai</th>}
             <th scope="col" className="r" style={{ color: 'var(--on-surface)' }}>Média</th>
           </tr>
         </thead>
         <tbody>
           {starters.map(row)}
           {bench.length > 0 && (
-            <tr className="sep"><td colSpan={grip ? 5 : 4} className="label">Reservas</td></tr>
+            <tr className="sep"><td colSpan={4 + (grip ? 1 : 0) + (presence ? 1 : 0)} className="label">Reservas</td></tr>
           )}
           {bench.map(row)}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

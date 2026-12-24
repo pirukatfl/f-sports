@@ -340,6 +340,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   sport={config}
                   positions={config.positions}
                   aside={<AttendanceList rows={attendance} />}
+                  hideList
                   now={now}
                   top={
                     live && football ? (
@@ -447,6 +448,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   teamFormation={team.formation}
                   sportFormation={sport.formation}
                   game={live ? { list, reserves: live.reserves } : undefined}
+                  presence={live ? { game: live, list, action: markPresence.bind(null, team.id) } : undefined}
                 />
               ) : (
                 <div className="board">
@@ -477,6 +479,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
                     teamName={team.name}
                     positions={config.positions}
                     savePositions={setPositions}
+                    game={live}
+                    list={list}
                   />
                 </div>
               )}

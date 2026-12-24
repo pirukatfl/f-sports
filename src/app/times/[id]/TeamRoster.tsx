@@ -6,6 +6,8 @@ import { CROWN_LABEL, Crowned } from '@/components/Crown';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { PositionsEditor } from '@/components/PositionsEditor';
 import { RosterPanel } from '@/components/RosterPanel';
+import { useRosterPresence } from '@/components/useRosterPresence';
+import type { GameSummary, Presence } from '@/lib/game';
 import { useToast } from '@/components/Toaster';
 import { alsoPlays, positionsDone, positionsError, type LineupResult } from '@/lib/lineup';
 import { shirtLine, type SheetData } from '@/lib/ratings';
@@ -24,6 +26,8 @@ export function TeamRoster({
   teamName,
   positions,
   savePositions,
+  game,
+  list,
 }: {
   players: Player[];
   meId?: string;
@@ -33,10 +37,14 @@ export function TeamRoster({
   teamName: string;
   positions: { key: string; label: string }[];
   savePositions: (teamId: string, userId: string, main: string, extra: string[]) => Promise<LineupResult>;
+  /** Jogo aberto ou começado: a lista mostra quem vai (só leitura; a própria resposta é nos botões do próximo jogo). */
+  game?: GameSummary | null;
+  list?: Presence[];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
+  const presence = useRosterPresence({ game: game ?? null, list: list ?? [], players, canManage: false });
   const titleRef = useRef<HTMLHeadingElement>(null);
   const openerRef = useRef<Element | null>(null);
 
@@ -101,7 +109,7 @@ export function TeamRoster({
       <section className="section">
         {rosterHead}
         <p className="muted">Toque num jogador para ver a ficha.</p>
-        <RosterPanel players={players} meId={meId} selectedId={selected} onSelect={toggle} />
+        <RosterPanel players={players} meId={meId} selectedId={selected} onSelect={toggle} presence={presence} />
       </section>
 
       {sel && data && (

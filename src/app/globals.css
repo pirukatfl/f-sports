@@ -693,6 +693,7 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .escala .board > .section:first-child, .escala .draw-stage { position: static; } /* rola com a página, sem passar por cima do "Como sortear" */
   .escala .draw-options { border-right: 0; border-top: 1px solid var(--on-surface); }
 }
+.table td.vai, .table th.vai { text-align: center; white-space: nowrap; }
 /* Meus times: cartões em grade em vez de uma lista estreita. */
 .list.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gs); border: 0; border-radius: 0; overflow: visible; }
 .list.cards > li { border: 1px solid var(--on-surface); border-radius: var(--r-md); overflow: hidden; }
