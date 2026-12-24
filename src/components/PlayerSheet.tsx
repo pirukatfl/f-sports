@@ -53,9 +53,21 @@ export function PlayerSheet({
           </Link>
         )}
         {!links && (
-          <a className="btn btn-sm" style={action} href={`/times/${teamId}/cartao/${userId}`} download={`cartao-${firstName(name)}.png`}>
-            Baixar cartão do jogador
-          </a>
+          <>
+            {/* Prévia do cartão: o mesmo PNG que o botão baixa (a rota nunca fica em cache). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/times/${teamId}/cartao/${userId}`}
+              alt={`Cartão de ${name}`}
+              width={1080}
+              height={1350}
+              loading="lazy"
+              style={{ width: '100%', maxWidth: 320, height: 'auto', aspectRatio: '1080 / 1350', borderRadius: 8, background: 'var(--surface-container)' }}
+            />
+            <a className="btn btn-sm" style={action} href={`/times/${teamId}/cartao/${userId}`} download={`cartao-${firstName(name)}.png`}>
+              Baixar cartão do jogador
+            </a>
+          </>
         )}
       </div>
 
