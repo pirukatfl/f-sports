@@ -230,7 +230,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const onScreen = step === 1 || step === 2;
   const nextStep = onScreen ? null : step;
   // Banco sem a migration 20270106 (ranking de presença): a lista some, o resto da tela segue.
-  const attendanceRes = view === 'time' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
+  const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
@@ -320,9 +320,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
           {view === 'gestao' ? (
+            <>
             <section className="section">
-              <p className="muted">Ficha, pagamentos e ajustes do time. O convite fica no botão no alto da tela.</p>
+              <p className="muted">Ficha, pagamentos, presença e ajustes do time. O convite fica no botão no alto da tela.</p>
             </section>
+            <AttendanceList rows={attendance} />
+            </>
           ) : (
             <>
               <div className="jogo-bloco">
@@ -339,7 +342,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   players={players}
                   sport={config}
                   positions={config.positions}
-                  aside={<AttendanceList rows={attendance} />}
                   hideList
                   now={now}
                   top={
