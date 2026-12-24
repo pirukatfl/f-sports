@@ -16,6 +16,7 @@ import {
   type PayResult,
   type Plan,
 } from './payments';
+import type { PayColumn } from '@/components/useRosterPay';
 import type { createClient } from './supabase/server';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -24,7 +25,7 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 const GAMES = 6;
 
 export type PayMember = { id: string; name: string; avatar: string | null; plan: Plan; monthPaid: boolean };
-export type PayGame = { id: string; label: string; rows: GameRow[] };
+export type PayGame = { id: string; label: string; closed: boolean; rows: GameRow[] };
 export type PaymentsData = {
   billing: Billing | null;
   /** "AAAA-MM-01" do mês de hoje (Brasília) e o dia de hoje. */
@@ -44,6 +45,21 @@ function readFailed(step: string, code: string | undefined): PaymentsReadError {
   const e = new PaymentsReadError(step, code);
   console.error(e.message);
   return e;
+}
+
+/** Jogos que já começaram e não foram cancelados, do mais novo ao mais antigo, com a cobrança encerrada ou não (20270111). */
+async function readPastGames(db: Db, teamId: string) {
+  const base = () =>
+    db.from('team_games').select('id, starts_at, billing_closed_at').eq('team_id', teamId).neq('status', 'cancelled')
+      .lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(GAMES);
+  const res = await base();
+  if (res.error?.code === '42703') {
+    // Banco sem a migration 20270111: nenhuma cobrança está encerrada.
+    const old = await db.from('team_games').select('id, starts_at').eq('team_id', teamId).neq('status', 'cancelled')
+      .lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(GAMES);
+    return { error: old.error, data: (old.data ?? []).map((g) => ({ id: g.id as string, starts_at: g.starts_at as string, closed: false })) };
+  }
+  return { error: res.error, data: (res.data ?? []).map((g) => ({ id: g.id as string, starts_at: g.starts_at as string, closed: g.billing_closed_at != null })) };
 }
 
 /**
@@ -73,14 +89,7 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
     db.from('team_member_billing').select('user_id, plan').eq('team_id', teamId),
     db.from('monthly_payments').select('user_id').eq('team_id', teamId).eq('month', month),
     // Só jogos que já começaram e não foram cancelados: os outros ainda não têm o que cobrar.
-    db
-      .from('team_games')
-      .select('id, starts_at')
-      .eq('team_id', teamId)
-      .neq('status', 'cancelled')
-      .lte('starts_at', new Date().toISOString())
-      .order('starts_at', { ascending: false })
-      .limit(GAMES),
+    readPastGames(db, teamId),
   ]);
   if (membersRes.error) throw readFailed('elenco', membersRes.error.code);
   if (plansRes.error) throw readFailed('planos', plansRes.error.code);
@@ -107,6 +116,7 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
     ? gamesRes.data.map((g, i) => ({
         id: g.id as string,
         label: gameDate(g.starts_at as string),
+        closed: g.closed,
         rows: gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean }[]),
       }))
     : [];
@@ -153,9 +163,41 @@ export async function writeMonthly(db: Db, teamId: string, userId: string, paid:
   return error ? fail(error.code) : { ok: true };
 }
 
+/** Encerra ou reabre a cobrança de um jogo que passou. Encerrada, o banco recusa marcar ou desmarcar "pagou". */
+export async function writeBillingClosed(db: Db, gameId: string, closed: unknown): Promise<PayResult> {
+  if (typeof closed !== 'boolean') return fail('22023');
+  const { error } = await db.rpc('set_game_billing_closed', { p_game: gameId, p_closed: closed });
+  return error ? fail(error.code) : { ok: true, msg: closed ? PAY.closedDone : PAY.reopenedDone };
+}
+
 /** Pagou (ou não) um jogo que passou. */
 export async function writeGamePaid(db: Db, gameId: string, userId: string, paid: unknown): Promise<PayResult> {
   if (typeof paid !== 'boolean') return fail('22023');
   const { error } = await db.rpc('set_game_paid', { p_game: gameId, p_user: userId, p_paid: paid });
   return error ? fail(error.code) : { ok: true };
+}
+
+/**
+ * Coluna "Pagou" do elenco (só quem administra): o último jogo que já começou e não foi cancelado, mesmo com o próximo jogo
+ * já aberto. Quem paga por jogo e jogou tem caixa; mensalista no time mensal aparece como "Mensal"; quem não jogou, sem caixa.
+ * Sem cobrança ligada ou sem jogo passado, não há coluna.
+ */
+export function buildPayColumn(
+  data: PaymentsData | null,
+  teamId: string,
+  actions: Pick<PayColumn, 'mark' | 'close'>,
+): PayColumn | undefined {
+  const last = data?.billing ? data.games[0] : undefined;
+  if (!data || !data.billing || !last) return undefined;
+  const mode = data.billing.mode;
+  return {
+    teamId,
+    game: { id: last.id, label: last.label, closed: last.closed },
+    rows: data.members.map((m) => {
+      const row = last.rows.find((r) => r.id === m.id);
+      return { id: m.id, state: row ? 'owes' : mode === 'monthly' && m.plan === 'monthly' ? 'monthly' : 'none', paid: row?.paid ?? false };
+    }),
+    older: data.games.slice(1).filter((g) => !g.closed && g.rows.some((r) => r.owes && !r.paid)).length,
+    ...actions,
+  };
 }

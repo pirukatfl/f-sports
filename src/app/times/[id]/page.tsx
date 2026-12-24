@@ -36,7 +36,7 @@ import { gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
-import { PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
+import { buildPayColumn, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
@@ -49,6 +49,7 @@ import { formationNote } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
 import {
   endGame,
+  closeGameBilling,
   markGamePaid,
   markMonthly,
   markPresence,
@@ -243,7 +244,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Pagamentos (fase 9): só na Gestão e só para quem administra. A leitura que falha mostra a etapa, nunca "ninguém deve".
   let payData: PaymentsData | null = null;
   let payFailed: PaymentsReadError | null = null;
-  if (view === 'gestao' && canManage) {
+  if (canManage) {
     try {
       payData = await readPayments(supabase, id);
     } catch (e) {
@@ -251,6 +252,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
       payFailed = e;
     }
   }
+  // Coluna "Pagou" do elenco (só na aba Time e só para quem administra); leitura que falhou = sem coluna.
+  const payColumn = canManage && view === 'time' ? buildPayColumn(payData, team.id, { mark: markGamePaid, close: closeGameBilling }) : undefined;
   // Chave Pix do time (20270110): o elenco todo lê só a chave, para copiar e pagar. Banco sem a migration = nada aparece.
   const pixRes = view === 'time' ? await supabase.rpc('team_pix', { p_team: id }) : null;
   const pix = typeof pixRes?.data === 'string' && pixRes.data.trim() !== '' ? pixRes.data : null;
@@ -364,7 +367,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                     manage
                     me={user?.id ?? null}
                     data={payData}
-                    actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
+                    actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid, close: closeGameBilling }}
                   />
                 )}
               </div>
@@ -508,6 +511,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   sportFormation={sport.formation}
                   game={live ? { list, reserves: live.reserves } : undefined}
                   presence={live ? { game: live, list, action: markPresence.bind(null, team.id) } : undefined}
+                  pay={payColumn}
                 />
               ) : (
                 <div className="board">

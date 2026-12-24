@@ -29,6 +29,7 @@ export type PaymentActions = {
   plan: (teamId: string, userId: string, plan: Plan) => Promise<PayResult>;
   monthly: (teamId: string, userId: string, paid: boolean) => Promise<PayResult>;
   game: (teamId: string, gameId: string, userId: string, paid: boolean) => Promise<PayResult>;
+  close: (teamId: string, gameId: string, closed: boolean) => Promise<PayResult>;
 };
 
 /**
@@ -213,6 +214,21 @@ export function Payments({
                     {formatMoney(billing.gameCents)} · {owingText(owingCount(g.rows))}
                   </span>
                 </div>
+                {manage && (
+                  <div className="row">
+                    {g.closed && <span className="tag tag-soft">{PAY.closed}</span>}
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ minHeight: 44 }}
+                      aria-disabled={pending || undefined}
+                      aria-label={`${g.closed ? PAY.reopenBilling : PAY.closeBilling}: ${g.label}`}
+                      onClick={() => run(() => actions.close(teamId, g.id, !g.closed))}
+                    >
+                      {g.closed ? PAY.reopenBilling : PAY.closeBilling}
+                    </button>
+                  </div>
+                )}
                 {g.rows.length === 0 ? (
                   <p className="muted small">{PAY.noOwing}</p>
                 ) : (
@@ -227,6 +243,7 @@ export function Payments({
                               className="btn btn-sm"
                               style={{ minHeight: 44 }}
                               aria-pressed={r.paid}
+                              disabled={g.closed}
                               aria-disabled={pending || undefined}
                               aria-label={`${r.paid ? PAY.markUnpaid : PAY.markPaid}: ${r.name}, ${g.label}`}
                               onClick={() => run(() => actions.game(teamId, g.id, r.id, !r.paid))}

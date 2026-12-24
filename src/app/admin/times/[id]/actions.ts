@@ -13,7 +13,7 @@ import { emptyTrash, removeMedia, signMedia, writeMedia } from '@/lib/media-writ
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { remindPending } from '@/lib/push';
-import { writeBilling, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
+import { writeBilling, writeBillingClosed, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
 import { cleanName } from '@/lib/profile';
@@ -466,6 +466,14 @@ export async function markGamePaid(teamId: string, gameId: string, userId: strin
     isUuid(teamId) && isUuid(gameId) && isUuid(userId)
       ? await writeGamePaid(supabase, gameId, userId, paid)
       : { ok: false as const, msg: payError('P0002') };
+  refresh(teamId);
+  return result;
+}
+
+export async function closeGameBilling(teamId: string, gameId: string, closed: boolean): Promise<PayResult> {
+  const supabase = await requireAdmin();
+  const result =
+    isUuid(teamId) && isUuid(gameId) ? await writeBillingClosed(supabase, gameId, closed) : { ok: false as const, msg: payError('P0002') };
   refresh(teamId);
   return result;
 }
