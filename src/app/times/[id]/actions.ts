@@ -263,7 +263,7 @@ export async function setGameScore(teamId: string, gameId: string, score: Score 
 
 /** Em qualquer desfecho: uma recusa quer dizer que a tela estava velha. */
 function refreshPay(teamId: string) {
-  if (isUuid(teamId)) revalidatePath(`/times/${teamId}/pagamentos`);
+  if (isUuid(teamId)) revalidatePath(`/times/${teamId}`); // os pagamentos moram na aba Gestão
 }
 
 /** Como o time cobra: por jogo ou mensal, valores e dia limite; "off" desliga. */
