@@ -14,7 +14,7 @@ import { editError, mediaError, toUploadInput, type MediaResult, type Upload, ty
 import { finishUpload, removeMedia, signMedia, startUpload, writeMedia } from '@/lib/media-write';
 import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
-import { writeBilling, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
+import { writeBilling, writeBillingClosed, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
@@ -312,6 +312,16 @@ export async function markGamePaid(teamId: string, gameId: string, userId: strin
   if (!auth) return { ok: false, msg: SESSION_EXPIRED };
   if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: payError(undefined) };
   const result = await writeGamePaid(auth.supabase, gameId, userId, paid);
+  refreshPay(teamId);
+  return result;
+}
+
+/** Encerra ou reabre a cobrança de um jogo que passou (o banco recusa marcar "pagou" depois de encerrada). */
+export async function closeGameBilling(teamId: string, gameId: string, closed: boolean): Promise<PayResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId)) return { ok: false, msg: payError(undefined) };
+  const result = await writeBillingClosed(auth.supabase, gameId, closed);
   refreshPay(teamId);
   return result;
 }

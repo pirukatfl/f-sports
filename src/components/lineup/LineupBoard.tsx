@@ -12,6 +12,7 @@ import { PlayerSheet } from '@/components/PlayerSheet';
 import { PositionsEditor } from '@/components/PositionsEditor';
 import { useDrawActive } from '@/components/DrawStage';
 import { RosterPanel } from '@/components/RosterPanel';
+import { useRosterPay, type PayColumn } from '@/components/useRosterPay';
 import { useRosterPresence, type PresenceAction } from '@/components/useRosterPresence';
 import { NO_DRAFT, TeamFormationForm, type FormationDraft, type FormationGame } from '@/components/TeamFormationForm';
 import { applyMove, dragHint } from '@/lib/drag';
@@ -92,6 +93,7 @@ export function LineupBoard({
   sportFormation,
   game,
   presence: presenceIn,
+  pay: payIn,
 }: {
   teamId: string;
   players: SidedPlayer[];
@@ -114,9 +116,12 @@ export function LineupBoard({
   game?: FormationGame;
   /** Jogo aberto ou começado: o elenco ganha a marca de quem vai (e a caixa para marcar). */
   presence?: { game: GameSummary; list: Presence[]; action: PresenceAction };
+  /** Quem administra marca quem pagou o último jogo que passou (só com a cobrança ligada). */
+  pay?: PayColumn;
 }) {
   // Dentro da tela a vaga do Time B é vaga + 100 (lib/sides): cada titular tem uma vaga única e o resto não muda.
   const players = sided.map((p) => ({ ...p, slot: encSlot(p.slot, p.side) }));
+  const pay = useRosterPay(payIn);
   const presence = useRosterPresence({ game: presenceIn?.game ?? null, list: presenceIn?.list ?? [], players, canManage: true, action: presenceIn?.action });
   // O modo vem do time (teams.lineup_two); o clique muda na hora e o banco confirma em seguida.
   // Como em RatingsOpen: se a página chega com outro valor (o dono, outro administrador do time ou o admin mudou o modo),
@@ -488,6 +493,7 @@ export function LineupBoard({
           onSelect={toggle}
           disabled={isPending || editing}
           presence={presence}
+          pay={pay}
           grip={{ sourceProps, liftingId: drag?.id ?? null, disabled: isPending || editing }}
         />
       </section>

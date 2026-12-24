@@ -1,7 +1,7 @@
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
 import type { PaymentsData } from '@/lib/payments-write';
-import { markGamePaid, markMonthly, saveBilling, savePix, savePlan } from './actions';
+import { closeGameBilling, markGamePaid, markMonthly, saveBilling, savePix, savePlan } from './actions';
 
 /** Pagamentos do time na aba Jogo do admin (fase 9): os mesmos controles do dono, com as actions do admin. */
 export function PaymentsSection({ teamId, data }: { teamId: string; data: PaymentsData | null }) {
@@ -16,7 +16,7 @@ export function PaymentsSection({ teamId, data }: { teamId: string; data: Paymen
           manage
           me={null}
           data={data}
-          actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid }}
+          actions={{ billing: saveBilling, pix: savePix, plan: savePlan, monthly: markMonthly, game: markGamePaid, close: closeGameBilling }}
         />
       </div>
     </section>

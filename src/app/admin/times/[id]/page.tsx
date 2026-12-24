@@ -15,7 +15,7 @@ import { readGame, readPlaces } from '@/lib/game-write';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
-import { readPayments } from '@/lib/payments-write';
+import { buildPayColumn, readPayments } from '@/lib/payments-write';
 import { MediaGrid } from '@/components/MediaGrid';
 import { usageText } from '@/lib/media';
 import { PAGE, readMedia } from '@/lib/media-write';
@@ -39,7 +39,7 @@ import { GameScore } from '@/components/GameScore';
 import { normalizeScore } from '@/lib/score';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic, setGameScore } from './actions';
+import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic, setGameScore, markGamePaid, closeGameBilling } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -119,7 +119,7 @@ export default async function AdminTeamPage({
     // Coroa do MVP da última partida na aba Elenco (D-14): mesma leitura da página do time. Devolve null em vez de lançar.
     view === 'elenco' ? readMvp(supabase, id, false) : null,
     // Pagamentos do time na aba Jogo (fase 9). null = banco sem a migration 20261229.
-    view === 'jogo' ? readPayments(supabase, id) : null,
+    view === 'jogo' ? readPayments(supabase, id) : view === 'elenco' ? readPayments(supabase, id).catch(() => null) : null,
   ]);
   if (
     sportRes.error ||
@@ -339,6 +339,7 @@ export default async function AdminTeamPage({
         teamFormation={team.formation}
         sportFormation={sport.formation}
         game={live ? { list, reserves: live.reserves } : undefined}
+        pay={buildPayColumn(pay ?? null, team.id, { mark: markGamePaid, close: closeGameBilling })}
       />
     );
   }

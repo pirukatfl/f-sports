@@ -123,6 +123,7 @@ const ERRORS: ReadonlyMap<string, string> = new Map([
   ['P0002', 'Esse jogador não está mais no time. A lista foi atualizada.'],
   ['23503', 'Esse jogador não está mais no time. A lista foi atualizada.'],
   ['PT410', 'Esse jogo ainda não aconteceu ou foi cancelado.'],
+  ['PT414', 'A cobrança desse jogo foi encerrada. Reabra na Gestão para mudar.'],
   ['PGRST202', OFF], // banco sem a migration 20261229
   ['42883', OFF],
 ]);
@@ -152,6 +153,12 @@ export const PAY = {
   late: 'Atrasado',
   markPaid: 'Marcar como pago',
   markUnpaid: 'Desmarcar',
+  closeBilling: 'Encerrar cobrança',
+  reopenBilling: 'Reabrir cobrança',
+  closed: 'Cobrança encerrada',
+  closedDone: 'Cobrança encerrada.',
+  reopenedDone: 'Cobrança reaberta.',
+  columnTitle: 'Pagou',
   perGame: 'Por jogo',
   monthly: 'Mensalista',
   mine: 'Sua situação',
