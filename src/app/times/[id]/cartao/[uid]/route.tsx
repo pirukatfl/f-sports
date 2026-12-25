@@ -78,14 +78,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           <path d={SHIELD} fill="#00704a" stroke="#a7f3d0" strokeWidth="14" strokeLinejoin="round" />
           <path d={INNER} fill="#0f6b3e" stroke="#d1fae5" strokeWidth="4" strokeLinejoin="round" />
         </svg>
-        <div style={{ ...center, position: 'absolute', left: 150, top: 215, flexDirection: 'column', width: 230 }}>
-          <div style={{ display: 'flex', fontSize: 170, fontWeight: 800, lineHeight: 1 }}>{fmt(sheet.shown, '–')}</div>
-          {member.position && <div style={{ display: 'flex', fontSize: 64, fontWeight: 800, color: '#a7f3d0', marginTop: 4 }}>{member.position.slice(0, 4).toUpperCase()}</div>}
+        <div style={{ ...center, position: 'absolute', left: 150, top: 210, flexDirection: 'column', width: 230 }}>
+          <div style={{ display: 'flex', fontSize: 140, fontWeight: 800, lineHeight: 1 }}>{fmt(sheet.shown, '–')}</div>
+          {member.position && <div style={{ display: 'flex', fontSize: 58, fontWeight: 800, color: '#a7f3d0', marginTop: 2 }}>{member.position.slice(0, 4).toUpperCase()}</div>}
           {extras.map((x) => (
-            <div key={x} style={{ display: 'flex', fontSize: 34, fontWeight: 800, color: '#d1fae5', opacity: 0.75, marginTop: 6 }}>{x.slice(0, 4).toUpperCase()}</div>
+            <div key={x} style={{ display: 'flex', fontSize: 30, fontWeight: 800, color: '#d1fae5', opacity: 0.75, marginTop: 2 }}>{x.slice(0, 4).toUpperCase()}</div>
           ))}
-          <div style={{ display: 'flex', width: 90, height: 6, background: '#a7f3d0', marginTop: 22 }} />
-          <div style={{ display: 'flex', fontSize: 80, fontWeight: 800, color: '#f5b301', marginTop: 18 }}>{member.number ?? '–'}</div>
+          <div style={{ display: 'flex', width: 90, height: 6, background: '#a7f3d0', marginTop: 12 }} />
+          <div style={{ display: 'flex', fontSize: 60, fontWeight: 800, color: '#f5b301', marginTop: 8 }}>{member.number ?? '–'}</div>
         </div>
         <div style={{ ...center, position: 'absolute', left: 430, top: 200, width: 440, height: 440 }}>
           {photo ? (
@@ -97,7 +97,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             </div>
           )}
         </div>
-        <div style={{ ...center, position: 'absolute', left: 130, top: 690, width: 820, flexDirection: 'column' }}>
+        <div style={{ ...center, position: 'absolute', left: 130, top: 705, width: 820, flexDirection: 'column' }}>
           <div style={{ display: 'flex', fontSize: name.length > 14 ? 70 : 88, fontWeight: 800, textTransform: 'uppercase' }}>{name.slice(0, 22)}</div>
           <div style={{ display: 'flex', width: 700, height: 4, background: '#a7f3d0', marginTop: 20 }} />
         </div>
