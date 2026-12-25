@@ -17,7 +17,8 @@ import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { CardStyleCard } from '@/components/CardStyleCard';
-import { normalizeCardStyle } from '@/lib/card-style';
+import { TeamFlagCard } from '@/components/TeamFlagCard';
+import { normalizeCardStyle, normalizeFlag } from '@/lib/card-style';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
@@ -70,6 +71,7 @@ import {
   setPositions,
   setClassic,
   setCardStyle,
+  setTeamFlag,
   setGameClassic,
   setGameScore,
   setRatingsVisible,
@@ -261,8 +263,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const pixRes = view === 'time' ? await supabase.rpc('team_pix', { p_team: id }) : null;
   const pix = typeof pixRes?.data === 'string' && pixRes.data.trim() !== '' ? pixRes.data : null;
   // Escudo e cores do cartão (só quem administra edita); banco sem a migration 20270112 = o escudo de sempre.
-  const cardStyleRes = canManage ? await supabase.rpc('team_card_style', { p_team: id }) : null;
+  const cardStyleRes = canManage && view === 'gestao' ? await supabase.rpc('team_card_style', { p_team: id }) : null;
   const cardStyle = normalizeCardStyle(cardStyleRes?.error ? null : cardStyleRes?.data);
+  const cardFlag = normalizeFlag(cardStyleRes?.error ? null : cardStyleRes?.data);
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
@@ -358,6 +361,15 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <>
             <section className="section">
               <p className="muted">Pagamentos, presença e ajustes do time, só para o dono e os administradores. O convite fica no botão no alto da tela.</p>
+            </section>
+            {/* Configurações do time: notas abertas (só o dono), escudo e bandeira do cartão, clássico (só futebol). */}
+            <section className="section roomy" aria-label="Configurações do time">
+              <div className="stack" style={{ maxWidth: 640, width: '100%', gap: 'var(--gm)' }}>
+                {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+                <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
+                <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
+                {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
+              </div>
             </section>
             <section className="section roomy" aria-labelledby="pay-title">
               <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
@@ -647,14 +659,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
             {!isOwner && <LeaveTeam teamId={team.id} teamName={team.name} />}
           </div>
 
-          {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
-          {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
-
-          {canManage && <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />}
-
-          {!football ? null : canManage ? (
-            <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />
-          ) : (
+          {/* O jogador comum só vê o clássico escolhido; quem administra configura tudo na aba Gestão. */}
+          {!football || canManage ? null : (
             teamClassic && (
               <p className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
                 <ClubMark club={teamClassic.a} />
@@ -663,8 +669,6 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </p>
             )
           )}
-
-
         </aside>
       </main>
       <BottomNav current="campinho" teamId={team.id} />

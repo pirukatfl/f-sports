@@ -52,3 +52,24 @@ const ERRORS: Record<string, string> = {
 export const cardStyleError = (code: unknown) =>
   typeof code === 'string' && Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'Não foi possível salvar o escudo. Tente de novo.';
 export const CARD_STYLE_DONE = 'Escudo do cartão salvo.';
+
+// ───────── Bandeira do time (20270113) ─────────
+export type TeamFlag = { url: string | null; show: boolean };
+
+/** Lê flag_url e show_flag do jsonb de team_card_style; banco sem a migration = sem bandeira. */
+export function normalizeFlag(raw: unknown): TeamFlag {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return { url: typeof o.flag_url === 'string' && o.flag_url.startsWith('https://') ? o.flag_url : null, show: o.show_flag !== false };
+}
+
+/** Nome fixo do arquivo em team-flags/<time>/, usado no navegador e na checagem do endereço. */
+export const FLAG_FILE = 'flag.webp';
+
+const FLAG_ERRORS: Record<string, string> = {
+  '42501': 'Só o dono ou um administrador do time muda a bandeira.',
+  '23514': 'Bandeira inválida. Envie a imagem de novo.',
+  P0002: 'Time não encontrado. Recarregue a página.',
+};
+export const flagError = (code: unknown) =>
+  typeof code === 'string' && Object.hasOwn(FLAG_ERRORS, code) ? FLAG_ERRORS[code] : 'Não foi possível salvar a bandeira. Tente de novo.';
+export const FLAG_DONE = { set: 'Bandeira do time salva.', removed: 'Bandeira do time removida.', shown: 'Bandeira no cartão atualizada.' };

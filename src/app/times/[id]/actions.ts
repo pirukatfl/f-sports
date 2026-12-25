@@ -16,7 +16,7 @@ import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeBillingClosed, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
-import { CARD_STYLE_DONE, cardStyleError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
+import { CARD_STYLE_DONE, FLAG_DONE, cardStyleError, flagError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
@@ -388,4 +388,14 @@ export async function setCardStyle(teamId: string, style: CardStyle): Promise<Te
   const { error } = await auth.supabase.rpc('set_team_card_style', { p_team: teamId, p_shape: s.shape, p_fill: s.fill, p_edge: s.edge, p_text: s.text });
   refreshTeam(teamId);
   return error ? { ok: false, msg: cardStyleError(error.code) } : { ok: true, msg: CARD_STYLE_DONE };
+}
+
+/** Bandeira do time e se aparece no cartão (dono, administrador do time ou admin, decidido por set_team_flag). O arquivo já foi enviado pelo navegador. */
+export async function setTeamFlag(teamId: string, url: string | null, show: boolean): Promise<TeamResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || typeof show !== 'boolean' || (url !== null && typeof url !== 'string')) return { ok: false, msg: flagError('P0002') };
+  const { error } = await auth.supabase.rpc('set_team_flag', { p_team: teamId, p_url: url, p_show: show });
+  refreshTeam(teamId);
+  return error ? { ok: false, msg: flagError(error.code) } : { ok: true, msg: FLAG_DONE.set };
 }

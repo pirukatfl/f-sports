@@ -1,6 +1,6 @@
 'use server';
 
-import { CARD_STYLE_DONE, cardStyleError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
+import { CARD_STYLE_DONE, FLAG_DONE, cardStyleError, flagError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
@@ -510,4 +510,13 @@ export async function setCardStyle(teamId: string, style: CardStyle): Promise<Te
   const { error } = await supabase.rpc('set_team_card_style', { p_team: teamId, p_shape: s.shape, p_fill: s.fill, p_edge: s.edge, p_text: s.text });
   refresh(teamId);
   return error ? { ok: false, msg: cardStyleError(error.code) } : { ok: true, msg: CARD_STYLE_DONE };
+}
+
+/** Bandeira do time e se aparece no cartão (dono, administrador do time ou admin, decidido por set_team_flag). O arquivo já foi enviado pelo navegador. */
+export async function setTeamFlag(teamId: string, url: string | null, show: boolean): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || typeof show !== 'boolean' || (url !== null && typeof url !== 'string')) return { ok: false, msg: flagError('P0002') };
+  const { error } = await supabase.rpc('set_team_flag', { p_team: teamId, p_url: url, p_show: show });
+  refresh(teamId);
+  return error ? { ok: false, msg: flagError(error.code) } : { ok: true, msg: FLAG_DONE.set };
 }

@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { initials } from '@/lib/initials';
-import { darken, normalizeCardStyle, SHAPE_PATH } from '@/lib/card-style';
+import { darken, normalizeCardStyle, normalizeFlag, SHAPE_PATH } from '@/lib/card-style';
 import { teamFitting } from '@/lib/fitting';
 import { isUuid } from '@/lib/lineup';
 import { buildSheet, fmt, type Skill } from '@/lib/ratings';
@@ -13,6 +13,21 @@ import { createClient } from '@/lib/supabase/server';
  * leitura pela RLS (o elenco lê o time); o proxy exige login. Desenhado como escudo, nas cores do app; arte própria, sem sprites.
  */
 const PHOTO = 360;
+
+/**
+ * Bandeira do time como PNG em data URL, com a proporção e a transparência originais (cabe numa caixa 200x136; no cartão
+ * ela sai na metade disso). Qualquer falha devolve null e o cartão sai sem a bandeira.
+ */
+async function flagDataUrl(url: string): Promise<{ src: string; w: number; h: number } | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).rotate().resize(200, 136, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
+    return { src: `data:image/png;base64,${data.toString('base64')}`, w: info.width / 2, h: info.height / 2 };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Foto do perfil como PNG em data URL: o `next/og` não desenha WebP (formato do avatar enviado pelo app), então a foto
@@ -47,6 +62,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   ]);
   const style = normalizeCardStyle(styleRes.error ? null : styleRes.data);
   const { fill, edge, text: ink } = style;
+  const teamFlag = normalizeFlag(styleRes.error ? null : styleRes.data);
   if (teamRes.error || memberRes.error || avgsRes.error || selfRes.error || extraRes.error || !fit.fitting) return new Response('Erro ao ler o jogador', { status: 500 });
   const team = teamRes.data;
   const member = memberRes.data;
@@ -54,7 +70,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const profRaw = member.profiles as { name: string; avatar_url: string | null } | { name: string; avatar_url: string | null }[] | null;
   const prof = Array.isArray(profRaw) ? profRaw[0] : profRaw;
   const name = prof?.name ?? 'Jogador';
-  const photo = await photoDataUrl(prof?.avatar_url ?? null);
+  const [photo, flag] = await Promise.all([photoDataUrl(prof?.avatar_url ?? null), teamFlag.url && teamFlag.show ? flagDataUrl(teamFlag.url) : null]);
   // Habilidades ativas do esporte que valem para ele (goleiro e líbero só com a posição principal).
   const skillsRes = await supabase.from('skills').select('key, label, short').eq('sport', team.sport).eq('active', true).order('sort').order('key');
   if (skillsRes.error) return new Response('Erro ao ler as notas', { status: 500 });
@@ -89,7 +105,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             <div key={x} style={{ display: 'flex', fontSize: 30, fontWeight: 800, color: edge, opacity: 0.75, marginTop: 2 }}>{x.slice(0, 4).toUpperCase()}</div>
           ))}
           <div style={{ display: 'flex', width: 90, height: 6, background: edge, marginTop: 12 }} />
-          <div style={{ display: 'flex', fontSize: 60, fontWeight: 800, color: edge, marginTop: 8 }}>{member.number ?? '–'}</div>
+          <div style={{ display: 'flex', alignItems: 'center', marginTop: 8 }}>
+            {flag && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={flag.src} width={flag.w} height={flag.h} alt="" style={{ marginRight: 14 }} />
+            )}
+            <div style={{ display: 'flex', fontSize: 60, fontWeight: 800, color: edge }}>{member.number ?? '–'}</div>
+          </div>
         </div>
         <div style={{ ...center, position: 'absolute', left: 430, top: 200, width: 440, height: 440 }}>
           {photo ? (
