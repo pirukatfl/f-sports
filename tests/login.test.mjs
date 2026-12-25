@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loginFlash, signInCode, signUpCode } from '../src/lib/login.ts';
+import { loginFlash, newPasswordCode, resetCode, signInCode, signUpCode } from '../src/lib/login.ts';
 
 test('e-mail de confirmação enviado é sucesso, não erro', () => {
   assert.equal(loginFlash('confirme-email', undefined).kind, 'success');
@@ -22,4 +22,15 @@ test('códigos do Supabase', () => {
   assert.equal(signUpCode('over_email_send_rate_limit'), 'limite');
   assert.equal(signUpCode('over_request_rate_limit'), 'limite');
   assert.equal(signUpCode(undefined), 'cadastro');
+});
+
+test('pedido de senha responde igual com conta ou sem conta', () => {
+  for (const code of [undefined, 'over_email_send_rate_limit', 'user_not_found', 'qualquer']) assert.equal(resetCode(code), 'ok=enviado');
+  assert.equal(resetCode('over_request_rate_limit'), 'erro=limite');
+  assert.match(loginFlash('enviado', undefined).text, /Se existir uma conta/);
+});
+
+test('códigos da senha nova têm texto', () => {
+  for (const code of ['weak_password', 'same_password', 'outro']) assert.equal(loginFlash(undefined, newPasswordCode(code)).kind, 'error');
+  assert.equal(loginFlash(undefined, 'link-senha').kind, 'error');
 });

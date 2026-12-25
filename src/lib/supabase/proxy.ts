@@ -2,8 +2,10 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC = ['/', '/login', '/auth', '/convite', '/sorteio', '/privacidade', '/termos', '/exclusao-de-dados', '/opengraph-image'];
+// Só o endereço exato: /senha/nova é de quem tem sessão.
+const PUBLIC_EXACT = ['/senha'];
 const isPublic = (path: string) =>
-  PUBLIC.some((p) => path === p || (p !== '/' && path.startsWith(p + '/')));
+  PUBLIC_EXACT.includes(path) || PUBLIC.some((p) => path === p || (p !== '/' && path.startsWith(p + '/')));
 
 /** Renova o cookie de sessão do Supabase e protege as rotas privadas. */
 export async function updateSession(request: NextRequest) {

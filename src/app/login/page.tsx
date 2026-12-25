@@ -78,12 +78,17 @@ export default async function LoginPage({ searchParams }: Props) {
               )}
               <label className="field">
                 <span>E-mail</span>
-                <input className="input" name="email" type="email" placeholder="voce@email.com" required />
+                <input className="input" name="email" type="email" autoComplete="email" placeholder="voce@email.com" required />
               </label>
               <label className="field">
                 <span>{cadastro ? 'Criar senha' : 'Senha'}</span>
-                <input className="input" name="password" type="password" placeholder={cadastro ? 'Mínimo 6 caracteres' : '••••••••'} minLength={6} required />
+                <input className="input" name="password" type="password" autoComplete={cadastro ? 'new-password' : 'current-password'} placeholder={cadastro ? 'Mínimo 6 caracteres' : '••••••••'} minLength={6} required />
               </label>
+              {!cadastro && (
+                <Link href={`/senha?next=${encodeURIComponent(next)}`} className="small" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', textDecoration: 'underline' }}>
+                  Esqueci minha senha
+                </Link>
+              )}
               <button className="btn btn-accent btn-block" style={{ marginTop: 'var(--gs)' }}>
                 {cadastro ? 'Criar conta' : 'Entrar no F-sports'}
               </button>
