@@ -1,5 +1,6 @@
 'use server';
 
+import { CARD_STYLE_DONE, cardStyleError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
@@ -499,4 +500,14 @@ export async function editMedia(teamId: string, mediaId: string, caption: string
 export async function openMedia(mediaId: string): Promise<string | null> {
   const supabase = await requireAdmin();
   return isUuid(mediaId) ? ((await signMedia(supabase, mediaId))?.url ?? null) : null;
+}
+
+/** Escudo e cores do cartão de qualquer time (a mesma função do dono). */
+export async function setCardStyle(teamId: string, style: CardStyle): Promise<TeamResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: cardStyleError('P0002') };
+  const s = normalizeCardStyle(style);
+  const { error } = await supabase.rpc('set_team_card_style', { p_team: teamId, p_shape: s.shape, p_fill: s.fill, p_edge: s.edge, p_text: s.text });
+  refresh(teamId);
+  return error ? { ok: false, msg: cardStyleError(error.code) } : { ok: true, msg: CARD_STYLE_DONE };
 }

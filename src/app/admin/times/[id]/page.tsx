@@ -33,13 +33,15 @@ import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { PaymentsSection } from './PaymentsSection';
 import { RatingsTab, type RaterRow } from './RatingsTab';
+import { CardStyleCard } from '@/components/CardStyleCard';
+import { normalizeCardStyle } from '@/lib/card-style';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
 import { normalizeScore } from '@/lib/score';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setGameClassic, setGameScore, markGamePaid, closeGameBilling } from './actions';
+import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setCardStyle, setGameClassic, setGameScore, markGamePaid, closeGameBilling } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -192,6 +194,9 @@ export default async function AdminTeamPage({
     gameScore = normalizeScore(sRes?.data);
   }
 
+  const cardStyleRes = view === 'time' ? await supabase.rpc('team_card_style', { p_team: id }) : null;
+  const cardStyle = normalizeCardStyle(cardStyleRes?.error ? null : cardStyleRes?.data);
+
   let content: React.ReactNode;
   if (view === 'jogo') {
     const teamClassic = classics.find((c) => c.id === classicId) ?? null;
@@ -240,6 +245,7 @@ export default async function AdminTeamPage({
             candidates={candidates}
             ratingsOpen={team.ratings_visible === true}
           />
+          <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
           <ClassicCard teamId={team.id} classics={classics} current={classicId} action={setClassic} />
           <DeleteTeam teamId={team.id} teamName={team.name} players={players.length} />
         </div>
