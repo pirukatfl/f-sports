@@ -3,8 +3,8 @@
 **Reunido:** 2026-12-25
 **Origem:** relatório "F-sports: o que atrai o peladeiro brasileiro" (https://claude.ai/artifact/85JS8fEbEpssidSfAhvwEn).
 Decisões [P] foram adotadas pelo planejador e podem ser trocadas pelo responsável antes da execução.
-**Status:** Contexto pronto. Precisa de pesquisa sobre o agendador antes dos planos.
-**Depende de:** fase 13. Pode andar em paralelo com a 14 e a 15.
+**Status:** Planejada em 5 planos com as respostas padrão abaixo; ver `.planning/MAPA-12-17.md`.
+**Depende de:** fase 13. Na ordem, depois da 15: as duas mexem nas mesmas telas (MAPA, seção 4).
 
 ## Fronteira
 As regras do grupo passam a ser cumpridas pelo app, para o organizador não ser o chato.
@@ -16,15 +16,17 @@ As regras do grupo passam a ser cumpridas pelo app, para o organizador não ser 
   É de saúde, não de futebol: medir no app antes de dar como certo.
 - **D-03 WhatsApp continua sendo o canal principal.** No iPhone, aviso do navegador só chega com o app na tela inicial
   (https://webkit.org/?p=13878). Quem administra recebe um lembrete com o texto pronto para o grupo.
-- **D-04 Agendador (pesquisar):** hoje não há nenhum. Caminho a avaliar primeiro: `pg_cron` chamando uma Edge Function, para não usar service role no Next.
+- **D-04 Agendador:** `pg_cron` + `pg_net` chamando uma Edge Function a cada 5 minutos, com segredo no Vault
+  (https://supabase.com/docs/guides/functions/schedule-functions). A mesma peça vira o jogo semanal, que hoje só vira quando alguém abre o app.
 - **D-05 [P] Prioridade do mensalista:** ligada por time, com prazo. Até lá, avulso e convidado ficam na espera; depois, vale a ordem de chegada.
+  Provado no protótipo: a classe fica gravada na resposta. Se a regra só sumisse no prazo, um avulso tiraria a vaga de um mensalista.
 - **D-06 [P] Goleiro isento:** opção do time, para mensalidade e jogo. Não aparece como devedor.
 - **D-07 Prazo para desistir:** depois dele, "Não vou" ainda funciona, mas conta como desistência tardia.
 - **D-08 Chegada:** "Cheguei" abre 1 hora antes, sem pedir GPS. Quem administra também marca. A ordem pode definir os primeiros times da fase 14.
 - **D-09 Faltas:** quem tinha vaga e não chegou é marcado por quem administra. Mostra só para a própria pessoa e para quem administra. O app não suspende sozinho.
 - **D-10 Admin:** todas as regras e marcações também no `/admin`.
 
-## Perguntas ao responsável
+## Perguntas ao responsável (padrão até a resposta: regras desligadas; ao ligar, prioridade até 24 h antes e goleiro isento)
 1. Na sua pelada, mensalista tem prioridade até quando?
 2. Goleiro paga?
 

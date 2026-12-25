@@ -3,7 +3,7 @@
 **Reunido:** 2026-12-25
 **Origem:** relatório "F-sports: o que atrai o peladeiro brasileiro" (https://claude.ai/artifact/85JS8fEbEpssidSfAhvwEn).
 Decisões [P] foram adotadas pelo planejador e podem ser trocadas pelo responsável antes da execução.
-**Status:** Contexto pronto. Só planejar com pelo menos 8 jogos reais registrados num time.
+**Status:** Planejada em 3 planos com as respostas padrão abaixo; ver `.planning/MAPA-12-17.md`.
 **Depende de:** fases 15 e 16.
 
 ## Fronteira

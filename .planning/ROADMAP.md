@@ -359,7 +359,7 @@ Plans:
 ### Phase 12: Primeiro contato
 
 **Goal:** Quem chega pelo WhatsApp ou pelo endereço principal entende o app, faz algo útil na primeira tela e nunca fica trancado para fora
-**Requirements**: ENT-01, ENT-02, ENT-03, ENT-04, ENT-05, ENT-06, ENT-07, ENT-08
+**Requirements**: ENT-01, ENT-02, ENT-03, ENT-04, ENT-05, ENT-06, ENT-07, ENT-08, ENT-09, ENT-10
 **Depends on:** Phase 7
 **Plans:** 0/3 plans executed
 
@@ -396,25 +396,78 @@ Plans:
 **Goal:** O app acompanha a noite inteira: três ou mais times, partidas curtas, quem fica e quem entra, mesmo sem sinal
 **Requirements**: NOI-01, NOI-02, NOI-03, NOI-04, NOI-05, NOI-06, NOI-07
 **Depends on:** Phase 13
-**Plans:** a planejar depois das respostas do 14-CONTEXT.md
+**Plans:** 0/5 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 14-01-PLAN.md — banco: times, regras, partidas e eventos; prova local e 14-verify.sql — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 14-02-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 14-03-PLAN.md — sorteio com N times, regras e próximo confronto — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 14-04-PLAN.md — modo quadra e fila de toques sem internet — wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 14-05-PLAN.md — resumo, /admin e uma noite de verdade — wave 5
 
 ### Phase 15: Resenha
 
 **Goal:** A turma sai do jogo com artilheiro, nota rápida e uma imagem da rodada para o grupo
 **Requirements**: RES-01, RES-02, RES-03, RES-04, RES-05, RES-06
 **Depends on:** Phase 14
-**Plans:** a planejar
+**Plans:** 0/4 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 15-01-PLAN.md — banco: autor, artilharia, Paredão e nota rápida; prova local e 15-verify.sql — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 15-02-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 15-03-PLAN.md — autor do gol na quadra e nota rápida — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 15-04-PLAN.md — ranking, imagem da rodada e /admin — wave 4
 
 ### Phase 16: Pelada organizada
 
 **Goal:** As regras do grupo são cumpridas pelo app: lembrete, prioridade, prazo, chegada e faltas
 **Requirements**: ORG-01, ORG-02, ORG-03, ORG-04, ORG-05, ORG-06
-**Depends on:** Phase 13
-**Plans:** a planejar, depois da pesquisa do agendador
+**Depends on:** Phase 13, Phase 15
+**Plans:** 0/5 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 16-01-PLAN.md — banco: regras, chegada, faltas e caixa de avisos; prova local e 16-verify.sql — wave 1
+- [ ] 16-02-PLAN.md — Edge Function de avisos e agendamento versionado — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 16-03-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1; liga o agendador — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 16-04-PLAN.md — regras na Gestão e seus efeitos — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 16-05-PLAN.md — chegada, faltas, avisos, /admin e uma semana de uso — wave 4
 
 ### Phase 17: Temporada
 
 **Goal:** Conquistas leves e retrospectiva dão motivo para voltar e para mostrar o app
 **Requirements**: TEM-01, TEM-02, TEM-03
 **Depends on:** Phase 15, Phase 16
-**Plans:** a planejar, com pelo menos 8 jogos reais registrados num time
+**Plans:** 0/3 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 17-01-PLAN.md — conferir os 8 jogos reais; banco das conquistas e prova local — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 17-02-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 17-03-PLAN.md — conquistas no perfil e retrospectiva — wave 3

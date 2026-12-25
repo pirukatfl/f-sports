@@ -222,6 +222,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [ ] **ENT-06**: Usuário redefine a senha pelo e-mail, sem o app revelar se a conta existe
 - [ ] **ENT-07**: Time novo é guiado primeiro a abrir o jogo e convidar; foto e notas vêm depois
 - [ ] **ENT-08**: Cinco peladeiros completam as tarefas principais, com ao menos 4 de 5 sem ajuda em cada uma
+- [ ] **ENT-09**: No celular, dono e jogador respondem à presença e veem quem vai sem rolar até o elenco
+- [ ] **ENT-10**: A Gestão abre nos pagamentos, e o elenco cabe na largura do celular
 
 ## Convidado sem conta (fase 13)
 - [ ] **CON-01**: Quem administra adiciona e remove convidado só com o nome

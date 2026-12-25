@@ -3,7 +3,7 @@
 **Reunido:** 2026-12-25
 **Origem:** relatório "F-sports: o que atrai o peladeiro brasileiro" (https://claude.ai/artifact/85JS8fEbEpssidSfAhvwEn).
 Decisões [P] foram adotadas pelo planejador e podem ser trocadas pelo responsável antes da execução.
-**Status:** Contexto pronto. Planos depois da fase 14.
+**Status:** Planejada em 4 planos com as respostas padrão abaixo; ver `.planning/MAPA-12-17.md`.
 **Depende de:** fase 14 (partidas).
 
 ## Fronteira
@@ -21,7 +21,7 @@ O que a turma comenta no dia seguinte: gols, assistências, artilharia, nota rá
 - **D-08 Movimento:** o gol usa um retorno curto dos tokens atuais. Nenhum terceiro momento com confetes.
 - **D-09 Admin:** ver e corrigir gols, e apagar notas rápidas.
 
-## Perguntas ao responsável
+## Perguntas ao responsável (padrão até a resposta: só o jogador vê; artilharia por time)
 1. A nota rápida deve ficar só com o jogador, ou a turma pode ver?
 2. Artilharia só com jogos do time ou somando todos os times no perfil?
 

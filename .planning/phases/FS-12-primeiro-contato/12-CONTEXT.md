@@ -31,7 +31,10 @@ Quem chega pelo WhatsApp ou pelo endereço principal entende o app, faz algo út
 - **D-09 Primeiros passos [P]:** nova ordem: abrir o jogo, convidar a galera, escalar, foto, autoavaliação. A lista some como hoje, quando tudo estiver feito.
 - **D-10** Campos de login com `autocomplete` (`email`, `current-password`, `new-password`) para o celular preencher.
 - **D-11 Pix depois do jogo [P]:** na aba Time, a chave Pix desce para baixo do bloco do jogo.
-
+- **D-13** Com jogo marcado, os primeiros passos ficam abaixo dele: hoje empurram "Você vai?" do dono para fora da tela.
+- **D-14** "Quem vai" aparece no bloco do jogo com as fotos, como em `/times`; hoje o jogador rola até y=1713 para saber.
+- **D-15 [P] Gestão começa pelo dinheiro:** hoje os pagamentos ficam em y=2652, depois do escudo, da bandeira e do clássico.
+- **D-16** O elenco cabe na largura do celular; hoje a coluna da média é cortada.
 - **D-12 Admin:** a fase não cria dado novo para administrar. "Mandar a lista no grupo" também aparece na aba Jogo de `/admin/times/[id]`.
 
 ## Critérios de sucesso
@@ -42,4 +45,4 @@ Quem chega pelo WhatsApp ou pelo endereço principal entende o app, faz algo út
 5. Cinco pessoas que jogam pelada fazem as tarefas do 12-UAT sem ajuda.
 
 ## Requisitos
-ENT-01 a ENT-08.
+ENT-01 a ENT-10.
