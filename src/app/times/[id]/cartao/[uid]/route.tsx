@@ -34,14 +34,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id, uid } = await params;
   if (!isUuid(id) || !isUuid(uid)) return new Response('Não encontrado', { status: 404 });
   const supabase = await createClient();
-  const [teamRes, memberRes, avgsRes, selfRes, fit] = await Promise.all([
+  const [teamRes, memberRes, avgsRes, selfRes, fit, extraRes] = await Promise.all([
     supabase.from('teams').select('name, sport').eq('id', id).maybeSingle(),
     supabase.from('team_members').select('number, position, profiles!team_members_user_id_fkey(name, avatar_url)').eq('team_id', id).eq('user_id', uid).maybeSingle(),
     supabase.from('team_skill_averages').select('user_id, skill, avg_score, votes').eq('team_id', id).eq('user_id', uid),
     supabase.from('self_ratings').select('user_id, skill, score').eq('user_id', uid),
     teamFitting(supabase, id),
+    supabase.from('team_member_positions').select('position').eq('team_id', id).eq('user_id', uid),
   ]);
-  if (teamRes.error || memberRes.error || avgsRes.error || selfRes.error || !fit.fitting) return new Response('Erro ao ler o jogador', { status: 500 });
+  if (teamRes.error || memberRes.error || avgsRes.error || selfRes.error || extraRes.error || !fit.fitting) return new Response('Erro ao ler o jogador', { status: 500 });
   const team = teamRes.data;
   const member = memberRes.data;
   if (!team || !member) return new Response('Jogador não encontrado', { status: 404 });
@@ -62,6 +63,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     })
     .sort((x, y) => y.score - x.score)
     .slice(0, 6);
+  // Outras posições ("também joga"), sempre diferentes da principal.
+  const extras = extraRes.data.map((e) => e.position).filter((x) => x !== member.position).slice(0, 3);
   const cols = [stats.slice(0, 3), stats.slice(3, 6)];
 
   const SHIELD = 'M70 170 L400 170 L540 60 L680 170 L1010 170 L1010 930 Q1010 1130 540 1300 Q70 1130 70 930 Z';
@@ -75,9 +78,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           <path d={SHIELD} fill="#00704a" stroke="#a7f3d0" strokeWidth="14" strokeLinejoin="round" />
           <path d={INNER} fill="#0f6b3e" stroke="#d1fae5" strokeWidth="4" strokeLinejoin="round" />
         </svg>
-        <div style={{ ...center, position: 'absolute', left: 150, top: 230, flexDirection: 'column', width: 230 }}>
+        <div style={{ ...center, position: 'absolute', left: 150, top: 215, flexDirection: 'column', width: 230 }}>
           <div style={{ display: 'flex', fontSize: 170, fontWeight: 800, lineHeight: 1 }}>{fmt(sheet.shown, '–')}</div>
           {member.position && <div style={{ display: 'flex', fontSize: 64, fontWeight: 800, color: '#a7f3d0', marginTop: 4 }}>{member.position.slice(0, 4).toUpperCase()}</div>}
+          {extras.map((x) => (
+            <div key={x} style={{ display: 'flex', fontSize: 34, fontWeight: 800, color: '#d1fae5', opacity: 0.75, marginTop: 6 }}>{x.slice(0, 4).toUpperCase()}</div>
+          ))}
           <div style={{ display: 'flex', width: 90, height: 6, background: '#a7f3d0', marginTop: 22 }} />
           <div style={{ display: 'flex', fontSize: 80, fontWeight: 800, color: '#f5b301', marginTop: 18 }}>{member.number ?? '–'}</div>
         </div>
