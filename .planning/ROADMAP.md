@@ -25,6 +25,12 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 9: Pagamentos do time** - Cobrança por jogo ou mensal (dia limite), marcação individual de quem pagou, no time e no /admin
 - [ ] **Phase 10: Fotos e vídeos do time** - Álbum do time com envio pelo celular, compartilhar, limites de espaço e controle no /admin
 - [ ] **Phase 11: Publicar no Instagram do time** - Conectar a conta do time e publicar foto, carrossel e Reels do álbum
+- [ ] **Phase 12: Primeiro contato** - Página inicial, prévia dos links, sorteio público que mostra o resultado, lista para o WhatsApp e senha nova
+- [ ] **Phase 13: Convidado sem conta** - Avulso confirma só com o nome e conta na vaga, no sorteio e na cobrança
+- [ ] **Phase 14: Noite de pelada** - Três ou mais times, partidas curtas, fila e modo quadra com cronômetro
+- [ ] **Phase 15: Resenha** - Gols, passes, artilharia, nota rápida e imagem da rodada
+- [ ] **Phase 16: Pelada organizada** - Lembrete automático, regras do time, chegada e faltas
+- [ ] **Phase 17: Temporada** - Conquistas leves e retrospectiva
 
 ## Phase Details
 
@@ -349,3 +355,66 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 11-05-PLAN.md — /admin, UAT e pedido de análise da Meta — wave 4
+
+### Phase 12: Primeiro contato
+
+**Goal:** Quem chega pelo WhatsApp ou pelo endereço principal entende o app, faz algo útil na primeira tela e nunca fica trancado para fora
+**Requirements**: ENT-01, ENT-02, ENT-03, ENT-04, ENT-05, ENT-06, ENT-07, ENT-08
+**Depends on:** Phase 7
+**Plans:** 0/3 plans executed
+
+Plans:
+**Wave 1** *(sem migration)*
+- [ ] 12-01-PLAN.md — sorteio público termina no resultado, lista numerada para o WhatsApp, ordem da tela do time — wave 1
+- [ ] 12-02-PLAN.md — página inicial e prévia dos links — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 12-03-PLAN.md — esqueci minha senha e teste com cinco peladeiros — wave 2
+
+### Phase 13: Convidado sem conta
+
+**Goal:** Um avulso confirma só com o nome e passa a contar na vaga, na espera, no sorteio e na cobrança, sem ver dados do time
+**Requirements**: CON-01, CON-02, CON-03, CON-04, CON-05, CON-06, CON-07, CON-08
+**Depends on:** Phase 12
+**Plans:** 0/4 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 13-01-PLAN.md — banco: convidado na fila do jogo, link público e sorteio; prova local e 13-verify.sql — wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 13-02-PLAN.md — [BLOCKING] você aplica a migration no Supabase e confere o bloco 1 — wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 13-03-PLAN.md — `/j/[token]`: entrar no jogo só com o nome — wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 13-04-PLAN.md — convidado no elenco do jogo, sorteio, cartaz, cobrança e /admin — wave 4
+
+### Phase 14: Noite de pelada
+
+**Goal:** O app acompanha a noite inteira: três ou mais times, partidas curtas, quem fica e quem entra, mesmo sem sinal
+**Requirements**: NOI-01, NOI-02, NOI-03, NOI-04, NOI-05, NOI-06, NOI-07
+**Depends on:** Phase 13
+**Plans:** a planejar depois das respostas do 14-CONTEXT.md
+
+### Phase 15: Resenha
+
+**Goal:** A turma sai do jogo com artilheiro, nota rápida e uma imagem da rodada para o grupo
+**Requirements**: RES-01, RES-02, RES-03, RES-04, RES-05, RES-06
+**Depends on:** Phase 14
+**Plans:** a planejar
+
+### Phase 16: Pelada organizada
+
+**Goal:** As regras do grupo são cumpridas pelo app: lembrete, prioridade, prazo, chegada e faltas
+**Requirements**: ORG-01, ORG-02, ORG-03, ORG-04, ORG-05, ORG-06
+**Depends on:** Phase 13
+**Plans:** a planejar, depois da pesquisa do agendador
+
+### Phase 17: Temporada
+
+**Goal:** Conquistas leves e retrospectiva dão motivo para voltar e para mostrar o app
+**Requirements**: TEM-01, TEM-02, TEM-03
+**Depends on:** Phase 15, Phase 16
+**Plans:** a planejar, com pelo menos 8 jogos reais registrados num time

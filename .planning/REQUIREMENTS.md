@@ -77,7 +77,7 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Conta
 
-- **CONTA-01**: Usuário redefine a senha por link no email
+- ~~**CONTA-01**: Usuário redefine a senha por link no email~~ Virou ENT-06 (fase 12)
 - **CONTA-02**: Usuário confirma o email no cadastro
 
 ### Times
@@ -212,3 +212,53 @@ Which phases cover which requirements. Updated during roadmap creation.
 - [ ] **INS-06**: Cada publicação mostra estado, link ou motivo da falha com o próximo passo; o admin vê tudo e desconecta
 - [ ] **INS-07**: Páginas públicas de privacidade, termos e exclusão de dados, com o que a Meta pede
 - [ ] **INS-08**: Qualquer time pode conectar, depois do App Review e da verificação de empresa
+
+## Primeiro contato (fase 12)
+- [ ] **ENT-01**: No sorteio público, sortear leva direto ao resultado
+- [ ] **ENT-02**: A última lista do sorteio público fica guardada só no aparelho e pode ser apagada
+- [ ] **ENT-03**: Quem não tem conta vê uma página inicial que explica o app e oferece criar a pelada ou sortear
+- [ ] **ENT-04**: Links do app, do sorteio e do convite têm título e imagem no WhatsApp, sem expor o elenco
+- [ ] **ENT-05**: Quem administra manda no grupo a lista numerada, com goleiros, linha, espera e quantos faltam
+- [ ] **ENT-06**: Usuário redefine a senha pelo e-mail, sem o app revelar se a conta existe
+- [ ] **ENT-07**: Time novo é guiado primeiro a abrir o jogo e convidar; foto e notas vêm depois
+- [ ] **ENT-08**: Cinco peladeiros completam as tarefas principais, com ao menos 4 de 5 sem ajuda em cada uma
+
+## Convidado sem conta (fase 13)
+- [ ] **CON-01**: Quem administra adiciona e remove convidado só com o nome
+- [ ] **CON-02**: Com o link ligado, o convidado confirma sozinho, sem conta, e vê se tem vaga ou espera
+- [ ] **CON-03**: Convidado e membro dividem as mesmas vagas e a mesma espera, na ordem de chegada
+- [ ] **CON-04**: Convidado entra no sorteio com nível simples, no cartaz e na lista do WhatsApp
+- [ ] **CON-05**: O link público não mostra nomes, fotos, notas nem dinheiro do time
+- [ ] **CON-06**: Convidado entra na cobrança do jogo
+- [ ] **CON-07**: MVP, ranking de presença e cobrança dos membros não mudam quando não há convidado
+- [ ] **CON-08**: O admin vê, adiciona e remove convidados de qualquer time
+
+## Noite de pelada (fase 14)
+- [ ] **NOI-01**: O sorteio do jogo monta de 2 a 8 times com nome e cor
+- [ ] **NOI-02**: Um jogo tem várias partidas, cada uma com placar e fim por tempo, gols ou manual
+- [ ] **NOI-03**: O time define tempo, gols, empate e limite de vitórias
+- [ ] **NOI-04**: O app sugere quem fica e quem entra, e quem administra confirma ou troca
+- [ ] **NOI-05**: Modo quadra em tela cheia, escuro, com placar, cronômetro e desfazer
+- [ ] **NOI-06**: Toques sem internet ficam guardados e chegam uma vez só quando a conexão volta
+- [ ] **NOI-07**: O admin vê e corrige partidas de qualquer time
+
+## Resenha (fase 15)
+- [ ] **RES-01**: Cada gol pode ter autor e passe, em até dois toques, ou ficar sem autor
+- [ ] **RES-02**: Artilharia e passes por mês e no ano, sem mostrar os últimos
+- [ ] **RES-03**: Goleiro tem ranking próprio de partidas sem sofrer gol
+- [ ] **RES-04**: Nota rápida opcional depois do jogo, separada das habilidades
+- [ ] **RES-05**: Imagem da rodada pronta para o grupo
+- [ ] **RES-06**: Correção de gols por quem administra e pelo admin
+
+## Pelada organizada (fase 16)
+- [ ] **ORG-01**: Lembrete automático antes do jogo, no máximo dois por pessoa, com opção de parar
+- [ ] **ORG-02**: O time pode dar prioridade ao mensalista até um prazo
+- [ ] **ORG-03**: O time pode isentar goleiros da cobrança
+- [ ] **ORG-04**: Desistência depois do prazo fica registrada
+- [ ] **ORG-05**: Jogador marca "Cheguei", e a ordem de chegada fica visível
+- [ ] **ORG-06**: Falta registrada por quem administra, visível só para a pessoa e para quem administra
+
+## Temporada (fase 17)
+- [ ] **TEM-01**: Conquistas leves por presença e turma, calculadas do que já existe
+- [ ] **TEM-02**: Retrospectiva em imagem, com a pessoa escolhendo o que mostrar
+- [ ] **TEM-03**: Nenhuma conquista ou imagem expõe último lugar, falta ou dívida
