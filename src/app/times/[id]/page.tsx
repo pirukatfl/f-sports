@@ -16,6 +16,8 @@ import { MvpHistory } from '@/components/MvpHistory';
 import { MvpVote } from '@/components/MvpVote';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
+import { CardStyleCard } from '@/components/CardStyleCard';
+import { normalizeCardStyle } from '@/lib/card-style';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
@@ -67,6 +69,7 @@ import {
   setNumber,
   setPositions,
   setClassic,
+  setCardStyle,
   setGameClassic,
   setGameScore,
   setRatingsVisible,
@@ -257,6 +260,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Chave Pix do time (20270110): o elenco todo lê só a chave, para copiar e pagar. Banco sem a migration = nada aparece.
   const pixRes = view === 'time' ? await supabase.rpc('team_pix', { p_team: id }) : null;
   const pix = typeof pixRes?.data === 'string' && pixRes.data.trim() !== '' ? pixRes.data : null;
+  // Escudo e cores do cartão (só quem administra edita); banco sem a migration 20270112 = o escudo de sempre.
+  const cardStyleRes = canManage ? await supabase.rpc('team_card_style', { p_team: id }) : null;
+  const cardStyle = normalizeCardStyle(cardStyleRes?.error ? null : cardStyleRes?.data);
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
@@ -643,6 +649,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
 
           {/* D-15: só o dono escolhe (como o nome do time); o administrador do time e o jogador não veem o cartão. */}
           {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+
+          {canManage && <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />}
 
           {!football ? null : canManage ? (
             <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />

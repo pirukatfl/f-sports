@@ -16,6 +16,7 @@ import { mvpError, type MvpResult } from '@/lib/mvp';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { writeBilling, writeBillingClosed, writeGamePaid, writeMonthly, writePix, writePlan } from '@/lib/payments-write';
 import { writeVote } from '@/lib/mvp-write';
+import { CARD_STYLE_DONE, cardStyleError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
@@ -376,4 +377,15 @@ export async function openMedia(mediaId: string): Promise<string | null> {
 /** Envio que falhou no meio: tira a reserva para não ocupar espaço. */
 export async function cancelMedia(teamId: string, mediaId: string): Promise<MediaResult> {
   return deleteMedia(teamId, mediaId);
+}
+
+/** Escudo e cores do cartão do jogador (dono, administrador do time ou admin, decidido por set_team_card_style). */
+export async function setCardStyle(teamId: string, style: CardStyle): Promise<TeamResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId)) return { ok: false, msg: cardStyleError('P0002') };
+  const s = normalizeCardStyle(style);
+  const { error } = await auth.supabase.rpc('set_team_card_style', { p_team: teamId, p_shape: s.shape, p_fill: s.fill, p_edge: s.edge, p_text: s.text });
+  refreshTeam(teamId);
+  return error ? { ok: false, msg: cardStyleError(error.code) } : { ok: true, msg: CARD_STYLE_DONE };
 }
