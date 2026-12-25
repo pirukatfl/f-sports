@@ -97,11 +97,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             </div>
           )}
         </div>
-        <div style={{ ...center, position: 'absolute', left: 130, top: 705, width: 820, flexDirection: 'column' }}>
+        <div style={{ ...center, position: 'absolute', left: 130, top: 665, width: 820, flexDirection: 'column' }}>
           <div style={{ display: 'flex', fontSize: name.length > 14 ? 70 : 88, fontWeight: 800, textTransform: 'uppercase' }}>{name.slice(0, 22)}</div>
           <div style={{ display: 'flex', width: 700, height: 4, background: '#a7f3d0', marginTop: 20 }} />
         </div>
-        <div style={{ position: 'absolute', left: 210, top: 820, width: 660, display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ position: 'absolute', left: 210, top: 810, width: 660, display: 'flex', justifyContent: 'space-between' }}>
           {cols.map((col, i) => (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', width: 300, borderLeft: i === 1 ? '4px solid #a7f3d0' : 'none', paddingLeft: i === 1 ? 30 : 0 }}>
               {col.map((k) => (
