@@ -140,7 +140,7 @@ export default async function TeamsPage({ searchParams }: Props) {
                 })}
               </ul>
             ) : (
-              <p className="muted">Nenhum time ainda. Crie o primeiro ao lado ou entre por um link de convite.</p>
+              <p className="muted">Nenhum time ainda. Crie o primeiro <span className="desktop-only">ao lado</span><span className="mobile-only">abaixo</span> ou entre por um link de convite.</p>
             )}
           </section>
         </div>

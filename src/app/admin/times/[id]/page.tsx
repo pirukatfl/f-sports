@@ -10,7 +10,9 @@ import { newestStamp, ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
-import { gameDate, localValue } from '@/lib/game';
+import { gameBlocks, gameDate, localValue } from '@/lib/game';
+import { siteUrl } from '@/lib/invite';
+import { presenceListText } from '@/lib/share';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
@@ -202,6 +204,17 @@ export default async function AdminTeamPage({
   let content: React.ReactNode;
   if (view === 'jogo') {
     const teamClassic = classics.find((c) => c.id === classicId) ?? null;
+    // A mesma lista que o dono manda no grupo (D-12).
+    const listText = live
+      ? presenceListText({
+          team: team.name,
+          when: gameDate(live.starts_at),
+          place: live.place,
+          blocks: gameBlocks(players, list, live),
+          spots: { line: live.line_spots, goal: live.goal_spots },
+          url: `${await siteUrl()}/times/${team.id}/jogo`,
+        })
+      : null;
     content = (
       <>
         {live?.phase === 'started' && (
@@ -215,6 +228,7 @@ export default async function AdminTeamPage({
           players={players}
           config={config}
           now={localValue(new Date())}
+          listText={listText}
           aside={<AttendanceList rows={attendance} />}
           top={live ? <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} /> : undefined}
         />

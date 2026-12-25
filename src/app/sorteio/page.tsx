@@ -21,7 +21,7 @@ export default async function QuickDrawPage() {
         </header>
       )}
       <main className="grow">
-        <QuickDraw />
+        <QuickDraw signedIn={Boolean(user)} />
       </main>
       {user && <BottomNav current="sorteio" />}
     </div>

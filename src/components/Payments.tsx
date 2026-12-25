@@ -206,14 +206,17 @@ export function Payments({
           {data.games.length === 0 ? (
             <p className="muted">{PAY.noGames}</p>
           ) : (
-            data.games.map((g) => (
-              <div key={g.id} className="stack-xs">
-                <div className="row between">
+            data.games.map((g, i) => {
+              const head = (
+                <>
                   <span style={{ fontWeight: 500 }}>{g.label}</span>
                   <span className="small muted num">
                     {formatMoney(billing.gameCents)} · {owingText(owingCount(g.rows))}
                   </span>
-                </div>
+                </>
+              );
+              const body = (
+                <>
                 {manage && (
                   <div className="row">
                     {g.closed && <span className="tag tag-soft">{PAY.closed}</span>}
@@ -256,8 +259,21 @@ export function Payments({
                     ))}
                   </ul>
                 )}
-              </div>
-            ))
+                </>
+              );
+              // Só o último jogo abre; os anteriores mostram a data e quantos faltam (D-15).
+              return i === 0 ? (
+                <div key={g.id} className="stack-xs">
+                  <div className="row between">{head}</div>
+                  {body}
+                </div>
+              ) : (
+                <details key={g.id} className="fold">
+                  <summary>{head}</summary>
+                  <div className="stack-xs" style={{ paddingBlock: 'var(--gs)' }}>{body}</div>
+                </details>
+              );
+            })
           )}
         </section>
       )}

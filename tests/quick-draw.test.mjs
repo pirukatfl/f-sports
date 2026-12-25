@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUICK_SPORTS, parseNames, quickDraw, quickLines, quickIssue, quickShareText } from '../src/lib/quick-draw.ts';
+import { QUICK_SPORTS, parseNames, quickDraw, quickLines, quickIssue, quickShareText, parseSaved } from '../src/lib/quick-draw.ts';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -125,4 +125,12 @@ test('parseNames: GK, gol e goleiro como palavra inteira marcam o goleiro e saem
   assert.deepEqual(r.map((p) => p.name), ['Ana', 'Beto', 'Carla', 'Davi', 'Edu', 'Gui Silva', 'Golias', 'Gabriel', 'Fabi']);
   assert.deepEqual(r.map((p) => p.keeper), [true, true, true, true, true, true, false, false, true]);
   assert.deepEqual(parseNames('1. Zé gk, 2. Leo; Gol').map((p) => [p.name, p.keeper]), [['Zé', true], ['Leo', false]]);
+});
+
+test('parseSaved: só aceita a lista guardada no formato e nos limites', () => {
+  const ok = { sport: 'futsal', perTeam: '5', teams: '2', reserves: '0', text: 'Ana\nBeto' };
+  assert.deepEqual(parseSaved(JSON.stringify(ok)), ok);
+  for (const raw of [null, '', 'lixo', '1', 'null', '[]', JSON.stringify({ lista: 'Ana' })]) assert.equal(parseSaved(raw), null);
+  for (const bad of [{ sport: 'xadrez' }, { perTeam: '0' }, { perTeam: '16' }, { teams: '9' }, { teams: 2 }, { reserves: '-1' }, { text: 'a'.repeat(20001) }])
+    assert.equal(parseSaved(JSON.stringify({ ...ok, ...bad })), null);
 });
