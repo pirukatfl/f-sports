@@ -1,7 +1,7 @@
 // Escudo e cores do cartão do jogador (por time). Regras puras, usadas pela rota do cartão, pela tela de escolha e pelas actions.
 // Quem decide de verdade é set_team_card_style (dono, administrador do time ou admin); aqui há só formas, padrões e textos.
 
-export const CARD_SHAPES = ['classico', 'reto', 'pontudo', 'arredondado', 'carta'] as const;
+export const CARD_SHAPES = ['classico', 'reto', 'pontudo', 'arredondado', 'carta', 'hexagono', 'brasao', 'ondulado', 'ogival', 'chanfrado'] as const;
 export type CardShape = (typeof CARD_SHAPES)[number];
 
 export type CardStyle = { shape: CardShape; fill: string; edge: string; text: string };
@@ -15,6 +15,11 @@ export const SHAPE_PATH: Record<CardShape, { label: string; d: string }> = {
   pontudo: { label: 'Pontudo', d: 'M80 120 H1000 V1060 L540 1300 L80 1060 Z' },
   arredondado: { label: 'Arredondado', d: 'M80 320 Q80 120 280 120 H800 Q1000 120 1000 320 V900 Q1000 1130 540 1300 Q80 1130 80 900 Z' },
   carta: { label: 'Carta', d: 'M130 100 H950 Q1000 100 1000 150 V1000 Q1000 1050 950 1090 L540 1300 L130 1090 Q80 1050 80 1000 V150 Q80 100 130 100 Z' },
+  hexagono: { label: 'Hexágono', d: 'M240 100 H840 L1000 260 V1080 L540 1300 L80 1080 V260 Z' },
+  brasao: { label: 'Brasão', d: 'M80 130 H1000 V950 Q1000 1140 780 1200 Q560 1240 540 1300 Q520 1240 300 1200 Q80 1140 80 950 Z' },
+  ondulado: { label: 'Ondulado', d: 'M80 160 Q310 60 540 160 Q770 260 1000 160 V900 Q1000 1130 540 1300 Q80 1130 80 900 Z' },
+  ogival: { label: 'Ogival', d: 'M80 120 H1000 V700 Q1000 1100 540 1300 Q80 1100 80 700 Z' },
+  chanfrado: { label: 'Chanfrado', d: 'M200 100 H880 L1000 220 V1000 Q1000 1100 940 1160 L540 1300 L140 1160 Q80 1100 80 1000 V220 Z' },
 };
 
 const HEX = /^#[0-9a-f]{6}$/;

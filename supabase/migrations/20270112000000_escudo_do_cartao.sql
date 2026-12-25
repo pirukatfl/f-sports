@@ -2,7 +2,7 @@
 -- Só set_team_card_style grava; team_card_style lê para o elenco, para a rota do cartão e para o admin (que não lê `teams`).
 alter table public.teams
   add column card_shape text not null default 'classico'
-    check (card_shape in ('classico', 'reto', 'pontudo', 'arredondado', 'carta')),
+    check (card_shape in ('classico', 'reto', 'pontudo', 'arredondado', 'carta', 'hexagono', 'brasao', 'ondulado', 'ogival', 'chanfrado')),
   add column card_fill text not null default '#00704a' check (card_fill ~ '^#[0-9a-f]{6}$'),
   add column card_edge text not null default '#a7f3d0' check (card_edge ~ '^#[0-9a-f]{6}$'),
   add column card_text text not null default '#ffffff' check (card_text ~ '^#[0-9a-f]{6}$');
