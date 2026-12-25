@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = ['/', '/login', '/auth', '/convite', '/sorteio', '/privacidade', '/termos', '/exclusao-de-dados'];
+const PUBLIC = ['/', '/login', '/auth', '/convite', '/sorteio', '/privacidade', '/termos', '/exclusao-de-dados', '/opengraph-image'];
 const isPublic = (path: string) =>
   PUBLIC.some((p) => path === p || (p !== '/' && path.startsWith(p + '/')));
 

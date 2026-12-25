@@ -5,7 +5,13 @@ import { QuickDraw } from '@/components/QuickDraw';
 import { TopBar } from '@/components/TopBar';
 import { getUser } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'Sorteio de times', description: 'Cole a lista de nomes e sorteie os times. Sem cadastro.' };
+const title = 'Sorteio de times';
+const description = 'Cole a lista de nomes e sorteie os times. Sem cadastro.';
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: { title, description, type: 'website', locale: 'pt_BR', images: ['/opengraph-image'] },
+};
 
 /** Tela pública (sem login): sorteia times a partir de uma lista colada. Nada é gravado. Logado, ganha o menu do app. */
 export default async function QuickDrawPage() {

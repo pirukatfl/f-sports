@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LEGAL_PAGES, legalReady } from '@/lib/legal';
 import { Flash } from '@/components/Flash';
@@ -15,6 +16,15 @@ const GoogleIcon = () => (
     <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
   </svg>
 );
+
+/** O link fixo da presença cai aqui para quem não entrou (inclusive o robô da prévia do WhatsApp): sem consultar o time (D-06). */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { next } = await searchParams;
+  if (!next || !/^\/times\/[^/]+\/jogo$/.test(next)) return {};
+  const title = 'Confirme sua presença';
+  const description = 'Entre e diga se vai no próximo jogo.';
+  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR', images: ['/opengraph-image'] } };
+}
 
 export default async function LoginPage({ searchParams }: Props) {
   const { ok, erro, next = '/', modo } = await searchParams;
@@ -40,7 +50,7 @@ export default async function LoginPage({ searchParams }: Props) {
               <span className="label accent">Entrar na quadra</span>
               <h1 className="display">Sua turma, organizada toda semana.</h1>
               <p className="muted">
-                Monte seu perfil de habilidades, crie quantos times quiser e compare sua autoavaliação com a média que o grupo dá pós-jogo.
+                Quem vai, quem paga e quem joga com quem: a lista, os pagamentos e o sorteio dos times num lugar só.
               </p>
             </div>
 
