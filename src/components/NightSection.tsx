@@ -8,7 +8,7 @@ import { RoundImage } from '@/components/RoundImage';
 import { ShareButton } from '@/components/ShareButton';
 import { useToast } from '@/components/Toaster';
 import {
-  DEFAULT_RULES, VESTS, balanceTeams, maxSides, nightSummaryText, nightTeamsText, rulesText, sideName, standings,
+  DEFAULT_RULES, VESTS, arrivalTeams, balanceTeams, maxSides, nightSummaryText, nightTeamsText, rulesText, sideName, standings,
   type NightEvent, type NightRules, type NightState,
 } from '@/lib/night';
 import type { NewSide } from '@/lib/night-write';
@@ -48,6 +48,7 @@ export function NightSection({
   starters,
   rules,
   saved,
+  arrived,
   actions,
   boardHref,
   imageHref,
@@ -64,6 +65,8 @@ export function NightSection({
   rules: NightRules | null;
   /** O sorteio salvo (Time A e Time B), para começar a noite com os mesmos dois times. */
   saved?: string[][];
+  /** Quem já chegou, em ordem (fase 16). */
+  arrived?: string[];
   actions?: NightActions;
   boardHref?: string;
   /** Endereço da imagem da rodada (só na página do time: o admin não lê o nome do time por ela). */
@@ -102,6 +105,10 @@ export function NightSection({
   const fromSaved = () => {
     setPicked(null);
     setDraft((saved ?? []).map((ids, i) => ({ ...vest(i), ids: ids.filter((id) => by.has(id)) })));
+  };
+  const fromArrival = () => {
+    setPicked(null);
+    setDraft(arrivalTeams(candidates, arrived ?? [], count, starters).map((t, i) => ({ ...vest(i), ids: t.map((p) => p.id) })));
   };
   const edit = (i: number, part: Partial<Draft>) => setDraft((d) => d && d.map((t, k) => (k === i ? { ...t, ...part } : t)));
   // Toque em um jogador e depois em outro de outro time troca os dois; o botão "Trazer para cá" só move.
@@ -261,6 +268,11 @@ export function NightSection({
             <button type="button" className="btn" style={{ minHeight: 44 }} onClick={shuffleTeams}>
               {draft ? 'Sortear de novo' : 'Sortear times'}
             </button>
+            {arrived && arrived.length >= 2 && (
+              <button type="button" className="btn" style={{ minHeight: 44 }} onClick={fromArrival}>
+                Primeiros times por ordem de chegada
+              </button>
+            )}
             {saved && saved.length === 2 && (
               <button type="button" className="btn" style={{ minHeight: 44 }} onClick={fromSaved}>
                 Usar o sorteio salvo

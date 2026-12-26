@@ -14,6 +14,10 @@ import { gameBlocks, gameDate, localValue, presenceKey } from '@/lib/game';
 import { siteUrl } from '@/lib/invite';
 import { presenceListText } from '@/lib/share';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { AbsenceList } from '@/components/AbsenceList';
+import { Arrival } from '@/components/Arrival';
+import { arrivalOrder } from '@/lib/arrival';
+import { readAbsences, readArrival } from '@/lib/arrival-write';
 import { TeamRules } from '@/components/TeamRules';
 import { RULES } from '@/lib/rules';
 import { readTeamRules } from '@/lib/rules-write';
@@ -26,6 +30,8 @@ import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
 import { readGuestLink } from '@/lib/guests-write';
 import { addGuest, removeGuest, setGuestLink, updateGuest,
   setRules,
+  markArrival,
+  markNoShow,
 } from './actions';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
@@ -257,6 +263,8 @@ export default async function AdminTeamPage({
       : null;
     const night = game ? await readNight(supabase, game.game_id) : null;
     const nightRules = live ? await readRules(supabase, id) : null;
+    const arrival = await readArrival(supabase, id, null, true);
+    const absences = await readAbsences(supabase, id);
     content = (
       <>
         {game && (live || night) && (
@@ -277,6 +285,7 @@ export default async function AdminTeamPage({
             presence={presenceKey(list)}
             starters={config.starters}
             rules={nightRules}
+            arrived={arrival?.gameId === game.game_id ? arrivalOrder(arrival.marks).map((m) => m.player) : undefined}
             actions={{
               build: buildNight.bind(null, team.id),
               rules: saveNightRules.bind(null, team.id),
@@ -287,6 +296,15 @@ export default async function AdminTeamPage({
         )}
         {live?.phase === 'started' && !night?.matches.length && (
           <GameScore gameId={live.game_id} value={gameScore} canSet action={setGameScore.bind(null, team.id)} />
+        )}
+        {arrival && (
+          <Arrival
+            data={arrival}
+            meId={null}
+            names={Object.fromEntries(players.map((p) => [p.user_id, p.name]))}
+            canManage
+            actions={{ arrive: markArrival.bind(null, team.id), noShow: markNoShow.bind(null, team.id) }}
+          />
         )}
         <GameSection
           teamId={team.id}
@@ -312,6 +330,7 @@ export default async function AdminTeamPage({
         <div className="draw-panel">
           <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={guestLink} action={setGuestLink} />
         </div>
+        <AbsenceList rows={absences} />
         <ScorersList data={scorers} me={null} />
         <MvpSection teamId={team.id} data={mvp} />
         <VibesSection teamId={team.id} vibes={vibes} />

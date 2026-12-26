@@ -65,3 +65,10 @@ test('goleiro isento aparece na lista do jogo sem dever', () => {
   assert.equal(row.owes, false);
   assert.equal(row.free, true);
 });
+
+test('primeiros times por ordem de chegada', async () => {
+  const { arrivalTeams } = await import('../src/lib/night.ts');
+  const players = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
+  const teams = arrivalTeams(players, ['d', 'b', 'e', 'a'], 2, 2).map((t) => t.map((p) => p.id));
+  assert.deepEqual(teams, [['d', 'b', 'c'], ['e', 'a']]);
+});
