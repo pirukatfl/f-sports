@@ -14,6 +14,10 @@ import { LineupBoard } from '@/components/lineup/LineupBoard';
 import { MvpCard } from '@/components/MvpCard';
 import { MvpHistory } from '@/components/MvpHistory';
 import { MvpVote } from '@/components/MvpVote';
+import { ScorersList } from '@/components/ScorersList';
+import { VibeRow } from '@/components/VibeRow';
+import { readScorers } from '@/lib/scorers-write';
+import { vibeAverageText } from '@/lib/vibes';
 import { Pitch } from '@/components/Pitch';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { CardStyleCard } from '@/components/CardStyleCard';
@@ -87,6 +91,7 @@ import {
   setGameScore,
   setRatingsVisible,
   voteMvp,
+  setVibe,
 } from './actions';
 import { FirstSteps } from './FirstSteps';
 import { LeaveTeam } from './LeaveTeam';
@@ -178,6 +183,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const cc = gameClassicRes?.data === true ? classicColors(teamClassic) : null;
   const classicStyle = cc ? ({ '--team-home': cc.a, '--team-away': cc.b } as React.CSSProperties) : undefined;
   const night = game && view === 'time' ? await readNight(supabase, game.game_id) : null;
+  const scorers = view === 'time' ? await readScorers(supabase, id, localValue(new Date())) : null;
+  // Nota rápida (fase 15): o que dei enquanto a votação está aberta e a média que recebi depois. Banco sem a migration = nada.
+  const givenRes = view === 'time' && mvp?.game?.phase === 'open' && mvp.game.canVote ? await supabase.rpc('my_given_vibes', { p_game: mvp.game.gameId }) : null;
+  const given = givenRes && !givenRes.error
+    ? Object.fromEntries(((givenRes.data ?? []) as { rated_id: string; vibe: number }[]).map((v) => [v.rated_id, v.vibe]))
+    : null;
+  const vibeRes = view === 'time' && mvp?.game?.phase === 'closed' ? await supabase.rpc('my_game_vibes', { p_game: mvp.game.gameId }) : null;
+  const myVibe = (vibeRes?.data as { votes: number; average: number }[] | null)?.[0];
   const nightRules = live && canManage && view === 'time' ? await readRules(supabase, id) : null;
   const scoreRes = game?.phase === 'started' ? await supabase.rpc('game_score', { p_game: game.game_id }) : null;
   const gameScore = normalizeScore(scoreRes?.data);
@@ -549,6 +562,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
                 {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {mvp?.game?.phase === 'open' && mvp.game.canVote && given && (
+                  <VibeRow key={mvp.game.gameId} people={mvp.game.candidates} given={given} save={setVibe.bind(null, team.id, mvp.game.gameId)} />
+                )}
+                {myVibe && (
+                  <section className="section">
+                    <p>{vibeAverageText(myVibe.average, myVibe.votes)}</p>
+                  </section>
+                )}
                 {/* D-07: jogo fechado sem nenhum voto; com votos e apurado, o cartão do MVP (D-11), depois o do mês (D-16). */}
                 {mvp?.game?.phase === 'closed' && mvp.game.voters === 0 && (
                   <section className="section">
@@ -560,6 +581,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <MvpCard key={m.month} kind="mes" month={m.month} mvps={m.mvps} later={matchCard} />
                 ))}
                 {mvp && <MvpHistory matches={mvp.history} />}
+                <ScorersList data={scorers} me={user?.id ?? null} />
               </div>
               <div className="section" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent">Link direto da presença</span>

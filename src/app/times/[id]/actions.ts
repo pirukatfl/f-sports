@@ -22,6 +22,7 @@ import { CARD_STYLE_DONE, FLAG_DONE, cardStyleError, flagError, normalizeCardSty
 import { classicDone, classicError, gameClassicDone, gameClassicError } from '@/lib/classics';
 import { clampScore, scoreDone, scoreError, type Score } from '@/lib/score';
 import { SESSION_EXPIRED, ratingsOpenDone, ratingsOpenError } from '@/lib/ratings';
+import { vibeError } from '@/lib/vibes';
 import { teamError, type TeamResult } from '@/lib/team';
 import { writeDraw, writeFormation } from '@/lib/team-write';
 
@@ -210,6 +211,18 @@ export async function voteMvp(teamId: string, gameId: string, votedId: string): 
   const result = await writeVote(auth.supabase, gameId, votedId);
   refreshTeam(teamId);
   return result;
+}
+
+/** Nota rápida depois do jogo (fase 15). set_game_vibe confere janela, vagas e voto em si mesmo; a nota é da sessão. */
+export async function setVibe(teamId: string, gameId: string, ratedId: string, vibe: number | null): Promise<MvpResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(ratedId) || (vibe !== null && ![1, 2, 3].includes(vibe))) {
+    return { ok: false, msg: vibeError(undefined) };
+  }
+  const { error } = await auth.supabase.rpc('set_game_vibe', { p_game: gameId, p_rated: ratedId, p_vibe: vibe });
+  if (error) refreshTeam(teamId);
+  return error ? { ok: false, msg: vibeError(error.code) } : { ok: true };
 }
 
 /**
