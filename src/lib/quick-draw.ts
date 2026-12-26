@@ -140,3 +140,28 @@ export function quickShareText(result: QuickResult, sportLabel: string): string 
   );
   return `Sorteio de ${sportLabel}\n\n${blocks.join('\n\n')}\n\nSorteio feito no ${QUICK_SITE}`;
 }
+
+/** Onde a última lista fica guardada, só no aparelho (D-03). */
+export const SAVE_KEY = 'fs_sorteio';
+/** O que se guarda da tela: os campos como estão digitados. O resultado do sorteio não é guardado. */
+export type QuickSaved = { sport: string; perTeam: string; teams: string; reserves: string; text: string };
+/** Folga para MAX_NAMES nomes com numeração e marcadores. */
+const MAX_TEXT = 20000;
+
+/** Lê o que está no aparelho; qualquer coisa fora do formato ou dos limites é ignorada (null). */
+export function parseSaved(raw: string | null): QuickSaved | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(raw ?? '');
+  } catch {
+    return null;
+  }
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const int = (x: unknown, min: number, max: number) =>
+    typeof x === 'string' && /^\d{1,3}$/.test(x) && Number(x) >= min && Number(x) <= max;
+  if (!QUICK_SPORTS.some((s) => s.key === o.sport)) return null;
+  if (!int(o.perTeam, 1, MAX_PER_TEAM) || !int(o.teams, MIN_TEAMS, MAX_TEAMS) || !int(o.reserves, 0, MAX_NAMES)) return null;
+  if (typeof o.text !== 'string' || o.text.length > MAX_TEXT) return null;
+  return { sport: o.sport as string, perTeam: o.perTeam as string, teams: o.teams as string, reserves: o.reserves as string, text: o.text };
+}

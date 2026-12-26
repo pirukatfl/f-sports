@@ -33,6 +33,42 @@ export function drawShareText(
     .join('\n\n');
 }
 
+/**
+ * Lista numerada da presença para o grupo (D-07): só nomes de exibição, na ordem da fila; quem não vai não entra.
+ * `blocks` = o que gameBlocks devolve. Sem ninguém confirmado, só o convite.
+ */
+export function presenceListText(o: {
+  team: string;
+  /** Data do jogo já escrita (gameDate). */
+  when: string;
+  place: string;
+  blocks: readonly { key: string; people: readonly { name: string }[] }[];
+  spots: { line: number; goal: number };
+  url: string;
+}): string {
+  const people = (key: string) => o.blocks.find((b) => b.key === key)?.people ?? [];
+  const goal = people('goal');
+  const line = people('line');
+  const wait = [...people('goal-wait'), ...people('line-wait')];
+  const head = `*${o.team}* · ${o.when}\n${o.place}`;
+  const link = `Confirma presença: ${o.url}`;
+  if (goal.length + line.length + wait.length === 0) return `${head}\n\n${link}`;
+  const block = (title: string, who: readonly { name: string }[]) =>
+    who.length ? [title, ...who.map((p, i) => `${i + 1}. ${p.name.replace(/\s+/g, ' ').trim()}`)].join('\n') : title;
+  const keeper = o.spots.goal > 0;
+  const missing = Math.max(0, o.spots.line - line.length) + Math.max(0, o.spots.goal - goal.length);
+  return [
+    head,
+    keeper && block(`Goleiros (${goal.length}/${o.spots.goal})`, goal),
+    block(`${keeper ? 'Linha' : 'Confirmados'} (${line.length}/${o.spots.line})`, line),
+    wait.length > 0 && block('Espera', wait),
+    missing === 0 ? 'Fechou!' : missing === 1 ? 'Falta 1' : `Faltam ${missing}`,
+    link,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 export type Shared = 'shared' | 'copied' | 'cancelled' | 'retry' | 'failed';
 
 /**

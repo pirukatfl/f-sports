@@ -50,7 +50,7 @@ function Row({ p, me, selectedId, onSelect, disabled, grip, presence, pay }: { p
           </button>
         </td>
       )}
-      <td className="num muted">{p.number != null ? String(p.number).padStart(2, '0') : '--'}</td>
+      <td className="numero num muted">{p.number != null ? String(p.number).padStart(2, '0') : '--'}</td>
       <td className="label">{p.position ?? '---'}</td>
       <td>
         {onSelect ? (
@@ -172,7 +172,7 @@ export function RosterPanel({
         <thead>
           <tr>
             {grip && <th scope="col" style={{ width: 44 }}><span className="sr-only">Arrastar</span></th>}
-            <th scope="col">#</th>
+            <th scope="col" className="numero">#</th>
             <th scope="col">Pos</th>
             <th scope="col">Atleta</th>
             {presence && <th scope="col" className="r">Vai</th>}

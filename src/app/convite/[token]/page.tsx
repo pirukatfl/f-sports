@@ -1,20 +1,25 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/Flash';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
 import { INVITE_COOKIE } from '@/lib/invite-cookie';
+import { membersText, readInvitePreview, type InvitePreview as Preview } from '@/lib/invite-preview';
 import { createClient, getUser } from '@/lib/supabase/server';
 
 type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ erro?: string | string[] }> };
 
-type Preview = {
-  team_name: string;
-  sport_label: string;
-  inviter_name: string | null;
-  inviter_avatar: string | null;
-  members: number;
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { token } = await params;
+  const p = await readInvitePreview(await createClient(), token);
+  const title = p ? `Entre no time ${p.team_name}` : 'Convite de time';
+  const description = p
+    ? `${p.sport_label} · ${membersText(p.members)}${p.inviter_name ? ` · convite de ${p.inviter_name}` : ''}`
+    : 'Abra o convite e entre no time da pelada.';
+  // Fora dos buscadores e sem mandar o endereço (que leva o token) para outros sites.
+  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR' }, robots: { index: false }, referrer: 'no-referrer' };
+}
 
 async function accept(token: string) {
   'use server';
@@ -72,7 +77,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
               <div className="row">
                 <span className="tag tag-soft">{preview.sport_label}</span>
                 <span className="tag tag-soft num">
-                  {preview.members === 1 ? '1 jogador' : `${preview.members} jogadores`}
+                  {membersText(preview.members)}
                 </span>
               </div>
               {preview.inviter_name && (

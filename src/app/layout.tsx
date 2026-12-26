@@ -8,9 +8,13 @@ import './globals.css';
 const display = Archivo({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-display' });
 const mono = Geist_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono' });
 
+const description = 'Organize a pelada: quem vai, quem paga e quem joga com quem.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.f-sports.app.br'),
   title: 'F-sports',
-  description: 'Monte seu time de futsal, convide a galera e avalie as habilidades.',
+  description,
+  openGraph: { title: 'F-sports', description, siteName: 'F-sports', type: 'website', locale: 'pt_BR' },
   appleWebApp: { capable: true, title: 'F-sports', statusBarStyle: 'default' },
   icons: {
     icon: [

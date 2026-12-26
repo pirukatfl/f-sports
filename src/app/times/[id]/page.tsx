@@ -35,7 +35,7 @@ import { teamFitting } from '@/lib/fitting';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
-import { gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
+import { gameBlocks, gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
@@ -46,7 +46,7 @@ import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } 
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { drawShareText } from '@/lib/share';
+import { drawShareText, presenceListText } from '@/lib/share';
 import { isFootball } from '@/lib/courts';
 import { formationNote } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
@@ -271,7 +271,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
   const presenceUrl = `${await siteUrl()}${base}/jogo`;
-  const callText = live ? presenceText(team.name, live, presenceUrl) : '';
+  const callText = live
+    ? presenceListText({
+        team: team.name,
+        when: gameDate(live.starts_at),
+        place: live.place,
+        blocks: gameBlocks(players, list, live),
+        spots: { line: live.line_spots, goal: live.goal_spots },
+        url: presenceUrl,
+      })
+    : '';
   // Jogo encerrado há pouco: hora de dar nota.
   // No jogo semanal o próximo já está aberto: o que acabou de ser jogado é o último encerrado.
   let playedId = game?.phase === 'past' && until < 0 && until > -7 * DAY ? game.game_id : null;
@@ -292,13 +301,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const myRated = Boolean(user && skills.some((k) => selfRes.data.some((r) => r.user_id === user.id && r.skill === k.key)));
   const myPhoto = Boolean(players.find((p) => p.user_id === user?.id)?.avatar_url);
   // Um guia por vez: na Escalação, os primeiros passos vêm antes do passo do dia do jogo.
-  const firstStepsOpen = canManage && !(myPhoto && myRated && players.length > 1 && starters > 0);
+  const firstStepsOpen = canManage && !(game && myPhoto && myRated && players.length > 1 && starters > 0);
+  const firstSteps = canManage && view === 'time' && (
+    <FirstSteps base={base} game={game !== null} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
+  );
 
   const legend = (
     <span className="row label"><span className="legend" />Titulares · média {fmt(teamAvg)}</span>
   );
   const rosterHead = (
-    <div className="stack-xs">
+    <div id="elenco" className="stack-xs" style={{ scrollMarginTop: 64 }}>
       <div className="row between">
         <span className="label accent num">Elenco ({players.length})</span>
         <span className="small muted">Média = nota dos colegas neste time</span>
@@ -352,24 +364,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
           {nextStep && !(view === 'time' && firstStepsOpen) && (
             <NextStep step={nextStep} base={base} answered={live?.my_answer != null} callText={callText} drawText={drawText} />
           )}
-          {canManage && view === 'time' && (
-            <FirstSteps base={base} photo={myPhoto} rated={myRated} invited={players.length > 1} lineup={starters > 0} invite={invite} />
-          )}
+          {/* Com jogo marcado, os primeiros passos descem para baixo dele: "Você vai?" fica na primeira tela (D-13). */}
+          {!live && firstSteps}
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
           {view === 'gestao' ? (
             <>
             <section className="section">
               <p className="muted">Pagamentos, presença e ajustes do time, só para o dono e os administradores. O convite fica no botão no alto da tela.</p>
-            </section>
-            {/* Configurações do time: notas abertas (só o dono), escudo e bandeira do cartão, clássico (só futebol). */}
-            <section className="section roomy" aria-label="Configurações do time">
-              <div className="stack" style={{ maxWidth: 640, width: '100%', gap: 'var(--gm)' }}>
-                {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
-                <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
-                <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
-                {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
-              </div>
             </section>
             <section className="section roomy" aria-labelledby="pay-title">
               <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
@@ -391,21 +393,26 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </div>
             </section>
             <AttendanceList rows={attendance} />
+            {/* Configurações do time: notas abertas (só o dono), escudo e bandeira do cartão, clássico (só futebol). */}
+            <section className="section roomy" aria-label="Configurações do time">
+              <div className="stack" style={{ maxWidth: 640, width: '100%', gap: 'var(--gm)' }}>
+                {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+                <details className="fold">
+                  <summary>
+                    <span className="label accent">Visual do time</span>
+                    <span className="small muted">{football ? 'Escudo, bandeira e clássico' : 'Escudo e bandeira'}</span>
+                  </summary>
+                  <div className="stack" style={{ gap: 'var(--gm)', paddingBlock: 'var(--gm)' }}>
+                    <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
+                    <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
+                    {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
+                  </div>
+                </details>
+              </div>
+            </section>
             </>
           ) : (
             <>
-              {pix && (
-                <section className="section" aria-label={PAY.pixTitle}>
-                  <div className="row between" style={{ flexWrap: 'nowrap' }}>
-                    <p style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                      <span className="label muted">{PAY.pixTitle}</span>
-                      <br />
-                      <span className="num">{pix}</span>
-                    </p>
-                    <CopyPix value={pix} />
-                  </div>
-                </section>
-              )}
               <div className="jogo-bloco">
             <>
               {canManage && game?.phase === 'open' && pushConfigured() && (
@@ -485,7 +492,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <p className="muted" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{presenceUrl}</p>
                   <CopyButton text={presenceUrl} label="Copiar link da presença" />
                 </div>
-                <ShareButton text={presenceText(team.name, live, presenceUrl)} label="Compartilhar link da presença" />
+                <ShareButton
+                  text={callText || presenceText(team.name, live, presenceUrl)}
+                  label={live ? 'Mandar a lista no grupo' : 'Compartilhar link da presença'}
+                />
               </div>
               <div className="section">
                 <Link className="btn btn-block" href={`${base}/fotos`} style={{ minHeight: 44 }}>
@@ -494,6 +504,19 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </div>
             </>
               </div>
+              {live && firstSteps}
+              {pix && (
+                <section className="section" aria-label={PAY.pixTitle}>
+                  <div className="row between" style={{ flexWrap: 'nowrap' }}>
+                    <p style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      <span className="label muted">{PAY.pixTitle}</span>
+                      <br />
+                      <span className="num">{pix}</span>
+                    </p>
+                    <CopyPix value={pix} />
+                  </div>
+                </section>
+              )}
               <details className="fold" open>
                 <summary>
                   <span className="label accent">Escalação e sorteio</span>

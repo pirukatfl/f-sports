@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import type { Player } from '@/lib/types';
-import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, parseNames, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
+import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, SAVE_KEY, parseNames, parseSaved, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
 import { shapeOf } from '@/lib/courts';
 import { firstName } from '@/lib/lineup';
 import { Avatar } from './Avatar';
@@ -42,7 +43,7 @@ function Bench({ sport, people }: { sport: QuickSport; people: { name: string; t
 const EXAMPLE = '1. Ana\n2. Beto\n3. Carla*\n4. Davi\n5. Edu (g)\n6. Fabi\n7. Gui\n8. Hugo\n9. Iara\n10. João';
 
 /** Sorteio público: esporte, jogadores por time, quantidade de times e lista colada (goleiro com * ou (g)). */
-export function QuickDraw() {
+export function QuickDraw({ signedIn }: { signedIn: boolean }) {
   const [sportKey, setSportKey] = useState(QUICK_SPORTS[0].key);
   const sport = QUICK_SPORTS.find((s) => s.key === sportKey) ?? QUICK_SPORTS[0];
   const [perTeam, setPerTeam] = useState(String(sport.perTeam));
@@ -51,6 +52,41 @@ export function QuickDraw() {
   const [text, setText] = useState('');
   const [result, setResult] = useState<Drawn | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [loaded, setLoaded] = useState(false);
+  const resultRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // A última lista volta depois da montagem: ler antes quebraria a hidratação. Armazenamento bloqueado = segue sem guardar.
+  useEffect(() => {
+    try {
+      const saved = parseSaved(localStorage.getItem(SAVE_KEY));
+      if (saved) {
+        setSportKey(saved.sport);
+        setPerTeam(saved.perTeam);
+        setTeams(saved.teams);
+        setReserves(saved.reserves);
+        setText(saved.text);
+      }
+    } catch {}
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      if (text) localStorage.setItem(SAVE_KEY, JSON.stringify({ sport: sportKey, perTeam, teams, reserves, text }));
+      else localStorage.removeItem(SAVE_KEY);
+    } catch {}
+  }, [loaded, sportKey, perTeam, teams, reserves, text]);
+
+  // Sorteio novo leva ao resultado (D-02): o foco vai para o título e a tela rola até ele.
+  useEffect(() => {
+    if (!result?.id) return;
+    titleRef.current?.focus({ preventScroll: true });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    resultRef.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }, [result?.id]);
 
   const players = parseNames(text);
   const keepers = sport.goalkeeper ? players.filter((p) => p.keeper).length : 0;
@@ -79,7 +115,7 @@ export function QuickDraw() {
     <>
       <section className="section stack">
         <h1 className="headline">Sorteio de times</h1>
-        <p className="muted">Cole a lista, escolha o esporte e sorteie. Não precisa de conta e nada fica salvo.</p>
+        <p className="muted">Cole a lista, escolha o esporte e sorteie. Não precisa de conta e nada sai do seu celular.</p>
         <label className="field">
           <span>Esporte</span>
           <select className="input" value={sportKey} onChange={(e) => pickSport(e.target.value)}>
@@ -106,10 +142,17 @@ export function QuickDraw() {
           <span>Lista de nomes (linha, vírgula ou numeração)</span>
           <textarea className="input" rows={10} value={text} placeholder={EXAMPLE} onChange={(e) => { setText(e.target.value); setResult(null); }} />
         </label>
-        <p className="label muted num">
-          {players.length} {players.length === 1 ? 'nome' : 'nomes'}
-          {sport.goalkeeper && ` · ${keepers} ${keepers === 1 ? 'goleiro' : 'goleiros'}`}
-        </p>
+        <div className="row between">
+          <p className="label muted num">
+            {players.length} {players.length === 1 ? 'nome' : 'nomes'}
+            {sport.goalkeeper && ` · ${keepers} ${keepers === 1 ? 'goleiro' : 'goleiros'}`}
+          </p>
+          {text && (
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { setText(''); setResult(null); setError(null); }}>
+              Limpar lista
+            </button>
+          )}
+        </div>
         <p className="muted">
           {sport.goalkeeper
             ? `${sport.keeperLabel}: marque com * (Carla*) ou escreva GK, gol ou goleiro junto do nome (Carla GK, Carla (goleiro)). Cada time recebe um; os que sobram jogam na linha.`
@@ -122,11 +165,8 @@ export function QuickDraw() {
       </section>
 
       {result && (
-        <section className="section strong tinted" aria-live="polite">
-          <div className="row between">
-            <span className="label">Resultado</span>
-            <ShareButton className="btn btn-sm" label="Compartilhar" text={quickShareText(result, result.sport.label)} />
-          </div>
+        <section ref={resultRef} className="section strong tinted" aria-live="polite" style={{ scrollMarginTop: 64 }}>
+          <h2 ref={titleRef} tabIndex={-1} className="label">Resultado</h2>
           {pitchIsPair && (
             <Pitch
               key={result.id}
@@ -171,6 +211,10 @@ export function QuickDraw() {
               </ul>
             </div>
           ))}
+          <ShareButton label="Compartilhar" text={quickShareText(result, result.sport.label)} />
+          <Link className="btn btn-block" style={{ minHeight: 44 }} href={signedIn ? '/times' : '/login?modo=cadastro'}>
+            Criar um time para a próxima
+          </Link>
         </section>
       )}
     </>

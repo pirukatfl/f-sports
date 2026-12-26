@@ -556,6 +556,18 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .table tr.sel .grip { color: inherit; }
 /* A alça ocupa 44px: no celular o selo "Dono" desce uma linha em vez de empurrar a média para fora. */
 .table:has(.grip) .pick:has(.tag) { flex-wrap: wrap; row-gap: var(--gx); padding-block: var(--gx); }
+/* No celular o elenco cabe inteiro: menos respiro lateral nas colunas (D-16). */
+@media (max-width: 480px) {
+  .table th, .table td { padding-inline: var(--gx); }
+  .table:has(.grip) :is(th, td) { padding-inline: 2px; }
+  .table th { letter-spacing: 0; }
+  /* Quem administra tem alça, "Vai" e "Pagou": o número sai (fica no campinho) e marca e nota empilham. */
+  .table:has(.grip) .numero { display: none; }
+  .table td.vai > .row, .table td.score > .row { flex-direction: column; justify-content: center; }
+  .table:has(.grip) :is(th, td):first-child { padding-inline: 0; }
+  .table:has(.grip) .pick { gap: var(--gx); }
+}
+@media (max-width: 380px) { .table:has(.grip) .pick > :is(.avatar, .crowned) { display: none; } }
 .table tr.lifting { opacity: 0.5; }
 .bench-drop {
   min-height: 48px; display: grid; place-items: center; border: 2px dashed var(--on-surface);

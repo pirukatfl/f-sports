@@ -159,6 +159,7 @@ export function GameBoard({
   });
 
   const names = new Map(players.map((p) => [p.user_id, p.name]));
+  const going = players.filter((p) => list.some((x) => x.user_id === p.user_id && x.wait === 0 && x.answer !== 'out'));
   const answerOf = new Map(list.map((p) => [p.user_id, p.answer]));
   function refused(msg: string) {
     setStatus('');
@@ -333,6 +334,18 @@ export function GameBoard({
                 />
               )}
             </>
+          )}
+          {/* Na página do time, quem vai aparece aqui em fotos; a lista completa é a do elenco (D-14). */}
+          {hideList && going.length > 0 && (
+            <div className="row between" style={{ flexWrap: 'nowrap' }}>
+              <div className="faces" role="img" aria-label={`Confirmados: ${going.map((p) => p.name).join(', ')}`}>
+                {going.slice(0, 8).map((p) => (
+                  <Avatar key={p.user_id} src={p.avatar_url} name={p.name} />
+                ))}
+                {going.length > 8 && <span className="label muted num">+{going.length - 8}</span>}
+              </div>
+              <a className="btn btn-sm" href="#elenco" style={{ minHeight: 44, flex: 'none' }}>Quem vai</a>
+            </div>
           )}
           {manage && (
             <div className="row">

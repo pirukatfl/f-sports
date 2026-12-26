@@ -4,6 +4,7 @@ import { GameBoard } from '@/components/GameBoard';
 import type { GameSummary, Presence } from '@/lib/game';
 import type { Player, SportConfig } from '@/lib/types';
 import { RemindButton } from '@/components/RemindButton';
+import { ShareButton } from '@/components/ShareButton';
 import { endGame, markPresence, remindTeam, saveGame } from './actions';
 
 /**
@@ -20,6 +21,7 @@ export function GameSection({
   now,
   top,
   aside,
+  listText,
 }: {
   teamId: string;
   game: GameSummary | null;
@@ -35,10 +37,13 @@ export function GameSection({
   top?: React.ReactNode;
   /** Presença nos últimos jogos, ao lado de "Quem vai". */
   aside?: React.ReactNode;
+  /** Lista numerada para o grupo; null sem jogo aberto. */
+  listText: string | null;
 }) {
   return (
     <div className="draw-panel">
       {game?.phase === 'open' && <RemindButton remind={remindTeam.bind(null, teamId)} />}
+      {listText && <ShareButton text={listText} label="Mandar a lista no grupo" className="btn btn-block" />}
       <GameBoard
         game={game}
         list={list}
