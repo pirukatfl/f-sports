@@ -24,6 +24,9 @@ import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
 import { GuestLinkCard } from '@/components/GuestLinkCard';
 import { GuestsSection } from '@/components/GuestsSection';
+import { NightSection, type NightCandidate } from '@/components/NightSection';
+import { readNight, readRules } from '@/lib/night-write';
+import { buildNight, correctNight, finishNight, saveNightRules } from './night-actions';
 import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
 import { readGuestLink } from '@/lib/guests-write';
 import { normalizeScore, roundSummary } from '@/lib/score';
@@ -39,7 +42,7 @@ import { teamFitting } from '@/lib/fitting';
 import { sportConfig, teamConfig } from '@/lib/formation';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
-import { gameBlocks, gameDate, gameTitle, localValue, presenceText } from '@/lib/game';
+import { gameBlocks, gameDate, gameTitle, localValue, presenceKey, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
@@ -174,6 +177,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // Jogo clássico: o sorteio usa as cores dos dois clubes em vez do vermelho e do azul (Time A = clube A).
   const cc = gameClassicRes?.data === true ? classicColors(teamClassic) : null;
   const classicStyle = cc ? ({ '--team-home': cc.a, '--team-away': cc.b } as React.CSSProperties) : undefined;
+  const night = game && view === 'time' ? await readNight(supabase, game.game_id) : null;
+  const nightRules = live && canManage && view === 'time' ? await readRules(supabase, id) : null;
   const scoreRes = game?.phase === 'started' ? await supabase.rpc('game_score', { p_game: game.game_id }) : null;
   const gameScore = normalizeScore(scoreRes?.data);
   if (sportRes.error || positionRes.error || slotRes.error || skillsRes.error || selfRes.error) {
@@ -228,6 +233,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
     .map((g) => ({ user_id: g.user_id, name: guestLabel(g.name as string), avatar_url: null, position: null, number: null, slot: null, role: 'member' as const, overall: null }));
   const everyone = [...players, ...visitors, ...gone];
   const link = canManage ? await readGuestLink(supabase, id) : null;
+  // Noite de pelada (fase 14): quem tem vaga entra nos times; "goal" na presença = goleiro.
+  const candidates: NightCandidate[] = live
+    ? list.flatMap((p) => {
+        const who = p.answer !== 'out' && p.wait === 0 ? everyone.find((x) => x.user_id === p.user_id) : undefined;
+        return who ? [{ id: who.user_id, name: who.name, score: who.overall, keeper: p.answer === 'goal' }] : [];
+      })
+    : [];
   const starters = players.filter((p) => p.slot).length;
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
@@ -249,6 +261,31 @@ export default async function TeamPage({ params, searchParams }: Props) {
     saved !== null &&
     Date.parse(saved.createdAt) >= Date.parse(live.starts_at) - 5 * DAY &&
     confirmed.every((u) => saved.picks.some((p) => p.user_id === u));
+  const nightBlock = game && (live || night) && view === 'time' && (
+    <NightSection
+      key={game.game_id}
+      teamName={team.name}
+      day={gameDate(game.starts_at)}
+      gameId={game.game_id}
+      state={night}
+      candidates={candidates}
+      presence={presenceKey(list)}
+      starters={config.starters}
+      rules={nightRules}
+      saved={saved && drawn ? [1, 2].map((n) => saved.picks.filter((p) => p.side === n || p.bench === n).map((p) => p.user_id)) : undefined}
+      actions={
+        canManage
+          ? {
+              build: buildNight.bind(null, team.id),
+              rules: saveNightRules.bind(null, team.id),
+              correct: correctNight.bind(null, team.id),
+              finish: finishNight.bind(null, team.id),
+            }
+          : undefined
+      }
+      boardHref={`${base}/quadra`}
+    />
+  );
   const step: Step | null = !canManage
     ? null
     : !live
@@ -445,6 +482,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   <RemindButton remind={remindTeam.bind(null, team.id)} />
                 </div>
               )}
+              {game?.phase === 'started' && nightBlock}
               <div id="jogo">
                 <GameBoard
                   game={game}
@@ -499,10 +537,12 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   }
                 />
               )}
-              {game?.phase === 'started' && (
+              {game?.phase !== 'started' && nightBlock}
+              {/* Jogo com partidas nunca mostra também o placar único. */}
+              {game?.phase === 'started' && !night?.matches.length && (
                 <GameScore gameId={game.game_id} value={gameScore} canSet={canManage} action={setGameScore.bind(null, team.id)} />
               )}
-              {game?.phase === 'started' && gameScore && (
+              {game?.phase === 'started' && gameScore && !night?.matches.length && (
                 <div className="section">
                   <ShareButton
                     text={roundSummary(

@@ -210,6 +210,9 @@ eq('encerra a partida aberta', [s.ended_at !== null, s.matches[1].reason], [true
 r = await apply(c, game, [{ id: uuid(), kind: 'start', match_id: uuid(), side: 1, other: 2, at: new Date().toISOString() }], 2);
 eq('depois de encerrada não começa', r.rejected.map((x) => x.why), ['ended']);
 
+r = await apply(c, game, [{ id: uuid(), kind: 'goal', match_id: m2, side: 3, at: new Date().toISOString() }], 2);
+eq('quem administra corrige depois de encerrada', r.rejected, []);
+
 // ── regressão com a noite gravada ──
 await as(c, 1);
 eq('placar único segue', await code(c.query('select public.set_game_score($1,1,0)', [game])), 'ok');

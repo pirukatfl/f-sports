@@ -1,5 +1,5 @@
 // Service worker mínimo: cacheia assets estáticos e dá fallback offline para navegação.
-const CACHE = 'fsports-v4'; // v4: avisos push. v3: ícones novos (os de /icons/ saem do cache primeiro)
+const CACHE = 'fsports-v5'; // v5: aviso offline do placar. v4: avisos push. v3: ícones novos (os de /icons/ saem do cache primeiro)
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (e) => {

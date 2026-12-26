@@ -340,6 +340,7 @@ revoke execute on function public.take_board(uuid) from public, anon;
 grant execute on function public.take_board(uuid) to authenticated;
 
 -- Até 100 toques por vez, na ordem em que foram dados. Repetido conta uma vez.
+-- Depois de encerrada, quem administra ainda corrige gols; partida nova não começa.
 -- Devolve {"done":[ids gravados], "rejected":[{"id","why"}], "state":night_state}. why: operator, time, ended,
 -- open_match, player, invalid. Só o operador atual manda; quem deixou de ser ainda entrega o que tocou antes da troca.
 create function public.night_apply(p_game uuid, p_events jsonb) returns jsonb
@@ -402,7 +403,8 @@ begin
       v_why := 'time';
     elsif n.operator_id is distinct from public.active_uid() and not public.is_admin() and v_at >= n.operator_since then
       v_why := 'operator';
-    elsif n.ended_at is not null and v_at > n.ended_at and not public.is_admin() then
+    elsif n.ended_at is not null and v_at > n.ended_at and not public.is_admin()
+          and (v_kind in ('start', 'swap') or not public.is_team_manager(g.team_id)) then
       v_why := 'ended';
     elsif v_kind = 'start' and exists (select 1 from public.game_matches m
                                         where m.game_id = p_game and m.id <> v_match and m.ended_at is null) then

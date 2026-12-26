@@ -993,3 +993,28 @@ div.spot, button.spot { min-width: 44px; }
 /* Tela do time: elenco, jogo e sorteio em blocos recolhíveis (só um abre por vez pelo endereço). */
 .fold > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--gs); flex-wrap: wrap; min-height: 48px; padding: var(--gs) var(--gm); border-top: 1px solid var(--on-surface); cursor: pointer; }
 .fold > summary:hover { background: var(--surface-container); }
+
+/* Noite de pelada (fase 14): colete (a cor sempre vem com o nome) e o modo quadra, escuro só nesta tela. */
+.vest { width: 16px; height: 16px; flex: none; border-radius: var(--r-sm); border: 1px solid var(--outline); }
+.modo-quadra {
+  --surface: #05080f; --surface-container: #1e293b; --on-surface: #fff; --on-surface-variant: #cbd5e1;
+  --primary: #fff; --on-primary: #05080f; --outline: #94a3b8;
+  position: fixed; inset: 0; z-index: 22; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gm);
+  padding: max(var(--gm), env(safe-area-inset-top)) var(--gm) max(var(--gm), env(safe-area-inset-bottom));
+  background: var(--surface); color: var(--on-surface);
+}
+.modo-quadra .btn { min-height: 48px; }
+.modo-quadra .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.quadra-board { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gm); }
+.quadra-half { display: flex; flex-direction: column; align-items: center; gap: var(--gs); min-width: 0; text-align: center; }
+.quadra-vest { align-self: stretch; height: 12px; border-radius: var(--r-sm); border: 1px solid var(--outline); }
+.quadra-team { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.quadra-score { font-size: clamp(72px, 28vw, 180px); line-height: 1; }
+.modo-quadra .quadra-goal { align-self: stretch; min-height: 96px; font-size: 20px; font-weight: 600; }
+.quadra-clock { text-align: center; font-size: clamp(48px, 16vw, 112px); line-height: 1; }
+.quadra-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--gs); margin-top: auto; }
+.quadra-note { padding: var(--gs) var(--gm); border: 1px solid var(--warning); border-radius: var(--r-md); }
+.quadra-due { display: flex; flex-direction: column; align-items: center; gap: var(--gs); padding: var(--gm); border: 4px solid var(--on-surface); border-radius: var(--r-lg); font-size: 24px; text-align: center; }
+.quadra-next { align-items: stretch; text-align: center; }
+.quadra-log { list-style: none; padding: 0; color: var(--on-surface-variant); }
+.quadra-due .row { justify-content: center; }
