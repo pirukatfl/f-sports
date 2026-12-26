@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       sections={[
         { title: 'O que o app guarda', items: [
           'Da sua conta: e-mail, nome, foto de perfil e, se você escolher, o time do coração. Entrando com o Google, recebemos do Google o nome, o e-mail e a foto.',
-          'Do time: elenco, posições, número, escalação, sorteios, jogos com data e local, presença, placar, votos de MVP e notas de habilidade.',
+          'Do time: elenco, posições, número, escalação, sorteios, jogos com data e local, presença, placar, quem fez cada gol e deu o passe, votos de MVP, a nota rápida depois do jogo e notas de habilidade.',
           'Dos pagamentos: só a marcação de quem pagou, os valores e a chave Pix que o time informar. O app não processa dinheiro.',
           'Do álbum: as fotos e os vídeos que o time enviar, com a legenda. As fotos são reduzidas e perdem os dados de local e de câmera antes do envio.',
           'Do aparelho: se você ligar os avisos, o endereço que o navegador dá para receber notificações.',
@@ -21,8 +21,8 @@ export default function PrivacyPage() {
         { title: 'Quem vê', items: [
           'O elenco vê o nome, a foto, as médias e o álbum do próprio time. O álbum é privado.',
           'Nas notas dos colegas o time vê médias. Se o dono abrir as notas, ele e os administradores do time veem quem deu cada uma, e o app avisa isso antes de você avaliar.',
-          'O voto de MVP é secreto para o time.',
-          'O administrador do app vê os dados para cuidar do serviço, incluindo e-mails, quem deu cada nota e quem votou em quem.',
+          'O voto de MVP é secreto para o time. A nota rápida também: cada um vê só a própria média, com 3 votos ou mais.',
+          'O administrador do app vê os dados para cuidar do serviço, incluindo e-mails, quem deu cada nota, inclusive a nota rápida, e quem votou em quem.',
         ] },
         { title: 'Com quem os dados passam', items: [
           'Supabase guarda o banco de dados e os arquivos, e cuida do login. Vercel hospeda o site. Os e-mails da conta saem pelo Resend.',

@@ -23,6 +23,9 @@ export default async function QuadraPage({ params }: { params: Promise<{ id: str
   if (!game || !state) redirect(`/times/${id}?ver=jogo`);
   const { data: me } = await db.from('team_members').select('role').eq('team_id', id).eq('user_id', user.id).maybeSingle();
 
+  const ids = state.sides.flatMap((s) => s.players.map((p) => p.id)).filter((x) => !x.startsWith('g:'));
+  const { data: photos } = await db.from('profiles').select('id, avatar_url').in('id', ids);
+
   return (
     <Quadra
       key={game.game_id}
@@ -32,6 +35,7 @@ export default async function QuadraPage({ params }: { params: Promise<{ id: str
       teamName={team.name}
       day={gameDate(game.starts_at)}
       backHref={`/times/${id}?ver=jogo`}
+      avatars={Object.fromEntries((photos ?? []).map((p) => [p.id, p.avatar_url]))}
       actions={{
         load: loadNight,
         send: sendNight,

@@ -548,3 +548,12 @@ export async function removeGuest(teamId: string, guestId: string) {
 export async function setGuestLink(teamId: string, active: boolean, rotate: boolean) {
   return guestAction(teamId, teamId, (db) => writeGuestLink(db, teamId, active, rotate));
 }
+
+/** Apaga uma nota rápida (moderação). Só admin_delete_vibe apaga, e só para admin. */
+export async function deleteVibe(teamId: string, gameId: string, voterId: string, ratedId: string): Promise<{ ok: boolean; msg: string }> {
+  const supabase = await requireAdmin();
+  if (![teamId, gameId, voterId, ratedId].every(isUuid)) return { ok: false, msg: 'Não foi possível apagar. Recarregue a página.' };
+  const { error } = await supabase.rpc('admin_delete_vibe', { p_game: gameId, p_voter: voterId, p_rated: ratedId });
+  refresh(teamId);
+  return error ? { ok: false, msg: 'Não foi possível apagar a nota. Tente de novo.' } : { ok: true, msg: 'Nota apagada.' };
+}

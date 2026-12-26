@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEvents, balanceTeams, clockText, dueReason, elapsedMs, maxSides, nextMatch, nightSummaryText, rulesText, standings, DEFAULT_RULES } from '../src/lib/night.ts';
+import { applyEvents, goalText, nightScorers, balanceTeams, clockText, dueReason, elapsedMs, maxSides, nextMatch, nightSummaryText, rulesText, standings, DEFAULT_RULES } from '../src/lib/night.ts';
 
 const at = (s) => new Date(Date.UTC(2027, 0, 1, 20, 0, s)).toISOString();
 const sides = (n) => Array.from({ length: n }, (_, i) => ({ side: i + 1, name: `T${i + 1}`, color: '#000000', players: [] }));
@@ -85,4 +85,28 @@ test('tabela, resumo e regras em texto', () => {
   assert.deepEqual(standings(s).map((x) => [x.side, x.wins, x.draws]), [[1, 1, 1], [3, 0, 1], [2, 0, 0]]);
   assert.match(nightSummaryText('Time', 'qui', s), /2 partidas[\s\S]*T1: 1 vitória[\s\S]*T1 2 × 0 T2/);
   assert.equal(rulesText(DEFAULT_RULES), '10 min ou 2 gols, vencedor fica, empate sai');
+});
+
+test('autor do gol: vale o último toque e o placar não muda', () => {
+  const at = '2026-01-01T20:00:00.000Z';
+  const sides = [{ side: 1, name: 'Preto', color: '#000000', players: [{ id: 'a', name: 'Ana', keeper: false }, { id: 'b', name: 'Bia', keeper: false }] }, { side: 2, name: 'Branco', color: '#ffffff', players: [] }];
+  const state = { sides, matches: [] };
+  const events = [
+    { id: 's', kind: 'start', match_id: 'm', side: 1, other: 2, at },
+    { id: 'g', kind: 'goal', match_id: 'm', side: 1, at },
+    { id: 'x', kind: 'author', ref: 'g', scorer: 'a', assist: null, own_goal: false, at },
+    { id: 'y', kind: 'author', ref: 'g', scorer: 'a', assist: 'b', own_goal: false, at },
+  ];
+  const m = applyEvents(state, events).matches[0];
+  assert.equal(m.score_a, 1);
+  assert.equal(goalText(sides, m.goals[0]), 'Ana, passe de Bia');
+  assert.equal(goalText(sides, { own_goal: true, scorer: null }), 'Gol contra');
+  assert.equal(goalText(sides, {}), 'Sem autor');
+});
+
+test('artilheiro da noite ignora gol contra e junta os empatados', () => {
+  const sides = [{ side: 1, players: [{ id: 'a', name: 'Bia' }, { id: 'b', name: 'Ana' }] }];
+  const goals = [{ scorer: 'a' }, { scorer: 'b' }, { scorer: 'c', own_goal: true }, { scorer: null }];
+  assert.deepEqual(nightScorers({ sides, matches: [{ goals }] }), { goals: 1, names: ['Ana', 'Bia'] });
+  assert.equal(nightScorers({ sides, matches: [] }), null);
 });

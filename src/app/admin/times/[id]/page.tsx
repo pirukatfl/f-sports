@@ -39,6 +39,9 @@ import { readUser } from '../../usuarios/read';
 import { DeleteTeam } from './DeleteTeam';
 import { InvitesTab } from './InvitesTab';
 import { MvpSection } from './MvpSection';
+import { VibesSection, type AdminVibe } from './VibesSection';
+import { ScorersList } from '@/components/ScorersList';
+import { readScorers } from '@/lib/scorers-write';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { PaymentsSection } from './PaymentsSection';
@@ -194,6 +197,16 @@ export default async function AdminTeamPage({
       .map((g) => ({ user_id: g.user_id, name: guestLabel(g.name as string), avatar_url: null, position: null, number: null, slot: null, role: 'member' as const, overall: null })),
   ];
   const guestLink = view === 'jogo' ? await readGuestLink(supabase, id) : null;
+  const scorers = view === 'jogo' ? await readScorers(supabase, id, localValue(new Date())) : null;
+  // Notas rápidas dos jogos com votação de MVP (os últimos): só o admin lê quem deu (fase 15).
+  const vibes = (
+    await Promise.all(
+      (mvp?.games ?? []).map(async (g) => {
+        const { data } = await supabase.rpc('admin_game_vibes', { p_game: g.gameId });
+        return ((data ?? []) as Omit<AdminVibe, 'game_id' | 'day'>[]).map((v) => ({ ...v, game_id: g.gameId, day: g.day }));
+      }),
+    )
+  ).flat();
 
   // Ranking de presença na aba Jogo; banco sem a migration 20270106: a lista some.
   const attRes = view === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
@@ -293,7 +306,9 @@ export default async function AdminTeamPage({
         <div className="draw-panel">
           <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={guestLink} action={setGuestLink} />
         </div>
+        <ScorersList data={scorers} me={null} />
         <MvpSection teamId={team.id} data={mvp} />
+        <VibesSection teamId={team.id} vibes={vibes} />
         <PaymentsSection teamId={team.id} data={pay ?? null} />
       </>
     );

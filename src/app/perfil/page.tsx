@@ -13,6 +13,8 @@ import { CLUB_FIELDS, type Club } from '@/lib/clubs';
 import { selfFitting } from '@/lib/fitting';
 import { dayLabel, monthLabel, mvpCounts, recentMvps } from '@/lib/mvp';
 import { readPlayerMvps } from '@/lib/mvp-write';
+import { localValue } from '@/lib/game';
+import { mineText, periods, type ScorerRow } from '@/lib/scorers';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { removeAvatar, saveAvatar, saveClub, updateName } from './actions';
@@ -118,6 +120,18 @@ export default async function PerfilPage({ searchParams }: Props) {
   const myClub = clubs.find((c) => c.key === profile?.club_id) ?? null;
   const isAdmin = !adminError && adminData === true;
 
+  // Os meus números do ano em cada time (fase 15). Banco sem a migration = a seção não aparece.
+  const year = periods(localValue(new Date())).year;
+  const numbers = (
+    await Promise.all(
+      teams.map(async (t) => {
+        const { data } = await supabase.rpc('team_scorers', { p_team: t.id, p_from: year.from, p_to: year.to });
+        const mine = ((data ?? []) as ScorerRow[]).find((r) => r.user_id === user.id);
+        return mine ? [{ id: t.id, name: t.name, text: mineText(mine) }] : [];
+      }),
+    )
+  ).flat();
+
   // MVPs (D-13): os totais contam também times que a pessoa deixou; só os atuais viram link.
   const mvpCount = mvps ? mvpCounts(mvps.matches.length, mvps.months.length) : '';
   const mvpRows = mvps ? recentMvps(mvps) : [];
@@ -159,6 +173,22 @@ export default async function PerfilPage({ searchParams }: Props) {
             </div>
           </PhotoControls>
         </section>
+
+        {numbers.length > 0 && (
+          <section className="section roomy" aria-label="Seus números no ano">
+            <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <span className="label accent">Seus números no ano</span>
+              <ul className="list">
+                {numbers.map((n) => (
+                  <li key={n.id} className="entry">
+                    <span style={{ overflowWrap: 'anywhere' }}>{n.name}</span>
+                    <span className="num small">{n.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
         <section className="section roomy" aria-labelledby={mvps ? 'meus-mvps' : undefined}>
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>

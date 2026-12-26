@@ -51,11 +51,15 @@ export async function finishNight(teamId: string, gameId: string) {
 /** Correção pela tela de gestão: assume o placar (o operador anterior deixa de mandar) e aplica os eventos. */
 export async function correctNight(teamId: string, gameId: string, events: NightEvent[]): Promise<TeamResult> {
   return change(teamId, gameId, async (db) => {
-    const taken = await writeTake(db, gameId);
-    if (!taken.ok) return taken;
+    // Dizer o autor de um gol não precisa tomar o placar de quem está marcando.
+    const onlyAuthor = events.every((e) => e.kind === 'author');
+    if (!onlyAuthor) {
+      const taken = await writeTake(db, gameId);
+      if (!taken.ok) return taken;
+    }
     const now = new Date().toISOString();
     const sent = await writeEvents(db, gameId, events.map((e) => ({ ...e, at: now })));
-    return sent.ok && sent.rejected.length === 0 ? { ok: true, msg: 'Placar corrigido.' } : { ok: false, msg: nightError(undefined) };
+    return sent.ok && sent.rejected.length === 0 ? { ok: true, msg: onlyAuthor ? 'Gol atualizado.' : 'Placar corrigido.' } : { ok: false, msg: nightError(undefined) };
   });
 }
 
