@@ -297,6 +297,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
           : undefined
       }
       boardHref={`${base}/quadra`}
+      imageHref={game ? `${base}/rodada?jogo=${game.game_id}` : undefined}
     />
   );
   const step: Step | null = !canManage

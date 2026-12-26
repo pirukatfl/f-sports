@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEvents, goalText, balanceTeams, clockText, dueReason, elapsedMs, maxSides, nextMatch, nightSummaryText, rulesText, standings, DEFAULT_RULES } from '../src/lib/night.ts';
+import { applyEvents, goalText, nightScorers, balanceTeams, clockText, dueReason, elapsedMs, maxSides, nextMatch, nightSummaryText, rulesText, standings, DEFAULT_RULES } from '../src/lib/night.ts';
 
 const at = (s) => new Date(Date.UTC(2027, 0, 1, 20, 0, s)).toISOString();
 const sides = (n) => Array.from({ length: n }, (_, i) => ({ side: i + 1, name: `T${i + 1}`, color: '#000000', players: [] }));
@@ -102,4 +102,11 @@ test('autor do gol: vale o último toque e o placar não muda', () => {
   assert.equal(goalText(sides, m.goals[0]), 'Ana, passe de Bia');
   assert.equal(goalText(sides, { own_goal: true, scorer: null }), 'Gol contra');
   assert.equal(goalText(sides, {}), 'Sem autor');
+});
+
+test('artilheiro da noite ignora gol contra e junta os empatados', () => {
+  const sides = [{ side: 1, players: [{ id: 'a', name: 'Bia' }, { id: 'b', name: 'Ana' }] }];
+  const goals = [{ scorer: 'a' }, { scorer: 'b' }, { scorer: 'c', own_goal: true }, { scorer: null }];
+  assert.deepEqual(nightScorers({ sides, matches: [{ goals }] }), { goals: 1, names: ['Ana', 'Bia'] });
+  assert.equal(nightScorers({ sides, matches: [] }), null);
 });

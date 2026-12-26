@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { GoalList } from '@/components/GoalAuthors';
+import { RoundImage } from '@/components/RoundImage';
 import { ShareButton } from '@/components/ShareButton';
 import { useToast } from '@/components/Toaster';
 import {
@@ -49,6 +50,7 @@ export function NightSection({
   saved,
   actions,
   boardHref,
+  imageHref,
 }: {
   teamName: string;
   day: string;
@@ -64,6 +66,8 @@ export function NightSection({
   saved?: string[][];
   actions?: NightActions;
   boardHref?: string;
+  /** Endereço da imagem da rodada (só na página do time: o admin não lê o nome do time por ela). */
+  imageHref?: string;
 }) {
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -214,6 +218,7 @@ export function NightSection({
           ) : (
             <ShareButton text={nightTeamsText(teamName, state.sides)} label="Compartilhar os times" className="btn btn-block" />
           )}
+          {imageHref && state.matches.some((m) => m.ended_at) && <RoundImage href={imageHref} />}
           {actions && open && (
             <div className="row">
               {!started && candidates.length >= 4 && (

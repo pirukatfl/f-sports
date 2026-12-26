@@ -209,6 +209,15 @@ export function standings(state: Pick<NightState, 'sides' | 'matches'>): NightSt
 
 export const sideName = (sides: readonly NightSide[], n: number) => sides.find((s) => s.side === n)?.name ?? `Time ${n}`;
 
+/** Quem mais fez gol na noite (sem gol contra). Convidado vale aqui; só a artilharia da temporada o deixa de fora. */
+export function nightScorers(state: Pick<NightState, 'sides' | 'matches'>): { goals: number; names: string[] } | null {
+  const count = new Map<string, number>();
+  for (const g of state.matches.flatMap((m) => m.goals)) if (g.scorer && !g.own_goal) count.set(g.scorer, (count.get(g.scorer) ?? 0) + 1);
+  const goals = Math.max(0, ...count.values());
+  if (goals === 0) return null;
+  return { goals, names: [...count].filter(([, n]) => n === goals).map(([id]) => playerName(state.sides, id)).sort((a, b) => a.localeCompare(b, 'pt-BR')) };
+}
+
 export const playerName = (sides: readonly NightSide[], id: string) =>
   sides.flatMap((s) => s.players).find((p) => p.id === id)?.name ?? 'sem nome';
 
