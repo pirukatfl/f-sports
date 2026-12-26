@@ -1018,3 +1018,19 @@ div.spot, button.spot { min-width: 44px; }
 .quadra-next { align-items: stretch; text-align: center; }
 .quadra-log { list-style: none; padding: 0; color: var(--on-surface-variant); }
 .quadra-due .row { justify-content: center; }
+
+/* Aba Gestão do time: seções lado a lado em tela larga, em vez de uma coluna estreita com o resto vazio. */
+.gestao-grid { display: flex; flex-direction: column; }
+.cards-grid { display: grid; gap: var(--gm); grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) {
+  .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .gestao-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .gestao-grid > .section { border-bottom: 1px solid var(--outline-variant); }
+  .gestao-grid > .section:nth-child(odd):not(.gestao-wide) { border-right: 1px solid var(--outline-variant); }
+  .gestao-grid > .gestao-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1700px) {
+  .cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

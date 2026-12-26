@@ -430,8 +430,9 @@ export default async function TeamPage({ params, searchParams }: Props) {
             <section className="section">
               <p className="muted">Pagamentos, presença e ajustes do time, só para o dono e os administradores. O convite fica no botão no alto da tela.</p>
             </section>
+            <div className="gestao-grid">
             <section className="section roomy" aria-labelledby="pay-title">
-              <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <div className="stack" style={{ width: '100%' }}>
                 <h2 id="pay-title" className="headline-md">{PAY.title}</h2>
                 {payFailed ? (
                   <p className="muted">
@@ -451,27 +452,21 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </section>
             <AttendanceList rows={attendance} />
             <section id="convidados" className="section roomy" style={{ scrollMarginTop: 64 }} aria-label="Convidados">
-              <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <div className="stack" style={{ width: '100%' }}>
                 <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={link} action={setGuestLink} />
               </div>
             </section>
-            {/* Configurações do time: notas abertas (só o dono), escudo e bandeira do cartão, clássico (só futebol). */}
-            <section className="section roomy" aria-label="Configurações do time">
-              <div className="stack" style={{ maxWidth: 640, width: '100%', gap: 'var(--gm)' }}>
+            {/* Configurações do time, todas à vista: notas abertas (só o dono), clássico (futebol, futsal incluso), escudo e bandeira do cartão. */}
+            <section className="section roomy gestao-wide" aria-label="Configurações do time">
+              <span className="label accent">Configurações do time</span>
+              <div className="cards-grid">
                 {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
-                <details className="fold">
-                  <summary>
-                    <span className="label accent">Visual do time</span>
-                    <span className="small muted">{football ? 'Escudo, bandeira e clássico' : 'Escudo e bandeira'}</span>
-                  </summary>
-                  <div className="stack" style={{ gap: 'var(--gm)', paddingBlock: 'var(--gm)' }}>
-                    <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
-                    <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
-                    {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
-                  </div>
-                </details>
+                {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
+                <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
+                <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
               </div>
             </section>
+            </div>
             </>
           ) : (
             <>
