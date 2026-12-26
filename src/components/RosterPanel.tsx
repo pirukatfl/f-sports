@@ -101,8 +101,11 @@ function Row({ p, me, selectedId, onSelect, disabled, grip, presence, pay }: { p
               />
             </label>
           ) : (
-            <span className="muted small" title={due?.state === 'monthly' ? 'Mensalista: paga pela mensalidade' : 'Não deve neste jogo'}>
-              {due?.state === 'monthly' ? 'Mensal' : '—'}
+            <span
+              className="muted small"
+              title={due?.state === 'free' ? PAY.freeTitle : due?.state === 'monthly' ? 'Mensalista: paga pela mensalidade' : 'Não deve neste jogo'}
+            >
+              {due?.state === 'free' ? PAY.free : due?.state === 'monthly' ? 'Mensal' : '—'}
             </span>
           )}
         </td>

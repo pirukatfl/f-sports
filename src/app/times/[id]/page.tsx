@@ -43,14 +43,17 @@ import { CopyPix } from '@/components/CopyPix';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { teamFitting } from '@/lib/fitting';
-import { sportConfig, teamConfig } from '@/lib/formation';
+import { goalkeeperKey, sportConfig, teamConfig } from '@/lib/formation';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { gameBlocks, gameDate, gameTitle, localValue, presenceKey, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
-import { buildPayColumn, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
+import { TeamRules } from '@/components/TeamRules';
+import { RULES } from '@/lib/rules';
+import { readTeamRules } from '@/lib/rules-write';
+import { buildPayColumn, exemptKeepers, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
@@ -90,6 +93,7 @@ import {
   setGameClassic,
   setGameScore,
   setRatingsVisible,
+  setRules,
   voteMvp,
   setVibe,
 } from './actions';
@@ -320,7 +324,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   let payFailed: PaymentsReadError | null = null;
   if (canManage) {
     try {
-      payData = await readPayments(supabase, id);
+      payData = exemptKeepers(await readPayments(supabase, id), goalkeeperKey(sport));
     } catch (e) {
       if (!(e instanceof PaymentsReadError)) throw e;
       payFailed = e;
@@ -335,6 +339,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const cardStyleRes = canManage && view === 'gestao' ? await supabase.rpc('team_card_style', { p_team: id }) : null;
   const cardStyle = normalizeCardStyle(cardStyleRes?.error ? null : cardStyleRes?.data);
   const cardFlag = normalizeFlag(cardStyleRes?.error ? null : cardStyleRes?.data);
+  const teamRules = view === 'gestao' ? await readTeamRules(supabase, id) : null;
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, everyone)) : '';
@@ -464,6 +469,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 )}
               </div>
             </section>
+            {teamRules && (
+              <section className="section roomy" aria-labelledby="rules-title">
+                <div className="stack" style={{ width: '100%' }}>
+                  <h2 id="rules-title" className="headline-md">{RULES.title}</h2>
+                  <TeamRules teamId={team.id} rules={teamRules} startsAt={game?.phase === 'open' ? game.starts_at : null} action={setRules} />
+                </div>
+              </section>
+            )}
             <AttendanceList rows={attendance} />
             <section id="convidados" className="section roomy" style={{ scrollMarginTop: 64 }} aria-label="Convidados">
               <div className="stack" style={{ width: '100%' }}>

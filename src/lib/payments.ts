@@ -87,7 +87,7 @@ export function monthState(paid: boolean, dueDay: number | null, today: string):
 /** "AAAA-MM-01" do mês de `today`. */
 export const monthStart = (today: string): string => `${today.slice(0, 7)}-01`;
 
-export type GameRow = { id: string; name: string; avatar: string | null; played: boolean; paid: boolean; owes: boolean };
+export type GameRow = { id: string; name: string; avatar: string | null; played: boolean; paid: boolean; owes: boolean; free?: boolean };
 
 /** Quem deve neste jogo: jogou e paga por jogo e ainda não pagou. */
 export function owingCount(rows: GameRow[]): number {
@@ -98,17 +98,19 @@ export function owingCount(rows: GameRow[]): number {
 export function gameRows(
   mode: Mode,
   members: { id: string; name: string; avatar: string | null; plan: Plan }[],
-  rows: { user_id: string; played: boolean; paid: boolean }[],
+  rows: { user_id: string; played: boolean; paid: boolean; free?: boolean }[],
 ): GameRow[] {
   const byId = new Map(members.map((m) => [m.id, m]));
   return rows
     .flatMap((r) => {
       const m = byId.get(r.user_id);
       if (!m) return [];
-      const owes = r.played && paysPerGame(mode, m.plan);
+      // Goleiro isento (regra do time): aparece como "Isento", nunca como devedor.
+      const free = r.free === true && r.played && paysPerGame(mode, m.plan);
+      const owes = r.played && paysPerGame(mode, m.plan) && !free;
       // Quem não deve e não tem pagamento marcado (mensalista que jogou) não entra na lista do jogo.
-      if (!owes && !r.paid) return [];
-      return [{ id: m.id, name: m.name, avatar: m.avatar, played: r.played, paid: r.paid, owes }];
+      if (!owes && !r.paid && !free) return [];
+      return [{ id: m.id, name: m.name, avatar: m.avatar, played: r.played, paid: r.paid, owes, ...(free ? { free } : {}) }];
     })
     .sort((a, b) => Number(a.paid) - Number(b.paid) || a.name.localeCompare(b.name, 'pt-BR'));
 }
@@ -159,6 +161,8 @@ export const PAY = {
   closedDone: 'Cobrança encerrada.',
   reopenedDone: 'Cobrança reaberta.',
   columnTitle: 'Pagou',
+  free: 'Isento',
+  freeTitle: 'Goleiro não paga neste time',
   perGame: 'Por jogo',
   monthly: 'Mensalista',
   mine: 'Sua situação',

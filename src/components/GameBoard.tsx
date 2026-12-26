@@ -14,6 +14,8 @@ import {
   fillText,
   fullNotice,
   fullTag,
+  heldNote,
+  priorityNotice,
   gameBlocks,
   gameError,
   gameSpots,
@@ -316,6 +318,10 @@ export function GameBoard({
                 <p style={{ fontWeight: 500 }}>{mySituation(live)}</p>
                 {live.phase === 'started' && <p className="muted">{GAME_STARTED}</p>}
                 {live.phase === 'open' && live.my_answer === null && fullNotice(live) && <p className="muted">{fullNotice(live)}</p>}
+                {live.held_until && live.my_answer === null && <p className="muted">{priorityNotice(live.held_until)}</p>}
+                {live.held_until && list.some((p) => p.user_id === meId && p.held) && (
+                  <p className="muted">{heldNote(live.held_until)}</p>
+                )}
                 {live.phase === 'open' && Boolean(live.my_wait) && (
                   <p className="muted">Se abrir vaga, sua presença é confirmada sozinha.</p>
                 )}

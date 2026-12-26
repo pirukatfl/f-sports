@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
 import type { DrawSaveResult } from '@/lib/draw';
 import { gameError, type GameResult, type PresenceResult } from '@/lib/game';
+import { rulesError, type RulesResult } from '@/lib/rules';
+import { writeTeamRules } from '@/lib/rules-write';
 import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write';
 import { remindPending } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
@@ -440,4 +442,13 @@ export async function removeGuest(teamId: string, guestId: string) {
 
 export async function setGuestLink(teamId: string, active: boolean, rotate: boolean) {
   return guestAction(teamId, teamId, (db) => writeGuestLink(db, teamId, active, rotate));
+}
+
+/** Regras da pelada (dono, administrador do time ou admin, decidido por set_team_rules). */
+export async function setRules(teamId: string, form: FormData): Promise<RulesResult> {
+  const auth = await signedIn();
+  if (!auth || !isUuid(teamId)) return { ok: false, msg: rulesError('42501') };
+  const result = await writeTeamRules(auth.supabase, teamId, form);
+  refreshGame(teamId);
+  return result;
 }

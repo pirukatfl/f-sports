@@ -1,5 +1,7 @@
 'use server';
 
+import { rulesError, type RulesResult } from '@/lib/rules';
+import { writeTeamRules } from '@/lib/rules-write';
 import { CARD_STYLE_DONE, FLAG_DONE, cardStyleError, flagError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -556,4 +558,12 @@ export async function deleteVibe(teamId: string, gameId: string, voterId: string
   const { error } = await supabase.rpc('admin_delete_vibe', { p_game: gameId, p_voter: voterId, p_rated: ratedId });
   refresh(teamId);
   return error ? { ok: false, msg: 'Não foi possível apagar a nota. Tente de novo.' } : { ok: true, msg: 'Nota apagada.' };
+}
+
+/** Regras da pelada de qualquer time. */
+export async function setRules(teamId: string, form: FormData): Promise<RulesResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) ? await writeTeamRules(supabase, teamId, form) : { ok: false as const, msg: rulesError(undefined) };
+  refresh(teamId);
+  return result;
 }

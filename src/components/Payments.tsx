@@ -85,6 +85,8 @@ export function Payments({
 
   const mine = data.members.filter((m) => manage || m.id === me);
   const monthly = billing?.mode === 'monthly' ? mine.filter((m) => paysMonthly(billing.mode, m.plan)) : [];
+  // Goleiro isento fica na lista com a etiqueta, fora das somas e da cobrança.
+  const due = monthly.filter((m) => !m.exempt);
   const perGame = billing?.mode === 'monthly' ? mine.filter((m) => m.plan === 'game') : [];
 
   return (
@@ -128,13 +130,13 @@ export function Payments({
           <span className="label accent">
             {PAY.monthlyTitle} · {monthLabel(data.month)}
           </span>
-          {monthly.length > 0 && billing.monthCents > 0 && manage && (
+          {due.length > 0 && billing.monthCents > 0 && manage && (
             <p className="num" style={{ fontWeight: 500 }}>
-              {monthSummary(monthly.filter((m) => m.monthPaid).length, monthly.length, billing.monthCents)}
+              {monthSummary(due.filter((m) => m.monthPaid).length, due.length, billing.monthCents)}
             </p>
           )}
           {manage && (() => {
-            const late = monthly.filter((m) => monthState(m.monthPaid, billing.dueDay, today) === 'late').map((m) => m.name.split(' ')[0]);
+            const late = due.filter((m) => monthState(m.monthPaid, billing.dueDay, today) === 'late').map((m) => m.name.split(' ')[0]);
             return late.length > 0 ? (
               <>
               <a
@@ -156,6 +158,16 @@ export function Payments({
             <ul className="list cards" aria-label={`Mensalistas, ${monthly.length}`}>
               {monthly.map((m) => {
                 const state = monthState(m.monthPaid, billing.dueDay, today);
+                if (m.exempt && !m.monthPaid) {
+                  return (
+                    <li key={m.id}>
+                      <Row name={m.name} avatar={m.avatar}>
+                        <span className="tag tag-soft" title={PAY.freeTitle}>{PAY.free}</span>
+                        {manage && <PlanButton name={m.name} plan={m.plan} pending={pending} onPick={(p) => run(() => actions.plan(teamId, m.id, p))} />}
+                      </Row>
+                    </li>
+                  );
+                }
                 return (
                   <li key={m.id}>
                     <Row name={m.name} avatar={m.avatar}>
@@ -239,6 +251,10 @@ export function Payments({
                     {g.rows.map((r) => (
                       <li key={r.id}>
                         <Row name={r.name} avatar={r.avatar}>
+                          {r.free && !r.paid ? (
+                            <span className="tag tag-soft" title={PAY.freeTitle}>{PAY.free}</span>
+                          ) : (
+                          <>
                           <span className={r.paid ? 'tag tag-soft' : 'tag tag-outline'}>{r.paid ? PAY.paid : PAY.unpaid}</span>
                           {manage && (
                             <button
@@ -253,6 +269,8 @@ export function Payments({
                             >
                               {r.paid ? PAY.markUnpaid : PAY.markPaid}
                             </button>
+                          )}
+                          </>
                           )}
                         </Row>
                       </li>

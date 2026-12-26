@@ -19,6 +19,7 @@ import {
 import type { PayColumn } from '@/components/useRosterPay';
 import type { createClient } from './supabase/server';
 import { readGuests } from './game-write';
+import { readTeamRules } from './rules-write';
 import { guestIdOf, guestKey, guestLabel, isGuestKey } from './guests';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -26,7 +27,8 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 /** Jogos passados mostrados na tela (sem paginação). */
 const GAMES = 6;
 
-export type PayMember = { id: string; name: string; avatar: string | null; plan: Plan; monthPaid: boolean };
+/** exempt = goleiro de posição principal num time que isenta o goleiro: não paga a mensalidade (D-06). */
+export type PayMember = { id: string; name: string; avatar: string | null; plan: Plan; monthPaid: boolean; position?: string | null; exempt?: boolean };
 export type PayGame = { id: string; label: string; closed: boolean; rows: GameRow[] };
 export type PaymentsData = {
   billing: Billing | null;
@@ -35,6 +37,7 @@ export type PaymentsData = {
   today: string;
   members: PayMember[];
   games: PayGame[];
+  keeperFree?: boolean;
 };
 
 /** Falha de leitura com a etapa e o código SQLSTATE/PostgREST (nunca o texto do banco): vai para o log e para a tela. */
@@ -81,10 +84,11 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
   if (billingRes.error) throw readFailed('cobranca', billingRes.error.code);
   const billing = toBilling(billingRes.data);
 
+  const rules = await readTeamRules(db, teamId);
   const [membersRes, plansRes, paidRes, gamesRes] = await Promise.all([
     db
       .from('team_members')
-      .select('user_id, profiles!team_members_user_id_fkey(name, avatar_url)')
+      .select('user_id, position, profiles!team_members_user_id_fkey(name, avatar_url)')
       .eq('team_id', teamId)
       .order('joined_at')
       .order('user_id'),
@@ -104,7 +108,7 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
     .map((m) => {
       const prof = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { name: string; avatar_url: string | null } | null;
       const id = m.user_id as string;
-      return { id, name: prof?.name ?? '?', avatar: prof?.avatar_url ?? null, plan: plans.get(id) ?? 'monthly', monthPaid: paid.has(id) };
+      return { id, name: prof?.name ?? '?', avatar: prof?.avatar_url ?? null, plan: plans.get(id) ?? 'monthly', monthPaid: paid.has(id), position: m.position as string | null };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
@@ -135,12 +139,18 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
         label: gameDate(g.starts_at as string),
         closed: g.closed,
         rows: [
-          ...gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean }[]),
+          ...gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean; free?: boolean }[]),
           ...guestRows[i],
         ],
       }))
     : [];
-  return { billing, month, today, members, games };
+  return { billing, month, today, members, games, keeperFree: rules?.keeperFree === true };
+}
+
+/** Goleiro de posição principal num time que isenta o goleiro não paga a mensalidade (D-06). */
+export function exemptKeepers(data: PaymentsData | null, gkKey: string | null): PaymentsData | null {
+  if (!data?.keeperFree || gkKey === null) return data;
+  return { ...data, members: data.members.map((m) => ({ ...m, exempt: m.position === gkKey })) };
 }
 
 const fail = (code: string | undefined): PayResult => ({ ok: false, msg: payError(code) });
@@ -217,7 +227,8 @@ export function buildPayColumn(
     game: { id: last.id, label: last.label, closed: last.closed },
     rows: data.members.map((m) => {
       const row = last.rows.find((r) => r.id === m.id);
-      return { id: m.id, state: row ? 'owes' : mode === 'monthly' && m.plan === 'monthly' ? 'monthly' : 'none', paid: row?.paid ?? false };
+      const state = row ? (row.free && !row.paid ? 'free' : 'owes') : mode === 'monthly' && m.plan === 'monthly' ? 'monthly' : 'none';
+      return { id: m.id, state, paid: row?.paid ?? false };
     }),
     older: data.games.slice(1).filter((g) => !g.closed && g.rows.some((r) => r.owes && !r.paid)).length,
     ...actions,

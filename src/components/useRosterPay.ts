@@ -5,13 +5,15 @@ import { useToast } from '@/components/Toaster';
 import type { PayResult } from '@/lib/payments';
 import type { Player } from '@/lib/types';
 
+type PayState = 'owes' | 'monthly' | 'free' | 'none';
+
 /** Coluna "Pagou" do elenco: só o que o navegador precisa, tudo serializável. `rows` cobre o elenco todo. */
 export type PayColumn = {
   teamId: string;
   /** O último jogo que já começou e não foi cancelado: é dele a coluna, não do próximo jogo. */
   game: { id: string; label: string; closed: boolean };
-  /** owes = deve neste jogo (caixa); monthly = mensalista, paga pela mensalidade; none = não jogou ou não deve. */
-  rows: { id: string; state: 'owes' | 'monthly' | 'none'; paid: boolean }[];
+  /** owes = deve neste jogo (caixa); monthly = mensalista, paga pela mensalidade; free = goleiro isento; none = não deve. */
+  rows: { id: string; state: PayState; paid: boolean }[];
   /** Jogos anteriores com cobrança ainda aberta e gente sem pagar (ficam na Gestão). */
   older: number;
   mark: (teamId: string, gameId: string, userId: string, paid: boolean) => Promise<PayResult>;
@@ -21,7 +23,7 @@ export type PayColumn = {
 export type RosterPay = {
   game: PayColumn['game'];
   older: number;
-  rows: ReadonlyMap<string, { state: 'owes' | 'monthly' | 'none'; paid: boolean }>;
+  rows: ReadonlyMap<string, { state: PayState; paid: boolean }>;
   pending: boolean;
   mark: (who: Pick<Player, 'user_id'>, paid: boolean) => void;
   close: () => void;
