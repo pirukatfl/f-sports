@@ -9,11 +9,18 @@ import { TopBar } from '@/components/TopBar';
 import { newestStamp, ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
-import { sportConfig, teamConfig } from '@/lib/formation';
+import { goalkeeperKey, sportConfig, teamConfig } from '@/lib/formation';
 import { gameBlocks, gameDate, localValue, presenceKey } from '@/lib/game';
 import { siteUrl } from '@/lib/invite';
 import { presenceListText } from '@/lib/share';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { AbsenceList } from '@/components/AbsenceList';
+import { Arrival } from '@/components/Arrival';
+import { arrivalOrder } from '@/lib/arrival';
+import { readAbsences, readArrival } from '@/lib/arrival-write';
+import { TeamRules } from '@/components/TeamRules';
+import { RULES } from '@/lib/rules';
+import { readTeamRules } from '@/lib/rules-write';
 import { GuestLinkCard } from '@/components/GuestLinkCard';
 import { GuestsSection } from '@/components/GuestsSection';
 import { NightSection } from '@/components/NightSection';
@@ -21,11 +28,15 @@ import { readNight, readRules } from '@/lib/night-write';
 import { buildNight, correctNight, finishNight, saveNightRules } from '@/app/times/[id]/night-actions';
 import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
 import { readGuestLink } from '@/lib/guests-write';
-import { addGuest, removeGuest, setGuestLink, updateGuest } from './actions';
+import { addGuest, removeGuest, setGuestLink, updateGuest,
+  setRules,
+  markArrival,
+  markNoShow,
+} from './actions';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
-import { buildPayColumn, readPayments } from '@/lib/payments-write';
+import { buildPayColumn, exemptKeepers, readPayments } from '@/lib/payments-write';
 import { MediaGrid } from '@/components/MediaGrid';
 import { usageText } from '@/lib/media';
 import { PAGE, readMedia } from '@/lib/media-write';
@@ -106,7 +117,7 @@ export default async function AdminTeamPage({
   const wantsSheets = view === 'elenco' || view === 'sorteio' || view === 'notas';
   // ?jogador= só vale para alguém do elenco; qualquer outro valor é ignorado e só a lista aparece.
   const openId = view === 'notas' && typeof jogador === 'string' && members.some((m) => m.user_id === jogador) ? jogador : null;
-  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp, crownMvp, pay] = await Promise.all([
+  const [sportRes, positionsRes, slotsRes, skillsRes, selfRes, statsRes, drawRes, drawPlayersRes, read, past, invitesRes, owner, ratersRes, mvp, crownMvp, payRead] = await Promise.all([
     supabase.from('sports').select('key, label, formation, has_goalkeeper, shape, starters').eq('key', team.sport).single(),
     supabase.from('positions').select('key, label, sort, active').eq('sport', team.sport).order('sort').order('key'),
     supabase.from('sport_slots').select('slot, position').eq('sport', team.sport).order('slot'),
@@ -156,6 +167,7 @@ export default async function AdminTeamPage({
   const sport = sportConfig(sportRes.data, positionsRes.data, slotsRes.data);
   if (!sport) throw new Error('admin: formação do esporte inválida');
   const config = teamConfig(sport, team.formation);
+  const pay = exemptKeepers(payRead ?? null, goalkeeperKey(sport));
   // Todas as habilidades do esporte; as fichas e médias usam só as ativas (ESP-05), a aba Notas mostra também as outras.
   const allSkills: NoteSkill[] = (skillsRes?.data ?? []).map((k) => ({ key: k.key, label: k.label, short: k.short ?? null, active: k.active === true }));
   const skills: Skill[] = allSkills.filter((k) => k.active).map((k) => ({ key: k.key, label: k.label, short: k.short }));
@@ -251,6 +263,8 @@ export default async function AdminTeamPage({
       : null;
     const night = game ? await readNight(supabase, game.game_id) : null;
     const nightRules = live ? await readRules(supabase, id) : null;
+    const arrival = await readArrival(supabase, id, null, true);
+    const absences = await readAbsences(supabase, id);
     content = (
       <>
         {game && (live || night) && (
@@ -271,6 +285,7 @@ export default async function AdminTeamPage({
             presence={presenceKey(list)}
             starters={config.starters}
             rules={nightRules}
+            arrived={arrival?.gameId === game.game_id ? arrivalOrder(arrival.marks).map((m) => m.player) : undefined}
             actions={{
               build: buildNight.bind(null, team.id),
               rules: saveNightRules.bind(null, team.id),
@@ -281,6 +296,15 @@ export default async function AdminTeamPage({
         )}
         {live?.phase === 'started' && !night?.matches.length && (
           <GameScore gameId={live.game_id} value={gameScore} canSet action={setGameScore.bind(null, team.id)} />
+        )}
+        {arrival && (
+          <Arrival
+            data={arrival}
+            meId={null}
+            names={Object.fromEntries(players.map((p) => [p.user_id, p.name]))}
+            canManage
+            actions={{ arrive: markArrival.bind(null, team.id), noShow: markNoShow.bind(null, team.id) }}
+          />
         )}
         <GameSection
           teamId={team.id}
@@ -306,6 +330,7 @@ export default async function AdminTeamPage({
         <div className="draw-panel">
           <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={guestLink} action={setGuestLink} />
         </div>
+        <AbsenceList rows={absences} />
         <ScorersList data={scorers} me={null} />
         <MvpSection teamId={team.id} data={mvp} />
         <VibesSection teamId={team.id} vibes={vibes} />
@@ -326,6 +351,7 @@ export default async function AdminTeamPage({
         label: ownerOption(p.name, p.position, p.number, blocked.has(p.user_id)),
         blocked: blocked.has(p.user_id),
       }));
+    const teamRules = await readTeamRules(supabase, id);
     content = (
       <section className="section roomy">
         <div className="teams" style={{ maxWidth: 960 }}>
@@ -337,6 +363,12 @@ export default async function AdminTeamPage({
             candidates={candidates}
             ratingsOpen={team.ratings_visible === true}
           />
+          {teamRules && (
+            <div className="stack">
+              <h2 className="headline-md">{RULES.title}</h2>
+              <TeamRules teamId={team.id} rules={teamRules} startsAt={live?.phase === 'open' ? live.starts_at : null} action={setRules} />
+            </div>
+          )}
           <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
           <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
           <ClassicCard teamId={team.id} classics={classics} current={classicId} action={setClassic} />

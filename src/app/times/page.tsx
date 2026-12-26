@@ -3,6 +3,7 @@ import { Flash } from '@/components/Flash';
 import { redirect } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { GameStrip } from '@/components/GameStrip';
+import { applyRules } from '@/lib/rules-write';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { TopBar } from '@/components/TopBar';
 import { gameTitle, localValue, teamGameTag, type GameSummary, type Presence } from '@/lib/game';
@@ -60,6 +61,13 @@ export default async function TeamsPage({ searchParams }: Props) {
         ...open.map((o) => supabase.rpc('team_game_list', { p_game: o.game.game_id })),
       ])
     : [null];
+  // Regras da pelada: quem espera pela prioridade e o prazo para desistir valem também no cartão daqui.
+  const ruled = await Promise.all(
+    open.map(({ game }, i) => {
+      const data = lists[i]?.data;
+      return Array.isArray(data) ? applyRules(supabase, game, data as Presence[]) : [];
+    }),
+  );
   const cards = open.flatMap(({ team, game }, i) => {
     const list = lists[i];
     if (!user || !membersRes || membersRes.error || !list || list.error || !Array.isArray(list.data)) return [];
@@ -79,7 +87,7 @@ export default async function TeamsPage({ searchParams }: Props) {
           source: null,
         };
       });
-    return [{ team, game, players, list: list.data as Presence[] }];
+    return [{ team, game, players, list: ruled[i] }];
   });
   const sportLabel = new Map((sports ?? []).map((s) => [s.key, s.label]));
   const active = (sports ?? []).filter((s) => s.active);

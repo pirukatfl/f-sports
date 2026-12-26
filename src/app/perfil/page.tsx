@@ -6,6 +6,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { ClubFlag } from '@/components/ClubFlag';
 import { Crowned } from '@/components/Crown';
 import { PushToggle } from '@/components/PushToggle';
+import { NoticePrefs } from '@/components/NoticePrefs';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
@@ -49,6 +50,7 @@ export default async function PerfilPage({ searchParams }: Props) {
     { data: adminData, error: adminError },
     mvps,
     { data: clubData },
+    prefsRes,
   ] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url, club_id').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -63,6 +65,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     readPlayerMvps(supabase, user.id),
     // Só clubes ativos; o clube já escolhido continua na lista mesmo se for desativado depois.
     supabase.from('clubs').select(CLUB_FIELDS).order('name'),
+    // Banco sem a migration 20270117: o bloco dos lembretes some.
+    supabase.from('notice_prefs').select('team_id, off'),
   ]);
   // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
   if (selfError) throw new Error('perfil: leitura falhou');
@@ -296,6 +300,9 @@ export default async function PerfilPage({ searchParams }: Props) {
         )}
 
         <PushToggle />
+        {!prefsRes.error && (teams?.length ?? 0) > 0 && (
+          <NoticePrefs teams={(teams ?? []).map((t) => ({ id: t.id, name: t.name, off: (prefsRes.data ?? []).some((p) => p.team_id === t.id && p.off) }))} />
+        )}
         <section className="section roomy" id="autoavaliacao">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <span className="label accent">Autoavaliação</span>

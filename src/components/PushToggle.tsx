@@ -89,7 +89,7 @@ export function PushToggle() {
         <>
           <p className="muted">
             {state === 'on'
-              ? 'Você recebe um aviso quando o time abre um jogo e quando quem administra lembra de responder.'
+              ? 'Você recebe um aviso quando o time abre um jogo, antes do jogo e quando abre vaga para você.'
               : 'Receba um aviso quando o time abrir um jogo, sem precisar entrar no app.'}
           </p>
           <div className="row">

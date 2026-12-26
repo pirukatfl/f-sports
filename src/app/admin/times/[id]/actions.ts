@@ -1,5 +1,9 @@
 'use server';
 
+import { arrivalError, type ArrivalResult } from '@/lib/arrival';
+import { writeArrival, writeNoShow } from '@/lib/arrival-write';
+import { rulesError, type RulesResult } from '@/lib/rules';
+import { writeTeamRules } from '@/lib/rules-write';
 import { CARD_STYLE_DONE, FLAG_DONE, cardStyleError, flagError, normalizeCardStyle, type CardStyle } from '@/lib/card-style';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -556,4 +560,31 @@ export async function deleteVibe(teamId: string, gameId: string, voterId: string
   const { error } = await supabase.rpc('admin_delete_vibe', { p_game: gameId, p_voter: voterId, p_rated: ratedId });
   refresh(teamId);
   return error ? { ok: false, msg: 'Não foi possível apagar a nota. Tente de novo.' } : { ok: true, msg: 'Nota apagada.' };
+}
+
+/** Regras da pelada de qualquer time. */
+export async function setRules(teamId: string, form: FormData): Promise<RulesResult> {
+  const supabase = await requireAdmin();
+  const result = isUuid(teamId) ? await writeTeamRules(supabase, teamId, form) : { ok: false as const, msg: rulesError(undefined) };
+  refresh(teamId);
+  return result;
+}
+
+const isPlayer = (v: unknown): v is string => typeof v === 'string' && isUuid(v.replace(/^g:/, ''));
+
+/** Chegada e falta de qualquer time (as mesmas funções do dono). O admin sempre marca por alguém. */
+export async function markArrival(teamId: string, gameId: string, player: string | null, arrived: boolean): Promise<ArrivalResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(gameId) || !isPlayer(player)) return { ok: false, msg: arrivalError('P0002') };
+  const result = await writeArrival(supabase, gameId, player, arrived === true);
+  refresh(teamId);
+  return result;
+}
+
+export async function markNoShow(teamId: string, gameId: string, player: string, noShow: boolean): Promise<ArrivalResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(gameId) || !isPlayer(player)) return { ok: false, msg: arrivalError('P0002') };
+  const result = await writeNoShow(supabase, gameId, player, noShow === true);
+  refresh(teamId);
+  return result;
 }

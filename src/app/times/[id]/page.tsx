@@ -43,14 +43,21 @@ import { CopyPix } from '@/components/CopyPix';
 import { TopBar } from '@/components/TopBar';
 import { DRAW_MODES, drawDate, splitSides, toSavedDraw } from '@/lib/draw';
 import { teamFitting } from '@/lib/fitting';
-import { sportConfig, teamConfig } from '@/lib/formation';
+import { goalkeeperKey, sportConfig, teamConfig } from '@/lib/formation';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { gameBlocks, gameDate, gameTitle, localValue, presenceKey, presenceText } from '@/lib/game';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { Payments } from '@/components/Payments';
 import { PAY } from '@/lib/payments';
-import { buildPayColumn, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
+import { AbsenceList } from '@/components/AbsenceList';
+import { Arrival } from '@/components/Arrival';
+import { absenceText, arrivalOrder } from '@/lib/arrival';
+import { readAbsences, readArrival } from '@/lib/arrival-write';
+import { TeamRules } from '@/components/TeamRules';
+import { RULES } from '@/lib/rules';
+import { readTeamRules } from '@/lib/rules-write';
+import { buildPayColumn, exemptKeepers, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
@@ -71,6 +78,8 @@ import {
   markGamePaid,
   markMonthly,
   markPresence,
+  markArrival,
+  markNoShow,
   moveToSlot,
   remindTeam,
   removeMember,
@@ -90,6 +99,7 @@ import {
   setGameClassic,
   setGameScore,
   setRatingsVisible,
+  setRules,
   voteMvp,
   setVibe,
 } from './actions';
@@ -274,6 +284,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
     saved !== null &&
     Date.parse(saved.createdAt) >= Date.parse(live.starts_at) - 5 * DAY &&
     confirmed.every((u) => saved.picks.some((p) => p.user_id === u));
+  // Chegada e faltas (fase 16); banco sem a migration = nada aparece.
+  const arrival = view === 'time' && user ? await readArrival(supabase, id, user.id, canManage) : null;
   const nightBlock = game && (live || night) && view === 'time' && (
     <NightSection
       key={game.game_id}
@@ -285,6 +297,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       presence={presenceKey(list)}
       starters={config.starters}
       rules={nightRules}
+      arrived={arrival?.gameId === game.game_id ? arrivalOrder(arrival.marks).map((m) => m.player) : undefined}
       saved={saved && drawn ? [1, 2].map((n) => saved.picks.filter((p) => p.side === n || p.bench === n).map((p) => p.user_id)) : undefined}
       actions={
         canManage
@@ -320,7 +333,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   let payFailed: PaymentsReadError | null = null;
   if (canManage) {
     try {
-      payData = await readPayments(supabase, id);
+      payData = exemptKeepers(await readPayments(supabase, id), goalkeeperKey(sport));
     } catch (e) {
       if (!(e instanceof PaymentsReadError)) throw e;
       payFailed = e;
@@ -335,6 +348,14 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const cardStyleRes = canManage && view === 'gestao' ? await supabase.rpc('team_card_style', { p_team: id }) : null;
   const cardStyle = normalizeCardStyle(cardStyleRes?.error ? null : cardStyleRes?.data);
   const cardFlag = normalizeFlag(cardStyleRes?.error ? null : cardStyleRes?.data);
+  const myMisses = view === 'time' && user
+    ? await supabase.rpc('my_absences', { p_team: id }).then((r) => {
+        const row = (r.data as { no_shows: number; late_outs: number }[] | null)?.[0];
+        return row ? absenceText(row.no_shows, row.late_outs) : '';
+      })
+    : '';
+  const absences = view === 'gestao' ? await readAbsences(supabase, id) : [];
+  const teamRules = view === 'gestao' ? await readTeamRules(supabase, id) : null;
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
   const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, everyone)) : '';
@@ -464,7 +485,16 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 )}
               </div>
             </section>
+            {teamRules && (
+              <section className="section roomy" aria-labelledby="rules-title">
+                <div className="stack" style={{ width: '100%' }}>
+                  <h2 id="rules-title" className="headline-md">{RULES.title}</h2>
+                  <TeamRules teamId={team.id} rules={teamRules} startsAt={game?.phase === 'open' ? game.starts_at : null} action={setRules} />
+                </div>
+              </section>
+            )}
             <AttendanceList rows={attendance} />
+            <AbsenceList rows={absences} />
             <section id="convidados" className="section roomy" style={{ scrollMarginTop: 64 }} aria-label="Convidados">
               <div className="stack" style={{ width: '100%' }}>
                 <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={link} action={setGuestLink} />
@@ -487,6 +517,20 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 </div>
               )}
               {game?.phase === 'started' && nightBlock}
+              {arrival && (
+                <Arrival
+                  data={arrival}
+                  meId={user?.id ?? null}
+                  names={Object.fromEntries(players.map((p) => [p.user_id, p.name]))}
+                  canManage={canManage}
+                  actions={{ arrive: markArrival.bind(null, team.id), ...(canManage ? { noShow: markNoShow.bind(null, team.id) } : {}) }}
+                />
+              )}
+              {myMisses && (
+                <div className="section">
+                  <p className="small muted">{`Você, nos últimos 10 jogos: ${myMisses}. Só você e quem administra veem.`}</p>
+                </div>
+              )}
               <div id="jogo">
                 <GameBoard
                   game={game}

@@ -14,6 +14,7 @@ import {
 } from './game';
 import { guestPresences, type Guest } from './guests';
 import { notifyGameOpened } from './push';
+import { applyRules } from './rules-write';
 import type { createClient } from './supabase/server';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -48,7 +49,7 @@ export async function readGame(db: Db, teamId: string): Promise<{ game: GameSumm
   if (list.error || !Array.isArray(list.data)) throw new Error('jogo: leitura falhou');
   const guests = await readGuests(db, game.game_id);
   // A lista da tela leva os convidados junto, com id "g:uuid": vaga, espera e sorteio contam com eles.
-  return { game, list: [...(list.data as Presence[]), ...guestPresences(guests)], guests };
+  return { game, list: await applyRules(db, game, [...(list.data as Presence[]), ...guestPresences(guests)]), guests };
 }
 
 /** Convidados de um jogo (fase 13); nível e pago só chegam a quem administra. Banco sem a migration = nenhum. */

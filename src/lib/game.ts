@@ -3,7 +3,14 @@
 export type Answer = 'line' | 'goal' | 'out';
 export type GamePhase = 'open' | 'started' | 'cancelled' | 'past';
 /** Linha de team_game_list. wait: 0 = tem vaga, 1.. = colocação na espera, null = não vai. */
-export type Presence = { user_id: string; answer: Answer; place: number | null; wait: number | null };
+export type Presence = {
+  user_id: string;
+  answer: Answer;
+  place: number | null;
+  wait: number | null;
+  /** Espera só por causa da prioridade do mensalista (fase 16): não entra antes do prazo, mesmo sobrando vaga. */
+  held?: boolean;
+};
 /** Linha de team_game_summary. line_in e goal_in contam só quem tem vaga; goal_spots 0 = esporte sem goleiro. */
 export type GameSummary = {
   team_id: string;
@@ -23,6 +30,10 @@ export type GameSummary = {
   /** Pin do local no mapa (20270107). Falta ou vem nulo quando ninguém pôs. */
   lat?: number | null;
   lng?: number | null;
+  /** Regras da pelada (fase 16), só no jogo aberto: fim da prioridade (se ainda não passou) e prazo para desistir. */
+  held_until?: string | null;
+  late_from?: string | null;
+  late?: boolean;
 };
 export type GameWho = 'jogador' | 'dono' | 'admin';
 export type Pin = { lat: number; lng: number };
@@ -45,7 +56,7 @@ export function lineShift(list: readonly Presence[], spots: number): { down: str
   const line = list.filter((p) => p.answer === 'line' && p.place !== null);
   return {
     down: line.filter((p) => p.wait === 0 && p.place! > spots).map((p) => p.user_id),
-    up: line.filter((p) => p.wait !== 0 && p.place! <= spots).map((p) => p.user_id),
+    up: line.filter((p) => p.wait !== 0 && !p.held && p.place! <= spots).map((p) => p.user_id),
   };
 }
 
@@ -378,7 +389,8 @@ export function presenceStale(from: unknown, now: { id: string; list: readonly P
 // As frases do Copywriting Contract que dependem de dados. Os nomes chegam completos; a tela mostra o primeiro nome.
 
 type Names = ReadonlyMap<string, string>; // user_id -> nome, do elenco já carregado
-type Counts = Pick<GameSummary, 'line_spots' | 'goal_spots' | 'line_in' | 'goal_in'>;
+type Counts = Pick<GameSummary, 'line_spots' | 'goal_spots' | 'line_in' | 'goal_in'> &
+  Partial<Pick<GameSummary, 'held_until' | 'late_from' | 'late'>>;
 type Mark = Pick<Presence, 'answer' | 'wait'>;
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -523,6 +535,8 @@ export function myStatus(seen: Counts, answer: Answer, wait: number | null, prom
   if (answer === 'out') return `Resposta salva: você não vai.${up}`;
   const text = standing(answer, wait, hasGoal(seen));
   if (!wait) return `${capital(text)}.${up}`;
+  // Sobrava vaga e mesmo assim foi para a espera: é a prioridade do mensalista, ou alguém chegou na frente.
+  if (free(seen, answer) > 0 && seen.held_until) return `Você é o ${wait}º da fila. ${heldNote(seen.held_until)}${up}`;
   return `${free(seen, answer) > 0 ? 'As vagas acabaram de encher. ' : ''}Você está ${text}.${up}`;
 }
 
@@ -554,8 +568,22 @@ export function theirStatus(
 function nextInLine(list: readonly Presence[], userId: string): string | null {
   const me = list.find((p) => p.user_id === userId);
   if (!me || me.wait !== 0) return null;
-  return list.find((p) => p.answer === me.answer && p.wait === 1)?.user_id ?? null;
+  // Quem espera pela prioridade não herda a vaga antes do prazo.
+  const waiting = list.filter((p) => p.answer === me.answer && p.wait && !p.held).sort((x, y) => x.wait! - y.wait!);
+  return waiting[0]?.user_id ?? null;
 }
+
+/** "quarta, às 20h", no relógio de Brasília. */
+function weekTime(iso: string): string {
+  const local = toLocal(iso);
+  const minute = local.slice(14, 16);
+  return `${WEEKDAYS[weekdayOf(local.slice(0, 10))].toLowerCase()}, às ${Number(local.slice(11, 13))}h${minute === '00' ? '' : minute}`;
+}
+
+export const heldNote = (until: string) => `As vagas abrem para todos ${weekTime(until)}.`;
+/** Antes de responder, a pessoa ainda não sabe se vai esperar. */
+export const priorityNotice = (until: string) =>
+  `Mensalistas têm prioridade até ${weekTime(until)}. Depois vale a ordem de chegada.`;
 
 /** Pergunta antes de um toque que faz a própria pessoa perder a vaga; null = um toque basta. */
 export function loseQuestion(
@@ -567,6 +595,15 @@ export function loseQuestion(
 ): { question: string; confirm: string } | null {
   const me = list.find((p) => p.user_id === userId);
   if (!me || me.wait !== 0 || me.answer === next) return null;
+  // Desistir depois do prazo fica registrado: perguntar mesmo sem ninguém esperando.
+  if (next === 'out' && game.late && game.late_from) {
+    const heir = nextInLine(list, userId);
+    const name = heir === null ? undefined : names.get(heir);
+    return {
+      question: `O prazo para desistir era ${weekTime(game.late_from)}. Vai contar como desistência tardia.${name === undefined ? '' : ` Sua vaga vai para ${first(name)}.`}`,
+      confirm: 'Desistir mesmo assim',
+    };
+  }
   if (next !== 'out' && free(game, next) <= 0) {
     const [to, from] = next === 'goal' ? ['do gol', 'na linha'] : ['da linha', 'no gol'];
     return {

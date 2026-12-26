@@ -283,6 +283,19 @@ export function balanceTeams<T extends BalancePlayer>(players: readonly T[], n: 
   return teams;
 }
 
+/**
+ * Primeiros times por ordem de chegada (fase 16): os `size` primeiros formam o time 1, os seguintes o 2. Quem não tem
+ * chegada marcada vem depois; quem sobrar entra um por time.
+ */
+export function arrivalTeams<T extends { id: string }>(players: readonly T[], arrived: readonly string[], n: number, size: number): T[][] {
+  const at = new Map(arrived.map((id, i) => [id, i]));
+  const order = [...players].sort((a, b) => (at.get(a.id) ?? arrived.length) - (at.get(b.id) ?? arrived.length));
+  const per = Math.max(1, Math.min(size, Math.floor(order.length / n)));
+  const teams = Array.from({ length: n }, (_, i) => order.slice(i * per, (i + 1) * per));
+  order.slice(n * per).forEach((p, i) => teams[i % n].push(p));
+  return teams;
+}
+
 const ERRORS: Record<string, string> = {
   '42501': 'Você não pode fazer isso nesta noite.',
   '22023': 'Dados inválidos. Recarregue a página.',
