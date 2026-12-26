@@ -16,7 +16,9 @@ select cron.schedule('fsports-avisos', '*/5 * * * *', $$
     headers := jsonb_build_object(
       'content-type', 'application/json',
       'x-avisos-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'avisos_secret')),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    -- O padrão do pg_net é de poucos segundos: a primeira chamada (função fria) passa disso e a resposta fica nula.
+    timeout_milliseconds := 30000
   );
 $$);
 
