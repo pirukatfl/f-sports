@@ -12,6 +12,7 @@ import {
   type Presence,
   type PresenceResult,
 } from './game';
+import { guestPresences, type Guest } from './guests';
 import { notifyGameOpened } from './push';
 import type { createClient } from './supabase/server';
 
@@ -29,7 +30,7 @@ export async function rollGames(db: Db, teamId?: string): Promise<void> {
  * Último jogo do time e, se estiver aberto ou começado, quem respondeu. Uma leitura que falha interrompe a página:
  * mostrar "Nenhum jogo aberto" no lugar do erro faria o time achar que não há jogo.
  */
-export async function readGame(db: Db, teamId: string): Promise<{ game: GameSummary | null; list: Presence[] }> {
+export async function readGame(db: Db, teamId: string): Promise<{ game: GameSummary | null; list: Presence[]; guests: Guest[] }> {
   await rollGames(db, teamId);
   const summary = await db.rpc('team_game_summary', { p_team: teamId });
   // Sem erro e sem lista (resposta vazia) também é falha: só uma lista vazia quer dizer "nunca houve jogo".
@@ -41,11 +42,26 @@ export async function readGame(db: Db, teamId: string): Promise<{ game: GameSumm
     game.lat = (pin?.lat as number | null | undefined) ?? null;
     game.lng = (pin?.lng as number | null | undefined) ?? null;
   }
-  if (!game || (game.phase !== 'open' && game.phase !== 'started')) return { game, list: [] };
+  if (!game || (game.phase !== 'open' && game.phase !== 'started')) return { game, list: [], guests: [] };
 
   const list = await db.rpc('team_game_list', { p_game: game.game_id });
   if (list.error || !Array.isArray(list.data)) throw new Error('jogo: leitura falhou');
-  return { game, list: list.data as Presence[] };
+  const guests = await readGuests(db, game.game_id);
+  // A lista da tela leva os convidados junto, com id "g:uuid": vaga, espera e sorteio contam com eles.
+  return { game, list: [...(list.data as Presence[]), ...guestPresences(guests)], guests };
+}
+
+/** Convidados de um jogo (fase 13); nível e pago só chegam a quem administra. Banco sem a migration = nenhum. */
+export async function readGuests(db: Db, gameId: string): Promise<Guest[]> {
+  const res = await db.rpc('team_game_guests_list', { p_game: gameId });
+  if (res.error?.code === 'PGRST202') return [];
+  if (res.error || !Array.isArray(res.data)) throw new Error('jogo: leitura falhou');
+  const guests = res.data as Guest[];
+  if (guests.length === 0) return guests;
+  const details = await db.rpc('team_guest_details', { p_game: gameId });
+  if (details.error || !Array.isArray(details.data)) throw new Error('jogo: leitura falhou');
+  const by = new Map((details.data as { guest_id: string; level: number | null; paid: boolean }[]).map((d) => [d.guest_id, d]));
+  return guests.map((g) => ({ ...g, level: by.get(g.guest_id)?.level, paid: by.get(g.guest_id)?.paid }));
 }
 
 /** Locais já usados pelo time e se o último jogo foi cancelado (a lista dele foi apagada: não há contagem a mostrar). */

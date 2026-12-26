@@ -39,6 +39,7 @@ import {
   type Presence,
   type PresenceResult,
 } from '@/lib/game';
+import { isGuestKey } from '@/lib/guests';
 import { alsoPlays } from '@/lib/lineup';
 import { fmt } from '@/lib/ratings';
 import type { Player, SportConfig } from '@/lib/types';
@@ -497,6 +498,14 @@ export function GameBoard({
                     </>
                   );
                   const going = answerOf.get(p.user_id) !== undefined && answerOf.get(p.user_id) !== 'out';
+                  // Convidado: sem caixa, ficha ou presença; quem cuida dele é o bloco "Convidados".
+                  if (isGuestKey(p.user_id)) {
+                    return (
+                      <li key={p.user_id}>
+                        <div className="item" style={manage ? { paddingLeft: 44 } : undefined}>{row}</div>
+                      </li>
+                    );
+                  }
                   return (
                     <li key={p.user_id} className={p.user_id === sel?.user_id ? 'sel' : undefined}>
                       {manage ? (

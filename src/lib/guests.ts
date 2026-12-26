@@ -67,3 +67,55 @@ export function guestStanding(g: Pick<MyGuest, 'answer' | 'wait'>, goalkeeper: b
   const where = goalkeeper ? (g.answer === 'goal' ? ' no gol' : ' na linha') : '';
   return g.wait > 0 ? `${g.wait}º na lista de espera${goalkeeper ? (g.answer === 'goal' ? ' do gol' : ' da linha') : ''}` : `Dentro${where}`;
 }
+
+// ───────── Na tela do time ─────────
+// O convidado entra nas contas da tela como mais uma linha da fila, com o id "g:<uuid>": o mesmo formato que
+// save_team_draw compara. Assim vagas, espera, sorteio e textos contam com ele sem uma segunda lógica.
+
+/** Linha de team_game_guests_list, com o nível e o pago de team_guest_details (só quem administra os recebe). */
+export type Guest = {
+  guest_id: string;
+  name: string;
+  answer: 'line' | 'goal';
+  place: number;
+  wait: number;
+  added_by: string | null;
+  level?: number | null;
+  paid?: boolean;
+};
+
+export const guestKey = (id: string) => `g:${id}`;
+export const isGuestKey = (id: string) => id.startsWith('g:');
+export const guestIdOf = (key: string) => key.slice(2);
+/** Nunca parece membro do elenco: o nome leva a marca em toda lista, texto e cartaz. */
+export const guestLabel = (name: string) => `${name} (conv.)`;
+
+export const guestPresences = (guests: readonly Guest[]) =>
+  guests.map((g) => ({ user_id: guestKey(g.guest_id), answer: g.answer, place: g.place, wait: g.wait }));
+
+/** O convidado como jogador da tela. A nota é o nível da D-09, que só quem administra recebe. */
+export const guestPlayers = (guests: readonly Guest[], manage: boolean) =>
+  guests.map((g) => ({
+    user_id: guestKey(g.guest_id),
+    name: guestLabel(g.name),
+    avatar_url: null,
+    position: null,
+    number: null,
+    slot: null,
+    role: 'member' as const,
+    overall: manage ? (g.level ?? DEFAULT_LEVEL) : null,
+  }));
+
+export type GuestResult = { ok: true; msg?: string } | { ok: false; msg: string };
+
+const MANAGE_ERRORS = new Map([
+  ['PT429', 'Este jogo já tem 10 convidados.'],
+  ['PT410', 'Este jogo já passou. Recarregue a página.'],
+  ['PT414', 'A cobrança deste jogo está encerrada.'],
+  ['P0002', 'Esse convidado já saiu. Recarregue a página.'],
+  ['42501', 'Você não pode fazer isso neste time.'],
+  ['22023', GUEST_NAME_ERROR],
+  ['PGRST202', 'Os convidados ainda não estão liberados no banco.'],
+]);
+export const manageGuestError = (code: string | undefined): string =>
+  MANAGE_ERRORS.get(code ?? '') ?? 'Não foi possível salvar. Verifique a conexão e tente de novo.';

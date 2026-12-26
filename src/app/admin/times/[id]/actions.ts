@@ -11,6 +11,8 @@ import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write'
 import { isUuid, type LineupResult } from '@/lib/lineup';
 import { editError, type MediaResult } from '@/lib/media';
 import { emptyTrash, removeMedia, signMedia, writeMedia } from '@/lib/media-write';
+import { manageGuestError, type GuestResult } from '@/lib/guests';
+import { writeGuest, writeGuestAdd, writeGuestLink, writeGuestRemoval } from '@/lib/guests-write';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { payError, type PayResult, type Plan } from '@/lib/payments';
 import { remindPending } from '@/lib/push';
@@ -464,7 +466,7 @@ export async function markMonthly(teamId: string, userId: string, paid: boolean)
 export async function markGamePaid(teamId: string, gameId: string, userId: string, paid: boolean): Promise<PayResult> {
   const supabase = await requireAdmin();
   const result =
-    isUuid(teamId) && isUuid(gameId) && isUuid(userId)
+    isUuid(teamId) && isUuid(gameId) && isUuid(userId.replace(/^g:/, ''))
       ? await writeGamePaid(supabase, gameId, userId, paid)
       : { ok: false as const, msg: payError('P0002') };
   refresh(teamId);
@@ -519,4 +521,30 @@ export async function setTeamFlag(teamId: string, url: string | null, show: bool
   const { error } = await supabase.rpc('set_team_flag', { p_team: teamId, p_url: url, p_show: show });
   refresh(teamId);
   return error ? { ok: false, msg: flagError(error.code) } : { ok: true, msg: FLAG_DONE.set };
+}
+
+// ───────── Convidados (fase 13) ─────────
+
+async function guestAction(teamId: string, id: string, write: (db: Db) => Promise<GuestResult>): Promise<GuestResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId) || !isUuid(id)) return { ok: false, msg: manageGuestError(undefined) };
+  const result = await write(supabase);
+  refresh(teamId);
+  return result;
+}
+
+export async function addGuest(teamId: string, gameId: string, name: string, answer: string, level: number) {
+  return guestAction(teamId, gameId, (db) => writeGuestAdd(db, gameId, name, answer, level));
+}
+
+export async function updateGuest(teamId: string, guestId: string, name: string, answer: string, level: number) {
+  return guestAction(teamId, guestId, (db) => writeGuest(db, guestId, name, answer, level));
+}
+
+export async function removeGuest(teamId: string, guestId: string) {
+  return guestAction(teamId, guestId, (db) => writeGuestRemoval(db, guestId));
+}
+
+export async function setGuestLink(teamId: string, active: boolean, rotate: boolean) {
+  return guestAction(teamId, teamId, (db) => writeGuestLink(db, teamId, active, rotate));
 }

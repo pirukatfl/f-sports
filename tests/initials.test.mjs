@@ -35,3 +35,7 @@ test('same initials for different people is fine (identity is the caller key)', 
   assert.equal(initials('Rafael Mendes'), 'RM');
   assert.equal(initials('Ricardo Moura'), 'RM');
 });
+
+test('the guest mark is not an initial', () => {
+  assert.equal(initials('Beto Silva (conv.)'), 'BS');
+});

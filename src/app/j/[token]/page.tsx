@@ -18,8 +18,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await readGuestGame(token);
   const title = 'game' in r ? `Jogo do ${r.game.team_name}` : 'Jogo da pelada';
   const description = 'game' in r ? `${gameDate(r.game.starts_at)} · ${guestFill(r.game)}` : 'Confirme se vai no jogo.';
-  // Fora dos buscadores e sem mandar o endereço (que leva o token) para outros sites.
-  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR' }, robots: { index: false }, referrer: 'no-referrer' };
+  // Fora dos buscadores e sem mandar o endereço (que leva o token) para outros sites. 'same-origin', e não 'no-referrer':
+  // com 'no-referrer' o formulário enviado antes do JavaScript sai sem origem e o Next recusa.
+  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR' }, robots: { index: false }, referrer: 'same-origin' };
 }
 
 export default async function GuestPage({ params, searchParams }: Props) {
@@ -75,12 +76,12 @@ export default async function GuestPage({ params, searchParams }: Props) {
         <div className="stack cascade" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
           {game ? (
             <>
-              <span className="label accent">{gameTitle(game.starts_at, localValue(new Date()))}</span>
               <h1 className="display" style={{ overflowWrap: 'anywhere' }}>{game.team_name}</h1>
+              <p className="headline-md num">{gameTitle(game.starts_at, localValue(new Date()))}</p>
               <a href={mapsUrl(game)} target="_blank" rel="noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'underline', overflowWrap: 'anywhere' }}>
                 {game.place}
               </a>
-              <p className="headline-md num">{guestFill(game)}</p>
+              <p className="num" style={{ fontWeight: 600 }}>{guestFill(game)}</p>
             </>
           ) : (
             <h1 className="display">{'error' in r && r.error === 'sem-jogo' ? 'Sem jogo marcado' : 'Link indisponível'}</h1>

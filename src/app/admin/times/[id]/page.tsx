@@ -14,6 +14,11 @@ import { gameBlocks, gameDate, localValue } from '@/lib/game';
 import { siteUrl } from '@/lib/invite';
 import { presenceListText } from '@/lib/share';
 import { readGame, readPlaces } from '@/lib/game-write';
+import { GuestLinkCard } from '@/components/GuestLinkCard';
+import { GuestsSection } from '@/components/GuestsSection';
+import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
+import { readGuestLink } from '@/lib/guests-write';
+import { addGuest, removeGuest, setGuestLink, updateGuest } from './actions';
 import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
@@ -140,7 +145,7 @@ export default async function AdminTeamPage({
   ) {
     throw new Error('admin: leitura falhou');
   }
-  const { game, list } = read;
+  const { game, list, guests } = read;
   const live = game?.phase === 'open' || game?.phase === 'started' ? game : null;
   const sport = sportConfig(sportRes.data, positionsRes.data, slotsRes.data);
   if (!sport) throw new Error('admin: formação do esporte inválida');
@@ -173,6 +178,19 @@ export default async function AdminTeamPage({
       crown: crowned.has(m.user_id),
     };
   });
+
+  // Quem joga e não é do elenco: os convidados do jogo aberto e, no sorteio, os do sorteio salvo.
+  const drawGuestsRes = view === 'sorteio' ? await supabase.from('team_draw_guests').select('guest_id, name, side, slot, bench').eq('team_id', id) : null;
+  const drawGuests = (drawGuestsRes?.data ?? []).map((g) => ({ ...g, user_id: guestKey(g.guest_id as string) }));
+  const visitors = guestPlayers(guests, true);
+  const everyone = [
+    ...players,
+    ...visitors,
+    ...drawGuests
+      .filter((g) => !visitors.some((v) => v.user_id === g.user_id))
+      .map((g) => ({ user_id: g.user_id, name: guestLabel(g.name as string), avatar_url: null, position: null, number: null, slot: null, role: 'member' as const, overall: null })),
+  ];
+  const guestLink = view === 'jogo' ? await readGuestLink(supabase, id) : null;
 
   // Ranking de presença na aba Jogo; banco sem a migration 20270106: a lista some.
   const attRes = view === 'jogo' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
@@ -210,9 +228,9 @@ export default async function AdminTeamPage({
           team: team.name,
           when: gameDate(live.starts_at),
           place: live.place,
-          blocks: gameBlocks(players, list, live),
+          blocks: gameBlocks(everyone, list, live),
           spots: { line: live.line_spots, goal: live.goal_spots },
-          url: `${await siteUrl()}/times/${team.id}/jogo`,
+          url: guestLink?.active ? `${await siteUrl()}/j/${guestLink.token}` : `${await siteUrl()}/times/${team.id}/jogo`,
         })
       : null;
     content = (
@@ -225,13 +243,25 @@ export default async function AdminTeamPage({
           game={game}
           list={list}
           past={past ?? { places: [], cancelled: false }}
-          players={players}
+          players={everyone}
           config={config}
           now={localValue(new Date())}
           listText={listText}
           aside={<AttendanceList rows={attendance} />}
           top={live ? <GameClassic gameId={live.game_id} classic={teamClassic} value={gameIsClassic} canSet action={setGameClassic.bind(null, team.id)} /> : undefined}
         />
+        {live && (
+          <GuestsSection
+            gameId={live.game_id}
+            guests={guests}
+            names={Object.fromEntries(players.map((p) => [p.user_id, p.name]))}
+            goalkeeper={live.goal_spots > 0}
+            actions={{ add: addGuest.bind(null, team.id), update: updateGuest.bind(null, team.id), remove: removeGuest.bind(null, team.id) }}
+          />
+        )}
+        <div className="draw-panel">
+          <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={guestLink} action={setGuestLink} />
+        </div>
         <MvpSection teamId={team.id} data={mvp} />
         <PaymentsSection teamId={team.id} data={pay ?? null} />
       </>
@@ -330,10 +360,10 @@ export default async function AdminTeamPage({
       <DrawSection
         teamId={team.id}
         teamName={team.name}
-        players={players}
+        players={everyone}
         sport={sport}
         config={config}
-        saved={toSavedDraw(drawRes?.data ?? null, drawPlayersRes?.data ?? [])}
+        saved={toSavedDraw(drawRes?.data ?? null, [...(drawPlayersRes?.data ?? []), ...drawGuests])}
         game={live ? { id: live.game_id, startsAt: live.starts_at, list } : undefined}
         classic={gameIsClassic && classics.find((c) => c.id === classicId)?.a && classics.find((c) => c.id === classicId)?.b ? { a: classics.find((c) => c.id === classicId)!.a!.key, b: classics.find((c) => c.id === classicId)!.b!.key } : null}
       />

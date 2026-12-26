@@ -22,6 +22,10 @@ import { normalizeCardStyle, normalizeFlag } from '@/lib/card-style';
 import { ClassicCard } from '@/components/ClassicCard';
 import { GameClassic } from '@/components/GameClassic';
 import { GameScore } from '@/components/GameScore';
+import { GuestLinkCard } from '@/components/GuestLinkCard';
+import { GuestsSection } from '@/components/GuestsSection';
+import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
+import { readGuestLink } from '@/lib/guests-write';
 import { normalizeScore, roundSummary } from '@/lib/score';
 import { ClubMark } from '@/components/ClubFlag';
 import { CLASSIC_SELECT, classicColors, normalizeClassics, versus } from '@/lib/classics';
@@ -51,7 +55,11 @@ import { isFootball } from '@/lib/courts';
 import { formationNote } from '@/lib/team';
 import type { SidedPlayer } from '@/lib/sides';
 import {
+  addGuest,
   endGame,
+  removeGuest,
+  setGuestLink,
+  updateGuest,
   closeGameBilling,
   markGamePaid,
   markMonthly,
@@ -94,7 +102,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const view: 'time' | 'gestao' = ver === 'gestao' ? 'gestao' : 'time';
   const [supabase, user] = await Promise.all([createClient(), getUser()]);
 
-  const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list }, mvp] = await Promise.all([
+  const [teamRes, teamsRes, membersRes, extraRes, avgsRes, drawRes, drawPlayersRes, { game, list, guests }, mvp, drawGuestsRes] = await Promise.all([
     supabase.from('teams').select('id, name, owner_id, sport, formation, lineup_two, ratings_visible, classic_id').eq('id', id).maybeSingle(),
     supabase.from('teams').select('id, name').order('created_at'),
     supabase
@@ -114,6 +122,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
     readGame(supabase, id),
     // MVP da partida: apura ao ler e nunca lança (null some com tudo do MVP). Histórico e meses só onde aparecem.
     readMvp(supabase, id, view === 'time'),
+    // Convidados do sorteio salvo (fase 13); banco sem a migration = nenhum.
+    supabase.from('team_draw_guests').select('guest_id, name, side, slot, bench').eq('team_id', id),
   ]);
   // Uma leitura que falha interrompe a página, como no /admin: elenco ou notas pela metade dariam um sorteio errado para salvar.
   if (teamRes.error || teamsRes.error || membersRes.error || extraRes.error || avgsRes.error || drawRes.error || drawPlayersRes.error) {
@@ -123,7 +133,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   if (!team) notFound();
   const teams = teamsRes.data;
   const members = membersRes.data;
-  const saved = toSavedDraw(drawRes.data, drawPlayersRes.data);
+  const drawGuests = (drawGuestsRes.data ?? []).map((g) => ({ ...g, user_id: guestKey(g.guest_id as string) }));
+  const saved = toSavedDraw(drawRes.data, [...drawPlayersRes.data, ...drawGuests]);
   // Mesma fonte de is_team_owner: só o dono escolhe os administradores do time e fica sem "Sair do time".
   const isOwner = user != null && team.owner_id === user.id;
   // Dono ou administrador do time (D-14, role no elenco): recebe o editor e as ferramentas do dia a dia. A regra real está no banco.
@@ -210,6 +221,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
   // seguem com `players`, sem coroa.
   const crowned = new Set(crownedIds(mvp));
   const lineup: SidedPlayer[] = players.map((p) => (crowned.has(p.user_id) ? { ...p, crown: true } : p));
+  // Quem joga e não é do elenco: os convidados do jogo aberto e os do sorteio salvo (que pode ser do jogo anterior).
+  const visitors = guestPlayers(guests, canManage);
+  const gone = drawGuests
+    .filter((g) => !visitors.some((v) => v.user_id === g.user_id))
+    .map((g) => ({ user_id: g.user_id, name: guestLabel(g.name as string), avatar_url: null, position: null, number: null, slot: null, role: 'member' as const, overall: null }));
+  const everyone = [...players, ...visitors, ...gone];
+  const link = canManage ? await readGuestLink(supabase, id) : null;
   const starters = players.filter((p) => p.slot).length;
   const mine = user ? sheets[user.id] : undefined;
   const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
@@ -268,17 +286,19 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const cardFlag = normalizeFlag(cardStyleRes?.error ? null : cardStyleRes?.data);
   const attendanceRes = view === 'gestao' ? await supabase.rpc('team_attendance', { p_team: id }) : null;
   const attendance = attendanceRes?.error ? [] : rankAttendance(attendanceRes?.data, new Map(players.map((p) => [p.user_id, p.name])));
-  const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, players)) : '';
+  const drawText = saved ? drawShareText(team.name, whenText, splitSides(saved.picks, everyone)) : '';
   // Link fixo do time: serve para o jogo desta semana e para os próximos.
   const presenceUrl = `${await siteUrl()}${base}/jogo`;
+  // Com o link de convidados ligado, a lista do grupo leva para ele: quem é do elenco cai na presença do mesmo jeito.
+  const groupUrl = link?.active ? `${await siteUrl()}/j/${link.token}` : presenceUrl;
   const callText = live
     ? presenceListText({
         team: team.name,
         when: gameDate(live.starts_at),
         place: live.place,
-        blocks: gameBlocks(players, list, live),
+        blocks: gameBlocks(everyone, list, live),
         spots: { line: live.line_spots, goal: live.goal_spots },
-        url: presenceUrl,
+        url: groupUrl,
       })
     : '';
   // Jogo encerrado há pouco: hora de dar nota.
@@ -393,6 +413,11 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </div>
             </section>
             <AttendanceList rows={attendance} />
+            <section id="convidados" className="section roomy" style={{ scrollMarginTop: 64 }} aria-label="Convidados">
+              <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+                <GuestLinkCard teamId={team.id} teamName={team.name} site={await siteUrl()} link={link} action={setGuestLink} />
+              </div>
+            </section>
             {/* Configurações do time: notas abertas (só o dono), escudo e bandeira do cartão, clássico (só futebol). */}
             <section className="section roomy" aria-label="Configurações do time">
               <div className="stack" style={{ maxWidth: 640, width: '100%', gap: 'var(--gm)' }}>
@@ -424,7 +449,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                 <GameBoard
                   game={game}
                   list={list}
-                  players={players}
+                  players={everyone}
                   sport={config}
                   positions={config.positions}
                   hideList
@@ -454,6 +479,26 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   }
                 />
               </div>
+              {live && (canManage || guests.length > 0) && (
+                <GuestsSection
+                  gameId={live.game_id}
+                  guests={guests}
+                  names={Object.fromEntries(players.map((p) => [p.user_id, p.name]))}
+                  goalkeeper={live.goal_spots > 0}
+                  actions={
+                    canManage
+                      ? { add: addGuest.bind(null, team.id), update: updateGuest.bind(null, team.id), remove: removeGuest.bind(null, team.id) }
+                      : undefined
+                  }
+                  note={
+                    canManage && !link?.active ? (
+                      <p className="small muted">
+                        Para o convidado entrar sozinho, <Link href={`${base}?ver=gestao#convidados`} style={{ textDecoration: 'underline' }}>ligue o link na Gestão</Link>.
+                      </p>
+                    ) : undefined
+                  }
+                />
+              )}
               {game?.phase === 'started' && (
                 <GameScore gameId={game.game_id} value={gameScore} canSet={canManage} action={setGameScore.bind(null, team.id)} />
               )}
@@ -605,7 +650,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                   )}
                   {canManage ? (
                     <DrawBoard
-                      players={players}
+                      players={everyone}
                       sport={sport}
                       config={config}
                       saved={saved}
@@ -622,7 +667,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
                           formation={saved.formation}
                           goalkeeper={saved.goalkeeper}
                           shape={sport.shape}
-                          players={players}
+                          players={everyone}
                           status={
                             <span className="tag tag-soft num">
                               Sorteado em {drawDate(saved.createdAt)} · {DRAW_MODES.find((m) => m.key === saved.mode)?.name}

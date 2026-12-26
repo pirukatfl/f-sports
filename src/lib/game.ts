@@ -343,7 +343,8 @@ export type DrawFrom = { id: string; key: string };
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const FROM_ID = new RegExp(`^${UUID}$`, 'i');
 // '' ou "uuid:g" / "uuid:l" separados por vírgula: o formato de presenceKey, que o banco compara com o jogo travado.
-const FROM_KEY = new RegExp(`^(?:${UUID}:[gl](?:,${UUID}:[gl])*)?$`);
+// Convidado entra na chave como "g:uuid" (fase 13).
+const FROM_KEY = new RegExp(`^(?:(?:g:)?${UUID}:[gl](?:,(?:g:)?${UUID}:[gl])*)?$`);
 const FROM_MAX = 100;
 
 /**

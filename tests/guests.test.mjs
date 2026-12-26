@@ -29,3 +29,20 @@ test('vagas e situação', () => {
   assert.equal(guestStanding({ answer: 'line', wait: 2 }, true), '2º na lista de espera da linha');
   assert.equal(guestStanding({ answer: 'line', wait: 0 }, false), 'Dentro');
 });
+
+test('convidado nas contas da tela: chave "g:", marca no nome e nível só para quem administra', async () => {
+  const { guestPlayers, guestPresences } = await import('../src/lib/guests.ts');
+  const { presenceKey, drawFrom, gameBlocks } = await import('../src/lib/game.ts');
+  const { parsePicks } = await import('../src/lib/draw.ts');
+  const id = '00000000-0000-4000-8000-0000000000aa';
+  const guest = { guest_id: id, name: 'Beto', answer: 'line', place: 1, wait: 0, added_by: null, level: 85 };
+
+  assert.equal(guestPlayers([guest], true)[0].overall, 85);
+  assert.equal(guestPlayers([guest], false)[0].overall, null);
+  const list = guestPresences([guest]);
+  assert.equal(presenceKey(list), `g:${id}:l`);
+  assert.ok(drawFrom({ id, key: presenceKey(list) }));
+  assert.equal(parsePicks([{ user_id: `g:${id}`, side: 1, slot: 1 }])[0].user_id, `g:${id}`);
+  const [, line] = gameBlocks(guestPlayers([guest], true), list, { line_spots: 8, goal_spots: 2 });
+  assert.equal(line.people[0].name, 'Beto (conv.)');
+});
