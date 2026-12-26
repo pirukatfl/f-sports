@@ -3,7 +3,7 @@
 **Reunido:** 2026-12-25
 **Origem:** relatório "F-sports: o que atrai o peladeiro brasileiro" (https://claude.ai/artifact/85JS8fEbEpssidSfAhvwEn).
 Decisões [P] foram adotadas pelo planejador e podem ser trocadas pelo responsável antes da execução.
-**Status:** Planejada em 5 planos com as respostas padrão abaixo; ver `.planning/MAPA-12-17.md`.
+**Status:** Planejada em 5 planos com as respostas abaixo; ver `.planning/MAPA-12-17.md`.
 **Depende de:** fase 13. Na ordem, depois da 15: as duas mexem nas mesmas telas (MAPA, seção 4).
 
 ## Fronteira
@@ -26,9 +26,9 @@ As regras do grupo passam a ser cumpridas pelo app, para o organizador não ser 
 - **D-09 Faltas:** quem tinha vaga e não chegou é marcado por quem administra. Mostra só para a própria pessoa e para quem administra. O app não suspende sozinho.
 - **D-10 Admin:** todas as regras e marcações também no `/admin`.
 
-## Perguntas ao responsável (padrão até a resposta: regras desligadas; ao ligar, prioridade até 24 h antes e goleiro isento)
-1. Na sua pelada, mensalista tem prioridade até quando?
-2. Goleiro paga?
+## Respostas do responsável (2026-12-25: "vai pelas recomendações")
+1. Prioridade do mensalista até 24 horas antes do jogo, e só se o time ligar a regra.
+2. Cada time escolhe se o goleiro paga; a isenção começa desligada.
 
 ## Critérios de sucesso
 1. Sem ninguém tocar em nada, quem não respondeu recebe o aviso 24 h antes.

@@ -17,8 +17,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = p
     ? `${p.sport_label} · ${membersText(p.members)}${p.inviter_name ? ` · convite de ${p.inviter_name}` : ''}`
     : 'Abra o convite e entre no time da pelada.';
-  // Fora dos buscadores e sem mandar o endereço (que leva o token) para outros sites.
-  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR' }, robots: { index: false }, referrer: 'no-referrer' };
+  // Fora dos buscadores e sem mandar o endereço (que leva o token) para outros sites. 'same-origin', e não 'no-referrer':
+  // com 'no-referrer' o formulário enviado antes do JavaScript sai sem origem e o Next recusa.
+  return { title, description, openGraph: { title, description, type: 'website', locale: 'pt_BR' }, robots: { index: false }, referrer: 'same-origin' };
 }
 
 async function accept(token: string) {

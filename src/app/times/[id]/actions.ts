@@ -9,6 +9,8 @@ import { endGame as writeEnd, writeGame, writePresence } from '@/lib/game-write'
 import { remindPending } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid, lineupError, positionsError, type LineupResult } from '@/lib/lineup';
+import { manageGuestError, type GuestResult } from '@/lib/guests';
+import { writeGuest, writeGuestAdd, writeGuestLink, writeGuestRemoval } from '@/lib/guests-write';
 import { writeLineupTwo, writeManager, writeNumber, writePositions, writeRemoval, writeSlot } from '@/lib/lineup-write';
 import { editError, mediaError, toUploadInput, type MediaResult, type Upload, type UploadInput } from '@/lib/media';
 import { finishUpload, removeMedia, signMedia, startUpload, writeMedia } from '@/lib/media-write';
@@ -311,7 +313,7 @@ export async function markMonthly(teamId: string, userId: string, paid: boolean)
 export async function markGamePaid(teamId: string, gameId: string, userId: string, paid: boolean): Promise<PayResult> {
   const auth = await signedIn();
   if (!auth) return { ok: false, msg: SESSION_EXPIRED };
-  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId)) return { ok: false, msg: payError(undefined) };
+  if (!isUuid(teamId) || !isUuid(gameId) || !isUuid(userId.replace(/^g:/, ''))) return { ok: false, msg: payError(undefined) };
   const result = await writeGamePaid(auth.supabase, gameId, userId, paid);
   refreshPay(teamId);
   return result;
@@ -398,4 +400,31 @@ export async function setTeamFlag(teamId: string, url: string | null, show: bool
   const { error } = await auth.supabase.rpc('set_team_flag', { p_team: teamId, p_url: url, p_show: show });
   refreshTeam(teamId);
   return error ? { ok: false, msg: flagError(error.code) } : { ok: true, msg: FLAG_DONE.set };
+}
+
+// ───────── Convidados (fase 13). Quem pode mexer é decidido no banco. ─────────
+
+async function guestAction(teamId: string, id: string, write: (db: Awaited<ReturnType<typeof createClient>>) => Promise<GuestResult>): Promise<GuestResult> {
+  const auth = await signedIn();
+  if (!auth) return { ok: false, msg: SESSION_EXPIRED };
+  if (!isUuid(teamId) || !isUuid(id)) return { ok: false, msg: manageGuestError(undefined) };
+  const result = await write(auth.supabase);
+  refreshGame(teamId);
+  return result;
+}
+
+export async function addGuest(teamId: string, gameId: string, name: string, answer: string, level: number) {
+  return guestAction(teamId, gameId, (db) => writeGuestAdd(db, gameId, name, answer, level));
+}
+
+export async function updateGuest(teamId: string, guestId: string, name: string, answer: string, level: number) {
+  return guestAction(teamId, guestId, (db) => writeGuest(db, guestId, name, answer, level));
+}
+
+export async function removeGuest(teamId: string, guestId: string) {
+  return guestAction(teamId, guestId, (db) => writeGuestRemoval(db, guestId));
+}
+
+export async function setGuestLink(teamId: string, active: boolean, rotate: boolean) {
+  return guestAction(teamId, teamId, (db) => writeGuestLink(db, teamId, active, rotate));
 }

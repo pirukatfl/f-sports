@@ -15,6 +15,7 @@ export default function PrivacyPage() {
           'Dos pagamentos: só a marcação de quem pagou, os valores e a chave Pix que o time informar. O app não processa dinheiro.',
           'Do álbum: as fotos e os vídeos que o time enviar, com a legenda. As fotos são reduzidas e perdem os dados de local e de câmera antes do envio.',
           'Do aparelho: se você ligar os avisos, o endereço que o navegador dá para receber notificações.',
+          'De quem entra num jogo como convidado, sem conta: o nome digitado, se vai na linha ou no gol e, no aparelho, um código para poder desistir. Serve para montar a lista, o sorteio e a cobrança daquele jogo. O time vê o nome, que é apagado 90 dias depois do jogo.',
           'No sorteio sem conta, a lista de nomes não é gravada.',
         ] },
         { title: 'Quem vê', items: [

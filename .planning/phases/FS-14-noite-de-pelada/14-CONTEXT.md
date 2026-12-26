@@ -3,7 +3,7 @@
 **Reunido:** 2026-12-25
 **Origem:** relatório "F-sports: o que atrai o peladeiro brasileiro" (https://claude.ai/artifact/85JS8fEbEpssidSfAhvwEn).
 Decisões [P] foram adotadas pelo planejador e podem ser trocadas pelo responsável antes da execução.
-**Status:** Planejada em 5 planos com as respostas padrão abaixo; ver `.planning/MAPA-12-17.md`.
+**Status:** Em execução, em 5 planos, com as respostas abaixo; ver `.planning/MAPA-12-17.md`.
 **Depende de:** fase 13.
 
 ## Fronteira
@@ -29,10 +29,10 @@ O app acompanha a noite inteira: três ou mais times, partidas curtas, quem fica
 - **D-14 Janela:** até 48 horas depois do início, por `starts_at`; `game_phase` fecha em 12.
 - **D-11 Admin:** ver e corrigir partidas na aba Jogo de `/admin/times/[id]`.
 
-## Perguntas ao responsável (padrão até a resposta: 2 a 8 times; saem os dois; só quem administra)
-1. Quantos times costumam aparecer na sua pelada, e quem perde sai mesmo?
-2. No empate, saem os dois ou fica quem estava ganhando a sequência?
-3. Quem mexe no placar: só quem administra ou qualquer um do elenco?
+## Respostas do responsável (2026-12-25: "vai pelas recomendações")
+1. De 2 a 8 times.
+2. No empate saem os dois; com só 3 times, sai quem está há mais tempo em quadra.
+3. Placar: só quem administra, com opção de liberar para o elenco.
 
 ## Critérios de sucesso
 1. 15 confirmados viram 3 times e a noite roda sem papel.

@@ -98,7 +98,11 @@ export async function writeDraw(
   const { error } = await db.rpc('save_team_draw', {
     p_team: teamId,
     p_mode: m,
-    p_picks: list,
+    // Convidado ("g:uuid") vai à parte. Sem convidado o campo não vai: banco sem a migration segue salvando.
+    p_picks: list.filter((p) => !p.user_id.startsWith('g:')),
+    ...(list.some((p) => p.user_id.startsWith('g:'))
+      ? { p_guests: list.filter((p) => p.user_id.startsWith('g:')).map(({ user_id, ...rest }) => ({ guest_id: user_id.slice(2), ...rest })) }
+      : {}),
     p_formation: formation,
     p_goalkeeper: goalkeeper,
     p_game: from?.id ?? null,
@@ -108,7 +112,7 @@ export async function writeDraw(
     // Alguém saiu entre a prévia e o salvamento. O servidor não vê mais o nome: devolve os ids e o painel põe o nome.
     const { data: members } = await db.from('team_members').select('user_id').eq('team_id', teamId);
     const now = new Set((members ?? []).map((x) => x.user_id as string));
-    const left = members ? list.map((p) => p.user_id).filter((id) => !now.has(id)) : [];
+    const left = members ? list.map((p) => p.user_id).filter((id) => !id.startsWith('g:') && !now.has(id)) : [];
     if (left.length > 0) return { ok: false, msg: leftText('Alguém'), left };
   }
   if (error) return fail(teamError(error.code, who, 'sorteio'));

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { shapeOf } from '@/lib/courts';
+import { isGuestKey } from '@/lib/guests';
 import { firstName, goalBlock } from '@/lib/lineup';
 import { useLineupDrag } from './lineup/useLineupDrag';
 import {
@@ -97,8 +98,10 @@ export function DrawBoard({
   const shown = preview ?? saved;
   // Com um sorteio na tela, o campinho é o dele: o campinho da escalação se esconde e o elenco continua (ver DrawStage).
   useDrawOnStage(shown !== null);
-  const roster = [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const answers = new Map(game?.list.map((p) => [p.user_id, p]));
+  // Convidado só entra no sorteio do jogo dele; o de um jogo que já passou fica apenas no sorteio salvo.
+  const inGame = (id: string) => !isGuestKey(id) || answers.has(id);
+  const roster = players.filter((p) => inGame(p.user_id)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const byHand: Marks['by'] = marks.game === game?.id ? marks.by : new Map();
   const confirmed = game ? players.filter((p) => answers.get(p.user_id)?.wait === 0).length : 0;
   // Com jogo e gente confirmada, o sorteio começa por quem confirmou; com menos de 2, por todo o elenco.
@@ -108,8 +111,8 @@ export function DrawBoard({
   // A prévia segue na tela, mas não pode ser salva se a lista de confirmados de que saiu já não é a de agora. Marcas à mão
   // não entram: `presenceKey` olha só a lista do jogo.
   const stale = preview !== null && presenceStale(preview.from, game ? { id: game.id, list: game.list } : null);
-  const present = players.filter((p) => comes(p.user_id));
-  const few = players.length < 2;
+  const present = roster.filter((p) => comes(p.user_id));
+  const few = roster.length < 2;
   const blocked = isPending || (few && mode !== 'melhores');
 
   function mark(ids: string[], coming: (id: string) => boolean) {
@@ -153,7 +156,7 @@ export function DrawBoard({
             mode: shown.mode,
             formation: shown.formation,
             goalkeeper: shown.goalkeeper,
-            picks: picks.filter((k) => players.some((p) => p.user_id === k.user_id)),
+            picks: picks.filter((k) => inGame(k.user_id) && players.some((p) => p.user_id === k.user_id)),
             names: new Map(players.map((p) => [p.user_id, p.name])),
             from: game ? { id: game.id, key: presenceKey(game.list) } : null,
           },
@@ -424,7 +427,7 @@ export function DrawBoard({
           <>
           <details>
             <summary className="num" style={{ fontWeight: 500, paddingBlock: 12, cursor: 'pointer' }}>
-              Quem entra no sorteio ({present.length} de {players.length})
+              Quem entra no sorteio ({present.length} de {roster.length})
             </summary>
             <div className="stack" style={{ gap: 'var(--gs)' }}>
               <p className="muted">
@@ -432,10 +435,10 @@ export function DrawBoard({
                 Sem nota conta como {START}.
               </p>
               <div className="row">
-                <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), starts)}>
+                <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(roster.map((p) => p.user_id), starts)}>
                   Marcar todos
                 </button>
-                <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(players.map((p) => p.user_id), () => false)}>
+                <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => mark(roster.map((p) => p.user_id), () => false)}>
                   Desmarcar todos
                 </button>
               </div>

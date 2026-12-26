@@ -18,6 +18,8 @@ import {
 } from './payments';
 import type { PayColumn } from '@/components/useRosterPay';
 import type { createClient } from './supabase/server';
+import { readGuests } from './game-write';
+import { guestIdOf, guestKey, guestLabel, isGuestKey } from './guests';
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
@@ -112,12 +114,30 @@ export async function readPayments(db: Db, teamId: string): Promise<PaymentsData
     : [];
   const badList = lists.find((l) => l.error || !Array.isArray(l.data));
   if (badList) throw readFailed('jogo', badList.error?.code);
+  // Convidado com vaga paga por jogo, no time por jogo e no mensal (D-10).
+  const names = new Map(members.map((m) => [m.id, m.name]));
+  const guestRows = billing
+    ? await Promise.all(
+        gamesRes.data.map(async (g) =>
+          (await readGuests(db, g.id as string))
+            .filter((x) => x.wait === 0 || x.paid)
+            .map((x) => {
+              const by = x.added_by ? names.get(x.added_by) : undefined;
+              const name = by ? `${x.name} (conv. de ${by.split(' ')[0]})` : guestLabel(x.name);
+              return { id: guestKey(x.guest_id), name, avatar: null, played: x.wait === 0, paid: x.paid === true, owes: x.wait === 0 };
+            }),
+        ),
+      )
+    : [];
   const games: PayGame[] = billing
     ? gamesRes.data.map((g, i) => ({
         id: g.id as string,
         label: gameDate(g.starts_at as string),
         closed: g.closed,
-        rows: gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean }[]),
+        rows: [
+          ...gameRows(billing.mode, members, (lists[i].data ?? []) as { user_id: string; played: boolean; paid: boolean }[]),
+          ...guestRows[i],
+        ],
       }))
     : [];
   return { billing, month, today, members, games };
@@ -173,7 +193,9 @@ export async function writeBillingClosed(db: Db, gameId: string, closed: unknown
 /** Pagou (ou não) um jogo que passou. */
 export async function writeGamePaid(db: Db, gameId: string, userId: string, paid: unknown): Promise<PayResult> {
   if (typeof paid !== 'boolean') return fail('22023');
-  const { error } = await db.rpc('set_game_paid', { p_game: gameId, p_user: userId, p_paid: paid });
+  const { error } = isGuestKey(userId)
+    ? await db.rpc('set_guest_paid', { p_guest: guestIdOf(userId), p_paid: paid })
+    : await db.rpc('set_game_paid', { p_game: gameId, p_user: userId, p_paid: paid });
   return error ? fail(error.code) : { ok: true };
 }
 

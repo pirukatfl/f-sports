@@ -324,7 +324,8 @@ export function parseMode(v: unknown): DrawMode | null {
 const MAX_PICKS = 100; // mesmo teto de save_team_draw
 const MAX_SLOT = 15; // mesmo teto de team_draw_players.slot
 // Repetida de lineup.ts: um import de runtime entre módulos puros quebra o node --test.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** "g:uuid" = convidado (fase 13). */
+const UUID = /^(?:g:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Lista do sorteio vinda do navegador, só com as chaves conhecidas, ou null se o formato não serve.
