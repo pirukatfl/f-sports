@@ -457,15 +457,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
               </div>
             </section>
             {/* Configurações do time, todas à vista: notas abertas (só o dono), clássico (futebol, futsal incluso), escudo e bandeira do cartão. */}
-            <section className="section roomy gestao-wide" aria-label="Configurações do time">
-              <span className="label accent">Configurações do time</span>
-              <div className="cards-grid">
-                {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
-                {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
-                <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
-                <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
-              </div>
-            </section>
+            {isOwner && <RatingsOpen teamId={team.id} open={team.ratings_visible === true} action={setRatingsVisible} />}
+            {football && <ClassicCard teamId={team.id} classics={classics} current={team.classic_id ?? null} action={setClassic} />}
+            <CardStyleCard teamId={team.id} current={cardStyle} action={setCardStyle} />
+            <TeamFlagCard teamId={team.id} flag={cardFlag} action={setTeamFlag} />
             </div>
             </>
           ) : (
