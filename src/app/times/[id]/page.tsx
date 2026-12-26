@@ -564,7 +564,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               <div id="mvp">
                 {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
                 {mvp?.game?.phase === 'open' && mvp.game.canVote && given && (
-                  <VibeRow key={mvp.game.gameId} people={mvp.game.candidates} given={given} save={setVibe.bind(null, team.id, mvp.game.gameId)} />
+                  <VibeRow key={`vibe-${mvp.game.gameId}`} people={mvp.game.candidates} given={given} save={setVibe.bind(null, team.id, mvp.game.gameId)} />
                 )}
                 {myVibe && (
                   <section className="section">

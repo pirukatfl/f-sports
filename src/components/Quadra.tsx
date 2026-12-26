@@ -300,23 +300,23 @@ export function Quadra({
         </div>
       )}
 
-      {asked && operator && (
-        <GoalAuthor
-          key={asked.goal}
-          players={view.sides.find((s) => s.side === asked.side)?.players ?? []}
-          avatars={avatars}
-          timed
-          save={(scorer, assist, own) => author(asked.goal, scorer, assist, own)}
-          done={() => setAsking((a) => (a?.goal === asked.goal ? null : a))}
-        />
-      )}
-
       {match ? (
         <>
           <div className="quadra-board">
             {half(match.side_a, match.score_a)}
             {half(match.side_b, match.score_b)}
           </div>
+          {/* Abaixo dos botões: a pergunta nunca tira o "+ Gol" de baixo do dedo. */}
+          {asked && operator && (
+            <GoalAuthor
+              key={asked.goal}
+              players={view.sides.find((s) => s.side === asked.side)?.players ?? []}
+              avatars={avatars}
+              timed
+              save={(scorer, assist, own) => author(asked.goal, scorer, assist, own)}
+              done={() => setAsking((a) => (a?.goal === asked.goal ? null : a))}
+            />
+          )}
           <p className="quadra-clock num" role="timer">
             {clockText(elapsedMs(match, now))}
             {match.paused_at && <span className="small"> pausado</span>}
