@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
 import { CopyButton } from '@/components/ShareButton';
+import { GoalAuthor, GoalList } from '@/components/GoalAuthors';
 import { useToast } from '@/components/Toaster';
 import {
   REJECTED, applyEvents, clockText, dueReason, elapsedMs, nextMatch, nightSummaryText, sideName,
@@ -32,6 +33,7 @@ export function Quadra({
   day,
   backHref,
   actions,
+  avatars,
 }: {
   initial: NightState;
   userId: string;
@@ -40,6 +42,8 @@ export function Quadra({
   day: string;
   backHref: string;
   actions: QuadraActions;
+  /** Foto por id de jogador; convidado não tem. */
+  avatars?: Record<string, string | null>;
 }) {
   const toast = useToast();
   const gameId = initial.game_id;
@@ -53,6 +57,7 @@ export function Quadra({
   const [unsaved, setUnsaved] = useState(false);
   const [noWake, setNoWake] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<{ goal: string; side: number } | null>(null);
   const queue = useRef<ReturnType<typeof nightQueue> | null>(null);
   const sending = useRef(false);
   const tries = useRef(0);
@@ -191,12 +196,25 @@ export function Quadra({
   function tap(event: Draft) {
     const q = queue.current;
     if (!q) return;
-    q.push({ ...event, id: crypto.randomUUID(), at: new Date(Date.now() + skew).toISOString() } as NightEvent);
+    const id = crypto.randomUUID();
+    q.push({ ...event, id, at: new Date(Date.now() + skew).toISOString() } as NightEvent);
     setNow(Date.now() + skew);
     setStored(q.read());
     setUnsaved(!q.saved());
     void flush();
+    return id;
   }
+
+  /** O gol conta na hora; a pergunta de quem fez vem depois e pode ser ignorada. */
+  function goal(matchId: string, side: number) {
+    const id = tap({ kind: 'goal', match_id: matchId, side });
+    if (id) setAsking({ goal: id, side });
+  }
+  const author = (ref: string, scorer: string | null, assist: string | null, own_goal: boolean) =>
+    void tap({ kind: 'author', ref, scorer, assist, own_goal });
+  const canName = (operator || canManage) && !view.closed;
+  // Gol desfeito fecha a pergunta junto.
+  const asked = asking && view.matches.some((m) => m.goals.some((g) => g.id === asking.goal)) ? asking : null;
 
   function begin() {
     if (!next) return;
@@ -233,7 +251,7 @@ export function Quadra({
         <span className="quadra-team">{s?.name}</span>
         <strong className="quadra-score num" aria-live="polite">{score}</strong>
         {operator && match && (
-          <button type="button" className="btn quadra-goal" aria-label={`Gol do ${s?.name}`} onClick={() => tap({ kind: 'goal', match_id: match.id, side })}>
+          <button type="button" className="btn quadra-goal" aria-label={`Gol do ${s?.name}`} onClick={() => goal(match.id, side)}>
             + Gol
           </button>
         )}
@@ -282,6 +300,17 @@ export function Quadra({
         </div>
       )}
 
+      {asked && operator && (
+        <GoalAuthor
+          key={asked.goal}
+          players={view.sides.find((s) => s.side === asked.side)?.players ?? []}
+          avatars={avatars}
+          timed
+          save={(scorer, assist, own) => author(asked.goal, scorer, assist, own)}
+          done={() => setAsking((a) => (a?.goal === asked.goal ? null : a))}
+        />
+      )}
+
       {match ? (
         <>
           <div className="quadra-board">
@@ -324,6 +353,14 @@ export function Quadra({
               )}
             </div>
           )}
+          {match.goals.length > 0 && (
+            <details className="fold">
+              <summary>
+                <span className="label">Gols da partida</span>
+              </summary>
+              <GoalList sides={view.sides} match={match} avatars={avatars} save={canName ? author : undefined} />
+            </details>
+          )}
         </>
       ) : (
         <div className="stack quadra-next">
@@ -364,7 +401,10 @@ export function Quadra({
           {view.matches.length > 0 && (
             <ul className="quadra-log">
               {[...view.matches].reverse().map((m) => (
-                <li key={m.id} className="num">{`${m.seq}. ${sideName(view.sides, m.side_a)} ${m.score_a} × ${m.score_b} ${sideName(view.sides, m.side_b)}`}</li>
+                <li key={m.id}>
+                  <span className="num">{`${m.seq}. ${sideName(view.sides, m.side_a)} ${m.score_a} × ${m.score_b} ${sideName(view.sides, m.side_b)}`}</span>
+                  {m.goals.length > 0 && <GoalList sides={view.sides} match={m} avatars={avatars} save={canName ? author : undefined} />}
+                </li>
               ))}
             </ul>
           )}

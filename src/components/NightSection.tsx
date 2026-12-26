@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { ConfirmInline } from '@/components/ConfirmInline';
+import { GoalList } from '@/components/GoalAuthors';
 import { ShareButton } from '@/components/ShareButton';
 import { useToast } from '@/components/Toaster';
 import {
@@ -191,6 +192,18 @@ export function NightSection({
                         </button>
                       )}
                     </span>
+                  )}
+                  {m.goals.length > 0 && (
+                    <GoalList
+                      sides={state.sides}
+                      match={m}
+                      save={
+                        actions && !state.closed
+                          ? (ref, scorer, assist, own_goal) =>
+                              run(() => actions.correct(gameId, [{ id: crypto.randomUUID(), kind: 'author', ref, scorer, assist, own_goal, at: '' }]))
+                          : undefined
+                      }
+                    />
                   )}
                 </li>
               ))}

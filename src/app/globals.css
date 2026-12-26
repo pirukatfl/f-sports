@@ -1018,6 +1018,13 @@ div.spot, button.spot { min-width: 44px; }
 .quadra-next { align-items: stretch; text-align: center; }
 .quadra-log { list-style: none; padding: 0; color: var(--on-surface-variant); }
 .quadra-due .row { justify-content: center; }
+/* Quem fez o gol (fase 15): os rostos do time, logo abaixo do placar. */
+.scorer { display: flex; flex-direction: column; gap: var(--gs); padding: var(--gs) var(--gm); border: 1px solid var(--outline); border-radius: var(--r-md); }
+.scorer .row { justify-content: center; }
+.goals { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--gx); flex-basis: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .scorer { animation: fade-in var(--d-state) var(--ease-out) backwards; }
+}
 
 /* Aba Gestão do time: blocos em colunas que se enchem sozinhas (sem buracos), 2 em tela larga e 3 em tela muito larga. */
 .gestao-grid { padding: var(--gm); }

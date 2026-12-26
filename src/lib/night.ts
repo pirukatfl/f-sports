@@ -6,7 +6,9 @@ export const DEFAULT_RULES: NightRules = { minutes: 10, goals: 2, tie: 'both', m
 
 export type NightPlayer = { id: string; name: string; keeper: boolean };
 export type NightSide = { side: number; name: string; color: string; players: NightPlayer[] };
-export type NightGoal = { id: string; side: number; at: string };
+export type Author = { scorer: string | null; assist: string | null; own_goal: boolean };
+/** Autor e passe são ids de jogador ("<uuid>" ou "g:<uuid>"); sem eles, o gol vale do mesmo jeito. */
+export type NightGoal = { id: string; side: number; at: string } & Partial<Author>;
 export type NightMatch = {
   id: string;
   seq: number;
@@ -44,6 +46,7 @@ export type NightEvent = { id: string; at: string } & (
   | { kind: 'void'; ref: string }
   | { kind: 'end'; match_id: string; reason: EndReason }
   | { kind: 'swap'; side: number; ref: string }
+  | ({ kind: 'author'; ref: string } & Author)
 );
 
 /** Coletes: a cor sempre aparece junto do nome, nunca sozinha. */
@@ -66,7 +69,12 @@ export function applyEvents(state: NightState, events: readonly NightEvent[]): N
   let sides = state.sides;
   const matches = state.matches.map((m) => ({ ...m, goals: [...m.goals] }));
   const voided = new Set(events.flatMap((e) => (e.kind === 'void' ? [e.ref] : [])));
+  const authors = new Map<string, Author>(); // vale o último
   for (const e of events) {
+    if (e.kind === 'author') {
+      authors.set(e.ref, { scorer: e.scorer, assist: e.assist, own_goal: e.own_goal });
+      continue;
+    }
     if (e.kind === 'swap') {
       const player = sides.flatMap((s) => s.players).find((p) => p.id === e.ref);
       if (player) {
@@ -106,7 +114,7 @@ export function applyEvents(state: NightState, events: readonly NightEvent[]): N
     }
   }
   for (const m of matches) {
-    m.goals = m.goals.filter((g) => !voided.has(g.id));
+    m.goals = m.goals.filter((g) => !voided.has(g.id)).map((g) => ({ ...g, ...authors.get(g.id) }));
     m.score_a = m.goals.filter((g) => g.side === m.side_a).length;
     m.score_b = m.goals.filter((g) => g.side === m.side_b).length;
     m.winner = winnerOf(m);
@@ -200,6 +208,15 @@ export function standings(state: Pick<NightState, 'sides' | 'matches'>): NightSt
 }
 
 export const sideName = (sides: readonly NightSide[], n: number) => sides.find((s) => s.side === n)?.name ?? `Time ${n}`;
+
+export const playerName = (sides: readonly NightSide[], id: string) =>
+  sides.flatMap((s) => s.players).find((p) => p.id === id)?.name ?? 'sem nome';
+
+export function goalText(sides: readonly NightSide[], g: Partial<Author>): string {
+  if (g.own_goal) return g.scorer ? `Gol contra de ${playerName(sides, g.scorer)}` : 'Gol contra';
+  if (!g.scorer) return 'Sem autor';
+  return g.assist ? `${playerName(sides, g.scorer)}, passe de ${playerName(sides, g.assist)}` : playerName(sides, g.scorer);
+}
 
 /** Resumo para o grupo: tabela e placares. Nunca aponta o pior time ou jogador. */
 export function nightSummaryText(team: string, day: string, state: NightState): string {
