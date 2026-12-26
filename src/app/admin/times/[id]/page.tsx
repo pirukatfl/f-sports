@@ -10,12 +10,15 @@ import { newestStamp, ownerLine, ownerOption } from '@/lib/admin-text';
 import { requireAdmin } from '@/lib/admin';
 import { toSavedDraw } from '@/lib/draw';
 import { sportConfig, teamConfig } from '@/lib/formation';
-import { gameBlocks, gameDate, localValue } from '@/lib/game';
+import { gameBlocks, gameDate, localValue, presenceKey } from '@/lib/game';
 import { siteUrl } from '@/lib/invite';
 import { presenceListText } from '@/lib/share';
 import { readGame, readPlaces } from '@/lib/game-write';
 import { GuestLinkCard } from '@/components/GuestLinkCard';
 import { GuestsSection } from '@/components/GuestsSection';
+import { NightSection } from '@/components/NightSection';
+import { readNight, readRules } from '@/lib/night-write';
+import { buildNight, correctNight, finishNight, saveNightRules } from '@/app/times/[id]/night-actions';
 import { guestKey, guestLabel, guestPlayers } from '@/lib/guests';
 import { readGuestLink } from '@/lib/guests-write';
 import { addGuest, removeGuest, setGuestLink, updateGuest } from './actions';
@@ -233,9 +236,37 @@ export default async function AdminTeamPage({
           url: guestLink?.active ? `${await siteUrl()}/j/${guestLink.token}` : `${await siteUrl()}/times/${team.id}/jogo`,
         })
       : null;
+    const night = game ? await readNight(supabase, game.game_id) : null;
+    const nightRules = live ? await readRules(supabase, id) : null;
     content = (
       <>
-        {live?.phase === 'started' && (
+        {game && (live || night) && (
+          <NightSection
+            key={game.game_id}
+            teamName={team.name}
+            day={gameDate(game.starts_at)}
+            gameId={game.game_id}
+            state={night}
+            candidates={
+              live
+                ? list.flatMap((p) => {
+                    const who = p.answer !== 'out' && p.wait === 0 ? everyone.find((x) => x.user_id === p.user_id) : undefined;
+                    return who ? [{ id: who.user_id, name: who.name, score: who.overall ?? null, keeper: p.answer === 'goal' }] : [];
+                  })
+                : []
+            }
+            presence={presenceKey(list)}
+            starters={config.starters}
+            rules={nightRules}
+            actions={{
+              build: buildNight.bind(null, team.id),
+              rules: saveNightRules.bind(null, team.id),
+              correct: correctNight.bind(null, team.id),
+              finish: finishNight.bind(null, team.id),
+            }}
+          />
+        )}
+        {live?.phase === 'started' && !night?.matches.length && (
           <GameScore gameId={live.game_id} value={gameScore} canSet action={setGameScore.bind(null, team.id)} />
         )}
         <GameSection
