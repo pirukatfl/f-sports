@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = ['/', '/login', '/auth', '/convite', '/sorteio', '/privacidade', '/termos', '/exclusao-de-dados', '/opengraph-image'];
+const PUBLIC = ['/', '/login', '/auth', '/convite', '/j', '/sorteio', '/privacidade', '/termos', '/exclusao-de-dados', '/opengraph-image'];
 // Só o endereço exato: /senha/nova é de quem tem sessão.
 const PUBLIC_EXACT = ['/senha'];
 const isPublic = (path: string) =>
