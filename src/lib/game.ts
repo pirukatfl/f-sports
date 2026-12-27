@@ -670,6 +670,17 @@ export function cancelQuestion(when: string, weekly: boolean, now: string): stri
   return `Cancelar o jogo de ${gameDate(when)}? A lista de presença é apagada e o time vê que foi cancelado.${next}`;
 }
 
+/** Horas depois do horário em que o jogo vira passado (igual a game_phase no banco). */
+export const PAST_HOURS = 4;
+
+/** Aviso do jogo que já começou: por que ele ainda está na tela e quando sai (e abre o próximo, se for semanal). */
+export function startedNote(when: string, weekly: boolean): string {
+  const end = toLocal(new Date(Date.parse(when) + PAST_HOURS * 3_600_000).toISOString());
+  const at = `${gameDay(end)} às ${end.slice(11)}`;
+  const next = weekly ? 'o jogo da semana seguinte abre' : 'você pode abrir o próximo';
+  return `Este jogo já começou. Ele fica aqui até ${at}, para corrigir presenças e placar; depois ${next}.`;
+}
+
 export function stopQuestion(when: string): string {
   return `Cancelar o jogo de ${gameDate(when)} e parar de repetir? A lista de presença é apagada e nenhum jogo da semana seguinte abre. Para voltar a repetir, abra um jogo novo e marque "toda semana".`;
 }
