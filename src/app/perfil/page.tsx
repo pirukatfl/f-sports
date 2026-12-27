@@ -190,6 +190,8 @@ export default async function PerfilPage({ searchParams }: Props) {
           </PhotoControls>
         </section>
 
+        <PushToggle />
+
         {numbers.length > 0 && (
           <section className="section roomy" aria-label="Seus números no ano">
             <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
@@ -332,7 +334,6 @@ export default async function PerfilPage({ searchParams }: Props) {
           </section>
         )}
 
-        <PushToggle />
         {!prefsRes.error && (teams?.length ?? 0) > 0 && (
           <NoticePrefs teams={(teams ?? []).map((t) => ({ id: t.id, name: t.name, off: (prefsRes.data ?? []).some((p) => p.team_id === t.id && p.off) }))} />
         )}

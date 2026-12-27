@@ -3,26 +3,8 @@
 import { useEffect, useState } from 'react';
 import { testPush } from '@/app/perfil/actions';
 import { useToast } from '@/components/Toaster';
+import { pushSupported, setTurnedOff, subscribeDevice, turnedOff, VAPID_KEY } from '@/lib/push-device';
 import { createClient } from '@/lib/supabase/client';
-
-const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-
-function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
-  const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-}
-
-/** A inscrição do navegador só vale se foi feita com a chave de agora e está salva nesta conta. */
-async function working(sub: PushSubscription): Promise<boolean> {
-  const used = sub.options.applicationServerKey;
-  if (used && String(new Uint8Array(used)) !== String(keyBytes(KEY!))) {
-    await sub.unsubscribe();
-    return false;
-  }
-  const { data, error } = await createClient().from('push_subscriptions').select('endpoint').eq('endpoint', sub.endpoint).maybeSingle();
-  // Falha de leitura (sem rede) não desliga nada.
-  return error ? true : data !== null;
-}
 
 type State = 'checking' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
 
@@ -33,15 +15,15 @@ export function PushToggle() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!KEY) return setState('unsupported');
+    if (!VAPID_KEY) return setState('unsupported');
     const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone;
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return setState(ios && !standalone ? 'ios-install' : 'unsupported');
+    if (!pushSupported()) return setState(ios && !standalone ? 'ios-install' : 'unsupported');
     if (Notification.permission === 'denied') return setState('denied');
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then(async (sub) => setState(sub && (await working(sub)) ? 'on' : 'off'))
-      .catch(() => setState('unsupported'));
+    if (turnedOff() || Notification.permission !== 'granted') return setState('off');
+    subscribeDevice()
+      .then((ok) => setState(ok ? 'on' : 'off'))
+      .catch(() => setState('off'));
   }, []);
 
   async function turnOn() {
@@ -51,16 +33,8 @@ export function PushToggle() {
         setState(Notification.permission === 'denied' ? 'denied' : 'off');
         return;
       }
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY!) });
-      const j = sub.toJSON();
-      const { error } = await createClient().rpc('save_push_subscription', {
-        p_endpoint: sub.endpoint,
-        p_p256dh: j.keys?.p256dh ?? '',
-        p_auth: j.keys?.auth ?? '',
-      });
-      if (error) {
-        await sub.unsubscribe();
+      setTurnedOff(false);
+      if (!(await subscribeDevice())) {
         toast.error('Não foi possível ligar os avisos. Tente de novo.');
         return;
       }
@@ -96,6 +70,7 @@ export function PushToggle() {
         await createClient().rpc('delete_push_subscription', { p_endpoint: sub.endpoint });
         await sub.unsubscribe();
       }
+      setTurnedOff(true);
       setState('off');
       toast.success('Avisos desligados neste aparelho.');
     } catch {
