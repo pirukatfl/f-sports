@@ -361,7 +361,7 @@ export function GameBoard({
               </button>
               {live.phase === 'open' ? (
                 <ConfirmInline
-                  key="cancelar"
+                  key={`cancelar-${live.game_id}`}
                   trigger="Cancelar jogo"
                   question={cancelQuestion(live.starts_at, live.weekly === true, now)}
                   confirmLabel="Cancelar jogo"
@@ -373,7 +373,7 @@ export function GameBoard({
                 />
               ) : (
                 <ConfirmInline
-                  key="encerrar"
+                  key={`encerrar-${live.game_id}`}
                   trigger="Encerrar jogo"
                   question={closeQuestion(live.starts_at, live.weekly)}
                   confirmLabel="Encerrar jogo"
