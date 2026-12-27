@@ -14,6 +14,7 @@ export default function PrivacyPage() {
           'Do time: elenco, posições, número, escalação, sorteios, jogos com data e local, presença, placar, hora de chegada, faltas e desistências em cima da hora (vistas só pela própria pessoa e por quem administra o time), quem fez cada gol e deu o passe, votos de MVP, a nota rápida depois do jogo e notas de habilidade.',
           'Dos pagamentos: só a marcação de quem pagou, os valores e a chave Pix que o time informar. O app não processa dinheiro.',
           'Do álbum: as fotos e os vídeos que o time enviar, com a legenda. As fotos são reduzidas e perdem os dados de local e de câmera antes do envio.',
+          'Das conquistas: quando cada uma foi ganha, quem convidou quem entrou no time e, se você ligar a pausa de machucado, as datas dela (o motivo não é guardado e o time não vê).',
           'Do aparelho: se você ligar os avisos, o endereço que o navegador dá para receber notificações, e os lembretes que você mandou parar.',
           'De quem entra num jogo como convidado, sem conta: o nome digitado, se vai na linha ou no gol e, no aparelho, um código para poder desistir. Serve para montar a lista, o sorteio e a cobrança daquele jogo. O time vê o nome, que é apagado 90 dias depois do jogo.',
           'No sorteio sem conta, a lista de nomes não é gravada.',

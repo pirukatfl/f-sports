@@ -158,3 +158,19 @@ export async function saveClub(form: FormData) {
   revalidatePath('/', 'layout');
   redirect('/perfil?ok=time');
 }
+
+/** Liga ou desliga a pausa de quem está machucado: jogo perdido na pausa não quebra a sequência. */
+export async function setInjured(on: boolean) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login?next=/perfil');
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
+
+  const { error } = await supabase.rpc('set_injured', { p_on: on === true });
+  if (error) redirect('/perfil?erro=pausa#conquistas');
+
+  revalidatePath('/perfil');
+  redirect(`/perfil?ok=${on ? 'pausa' : 'volta'}#conquistas`);
+}

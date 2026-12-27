@@ -57,6 +57,7 @@ import { MvpSection } from './MvpSection';
 import { VibesSection, type AdminVibe } from './VibesSection';
 import { ScorersList } from '@/components/ScorersList';
 import { readScorers } from '@/lib/scorers-write';
+import { BADGES, isBadge } from '@/lib/badges';
 import { AttendanceList } from '@/components/AttendanceList';
 import { rankAttendance } from '@/lib/attendance';
 import { PaymentsSection } from './PaymentsSection';
@@ -465,7 +466,16 @@ export default async function AdminTeamPage({
     );
   } else {
     const teamAvg = mean(players.flatMap((p) => (p.slot && p.overall != null ? [p.overall] : [])));
+    // Conquistas ganhas no time (fase 17), só leitura. Banco sem a migration 20270120: a seção some.
+    const badgesRes = await supabase.rpc('team_badges', { p_team: id });
+    const badgeLines = badgesRes.error
+      ? null
+      : players.flatMap((p) => {
+          const names = ((badgesRes.data ?? []) as { user_id: string; badge: string }[]).flatMap((b) => (b.user_id === p.user_id && isBadge(b.badge) ? [BADGES[b.badge].name] : []));
+          return names.length ? [{ id: p.user_id, name: p.name, text: names.join(', ') }] : [];
+        });
     content = (
+      <>
       <LineupBoard
         teamId={team.id}
         lineupTwo={team.lineup_two}
@@ -489,6 +499,26 @@ export default async function AdminTeamPage({
         game={live ? { list, reserves: live.reserves } : undefined}
         pay={buildPayColumn(pay ?? null, team.id, { mark: markGamePaid, close: closeGameBilling })}
       />
+      {badgeLines && (
+        <section className="section roomy">
+          <div className="stack">
+            <h2 className="label accent">Conquistas no time</h2>
+            {badgeLines.length === 0 ? (
+              <p className="muted">Ninguém ganhou conquista neste time ainda.</p>
+            ) : (
+              <ul className="list">
+                {badgeLines.map((b) => (
+                  <li key={b.id} className="entry">
+                    <span style={{ overflowWrap: 'anywhere' }}>{b.name}</span>
+                    <span className="small">{b.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+      </>
     );
   }
 

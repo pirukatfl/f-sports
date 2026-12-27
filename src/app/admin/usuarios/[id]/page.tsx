@@ -22,6 +22,8 @@ import { CLUB_FIELDS, type Club } from '@/lib/clubs';
 import { isUuid } from '@/lib/lineup';
 import { dayLabel, monthLabel, recentMvps } from '@/lib/mvp';
 import { readPlayerMvps } from '@/lib/mvp-write';
+import type { BadgeRow } from '@/lib/badges';
+import { BadgeList } from '@/components/Badges';
 import { getUser } from '@/lib/supabase/server';
 import { readUser } from '../read';
 import { removeUserPhoto, saveUserPhoto, setUserClub } from './actions';
@@ -68,6 +70,8 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   // Apura os jogos dos times da pessoa (o admin apura qualquer time) e lê a contagem; null = a leitura falhou.
   const mvps = await readPlayerMvps(supabase, id, memberships.map((m) => m.team_id));
   const mvpRows = mvps ? recentMvps(mvps) : [];
+  // Banco sem a migration 20270120: a seção some.
+  const badgesRes = await supabase.rpc('player_badges', { p_user: id });
   const { data: pushCount } = await supabase.rpc('admin_push_count', { p_user: id });
 
   const clubId: string | null = profileRes.data?.club_id ?? null;
@@ -193,6 +197,15 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               )}
             </div>
           </section>
+
+          {!badgesRes.error && (
+            <section className="section roomy">
+              <div className="stack">
+                <h2 className="label accent">Conquistas</h2>
+                <BadgeList rows={(badgesRes.data ?? []) as BadgeRow[]} next={false} />
+              </div>
+            </section>
+          )}
         </div>
 
         <aside className="rail">
