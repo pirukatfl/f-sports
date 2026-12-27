@@ -670,6 +670,10 @@ export function cancelQuestion(when: string, weekly: boolean, now: string): stri
   return `Cancelar o jogo de ${gameDate(when)}? A lista de presença é apagada e o time vê que foi cancelado.${next}`;
 }
 
+export function stopQuestion(when: string): string {
+  return `Cancelar o jogo de ${gameDate(when)} e parar de repetir? A lista de presença é apagada e nenhum jogo da semana seguinte abre. Para voltar a repetir, abra um jogo novo e marque "toda semana".`;
+}
+
 export function closeQuestion(when: string, weekly = false): string {
   const next = weekly ? 'o da semana seguinte abre com a lista vazia.' : 'você pode abrir o próximo.';
   return `Encerrar o jogo de ${gameDay(when)}? A lista de presença sai da tela e ${next}`;

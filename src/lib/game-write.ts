@@ -124,8 +124,10 @@ export async function writeGame(
 
 /** Cancelar apaga a lista de presença e o time vê o aviso; encerrar só faz o jogo contar como passado. */
 export async function endGame(db: Db, gameId: string, how: unknown, who: GameWho): Promise<GameResult> {
-  if (how !== 'cancelar' && how !== 'encerrar') return { ok: false, msg: gameError(undefined, who, 'jogo') };
-  const { error } = await db.rpc(how === 'cancelar' ? 'cancel_team_game' : 'close_team_game', { p_game: gameId });
+  if (how !== 'cancelar' && how !== 'encerrar' && how !== 'parar') return { ok: false, msg: gameError(undefined, who, 'jogo') };
+  // 'parar' = cancelar e parar de repetir (jogo semanal).
+  const fn = how === 'cancelar' ? 'cancel_team_game' : how === 'parar' ? 'cancel_team_game_series' : 'close_team_game';
+  const { error } = await db.rpc(fn, { p_game: gameId });
   return error ? { ok: false, msg: gameError(error.code, who, 'jogo') } : { ok: true };
 }
 
