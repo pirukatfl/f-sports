@@ -7,6 +7,7 @@ import {
   GAME_STARTED,
   buttonNote,
   cancelQuestion,
+  startedNote,
   stopQuestion,
   cancelledText,
   closeQuestion,
@@ -306,6 +307,7 @@ export function GameBoard({
                 {live.place}
               </a>
             </p>
+            {live.phase === 'started' && <p className="small muted">{startedNote(live.starts_at, live.weekly === true)}</p>}
             {live.weekly && skippedNote(live.starts_at, now) && <p className="small muted">{skippedNote(live.starts_at, now)}</p>}
           </div>
           <p className="num">{placesTotal(sport.starters, sport.goalkeeper, live.reserves)}</p>

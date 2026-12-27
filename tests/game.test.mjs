@@ -900,3 +900,9 @@ test('parsePin e mapsUrl: o link abre no pin; sem pin, busca o texto', async () 
   const ok = checkGame({ day: '2026-12-17', time: '20:00', place: 'Quadra', reserves: '4', pin: { lat: 1, lng: 2 } }, NOW, null);
   assert.deepEqual(ok.value.pin, { lat: 1, lng: 2 });
 });
+
+test('startedNote diz até quando o jogo fica na tela e o que vem depois', async () => {
+  const { startedNote } = await import('../src/lib/game.ts');
+  assert.match(startedNote('2026-12-26T23:00:00Z', true), /^Este jogo já começou\. Ele fica aqui até dom, 27\/12 às 00:00, .*semana seguinte abre\.$/);
+  assert.match(startedNote('2026-12-26T23:00:00Z', false), /você pode abrir o próximo\.$/);
+});
