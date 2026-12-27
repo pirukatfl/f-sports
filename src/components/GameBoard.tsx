@@ -7,6 +7,7 @@ import {
   GAME_STARTED,
   buttonNote,
   cancelQuestion,
+  stopQuestion,
   cancelledText,
   closeQuestion,
   confirmedText,
@@ -59,7 +60,7 @@ type Manage = {
   /** O último jogo foi cancelado: a lista dele não existe mais, então não há contagem a mostrar. */
   cancelled: boolean;
   save: (gameId: string | null, form: GameValues) => Promise<GameResult>;
-  end: (gameId: string, how: 'cancelar' | 'encerrar') => Promise<GameResult>;
+  end: (gameId: string, how: 'cancelar' | 'encerrar' | 'parar') => Promise<GameResult>;
   mark: Mark;
 };
 
@@ -233,7 +234,7 @@ export function GameBoard({
   }
 
   /** Cancela ou encerra. Com erro devolve '': a pergunta fecha e o aviso fica no quadro, que continua na tela. */
-  function finish(gameId: string, how: 'cancelar' | 'encerrar'): Promise<string | void> {
+  function finish(gameId: string, how: 'cancelar' | 'encerrar' | 'parar'): Promise<string | void> {
     if (!manage) return Promise.resolve('');
     setStatus('');
     setSelected(null);
@@ -247,7 +248,7 @@ export function GameBoard({
         }
         startTransition(() => {
           if (!r.ok) return refused(r.msg);
-          toast.success(how === 'cancelar' ? 'Jogo cancelado.' : 'Jogo encerrado.');
+          toast.success(how === 'encerrar' ? 'Jogo encerrado.' : how === 'parar' ? 'Jogo cancelado e repetição encerrada.' : 'Jogo cancelado.');
           setFocus({ to: 'topo' });
         });
         resolve(r.ok ? undefined : '');
@@ -362,7 +363,7 @@ export function GameBoard({
               {live.phase === 'open' ? (
                 <ConfirmInline
                   key={`cancelar-${live.game_id}`}
-                  trigger="Cancelar jogo"
+                  trigger={live.weekly ? 'Cancelar só esta data' : 'Cancelar jogo'}
                   question={cancelQuestion(live.starts_at, live.weekly === true, now)}
                   confirmLabel="Cancelar jogo"
                   cancelLabel="Manter jogo"
@@ -382,6 +383,19 @@ export function GameBoard({
                   groupLabel="Confirmar o fim do jogo"
                   tall
                   onConfirm={() => finish(live.game_id, 'encerrar')}
+                />
+              )}
+              {live.phase === 'open' && live.weekly === true && (
+                <ConfirmInline
+                  key={`parar-${live.game_id}`}
+                  trigger="Cancelar e parar de repetir"
+                  question={stopQuestion(live.starts_at)}
+                  confirmLabel="Cancelar e parar"
+                  cancelLabel="Manter jogo"
+                  pendingLabel="Cancelando…"
+                  groupLabel="Confirmar o cancelamento e o fim da repetição"
+                  tall
+                  onConfirm={() => finish(live.game_id, 'parar')}
                 />
               )}
             </div>
