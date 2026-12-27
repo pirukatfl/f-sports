@@ -767,6 +767,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 }
 @media (max-width: 1023px) { body:has(.bottomnav) .install { bottom: calc(64px + env(safe-area-inset-bottom) + var(--gs)); } }
 body:has(.picker) .install { display: none; }
+/* O pedido de avisos e o de instalar usam o mesmo lugar: um por vez. */
+.push-ask ~ .install { display: none; }
 
 /* Alvos de toque de 44px. */
 .btn-sm { min-height: 44px; }

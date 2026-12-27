@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo, Geist_Mono } from 'next/font/google';
 import { InstallPrompt } from '@/components/InstallPrompt';
+import { PushAuto } from '@/components/PushAuto';
 import { RegisterSW } from '@/components/RegisterSW';
 import { ToastProvider } from '@/components/Toaster';
 import './globals.css';
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning>
         <ToastProvider>
           {children}
+          <PushAuto />
           <InstallPrompt />
           <RegisterSW />
         </ToastProvider>

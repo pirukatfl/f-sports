@@ -22,21 +22,24 @@ Deno.serve(async (req: Request) => {
   if (claimed.error) return Response.json({ error: claimed.error.message }, { status: 500 });
 
   let sent = 0;
+  // Códigos de recusa do serviço de push, para aparecerem na resposta que o banco guarda (nunca o endereço do aparelho).
+  const failed: number[] = [];
   await Promise.all(byNotice((claimed.data ?? []) as Notice[]).map(async ({ notice, devices }) => {
     const body = JSON.stringify(noticeMessage(notice));
     const gone: string[] = [];
     let ok = 0;
     await Promise.all(devices.map(async (d) => {
       try {
-        await webpush.sendNotification({ endpoint: d.endpoint!, keys: { p256dh: d.p256dh!, auth: d.auth! } }, body, { TTL: 60 * 60 * 3 });
+        await webpush.sendNotification({ endpoint: d.endpoint!, keys: { p256dh: d.p256dh!, auth: d.auth! } }, body, { TTL: 60 * 60 * 3, urgency: 'high' });
         ok++;
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
+        failed.push(status ?? -1);
         if (status === 404 || status === 410) gone.push(d.endpoint!);
       }
     }));
     sent += ok;
     await db.rpc('finish_notice', { p_id: notice.id, p_ok: noticeDone(devices.length, ok, gone.length), p_gone: gone });
   }));
-  return Response.json({ queued: queued.data, sent });
+  return Response.json({ queued: queued.data, sent, failed });
 });
