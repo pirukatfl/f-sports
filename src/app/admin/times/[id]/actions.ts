@@ -1,5 +1,7 @@
 'use server';
 
+import { publishError, type InstagramResult } from '@/lib/instagram';
+import { disconnect, retryPost } from '@/lib/instagram-write';
 import { arrivalError, type ArrivalResult } from '@/lib/arrival';
 import { writeArrival, writeNoShow } from '@/lib/arrival-write';
 import { rulesError, type RulesResult } from '@/lib/rules';
@@ -506,6 +508,32 @@ export async function editMedia(teamId: string, mediaId: string, caption: string
 export async function openMedia(mediaId: string): Promise<string | null> {
   const supabase = await requireAdmin();
   return isUuid(mediaId) ? ((await signMedia(supabase, mediaId))?.url ?? null) : null;
+}
+
+// ───────── Instagram (fase 11) ─────────
+
+export async function allowInstagram(teamId: string, allowed: boolean): Promise<InstagramResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: publishError('22023') };
+  const { error } = await supabase.rpc('admin_set_instagram', { p_team: teamId, p_allowed: allowed === true });
+  refresh(teamId);
+  return error ? { ok: false, msg: 'Não foi possível salvar. Tente de novo.' } : { ok: true, msg: 'Salvo.' };
+}
+
+export async function dropInstagram(teamId: string): Promise<InstagramResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(teamId)) return { ok: false, msg: publishError('22023') };
+  const result = await disconnect(supabase, teamId);
+  refresh(teamId);
+  return result;
+}
+
+export async function retryInstagramPost(teamId: string, postId: string): Promise<InstagramResult> {
+  const supabase = await requireAdmin();
+  if (!isUuid(postId)) return { ok: false, msg: publishError('22023') };
+  const result = await retryPost(supabase, postId);
+  refresh(teamId);
+  return result;
 }
 
 /** Escudo e cores do cartão de qualquer time (a mesma função do dono). */

@@ -2,14 +2,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { InstagramCard } from '@/components/InstagramCard';
+import { InstagramPosts } from '@/components/InstagramPosts';
+import { InstagramPublish } from '@/components/InstagramPublish';
 import { MediaGrid } from '@/components/MediaGrid';
 import { MediaUpload } from '@/components/MediaUpload';
 import { TopBar } from '@/components/TopBar';
 import { isUuid } from '@/lib/lineup';
-import { usageText } from '@/lib/media';
+import { instagramEnabled, suggestedCaption } from '@/lib/instagram';
+import { readInstagram } from '@/lib/instagram-write';
+import { dayText, usageText } from '@/lib/media';
 import { PAGE, readMedia } from '@/lib/media-write';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { beginMedia, cancelMedia, deleteMedia, editMedia, finishMedia, openMedia } from '../actions';
+import {
+  advanceInstagram, connectInstagram, disconnectInstagram, finishInstagramFit, publishInstagram, retryInstagram, startInstagramFit,
+} from './instagram-actions';
 
 export const metadata: Metadata = { title: 'Fotos do time' };
 
@@ -30,6 +38,11 @@ export default async function TeamPhotosPage({ params, searchParams }: Props) {
   if (!team) notFound();
   const manage = user != null && (team.owner_id === user.id || meRes?.data?.role === 'manager');
   const data = await readMedia(supabase, team.id, count);
+  const owner = user != null && team.owner_id === user.id;
+  // Desligado até a Meta e as funções estarem no ar. Mesmo ligado, o time só vê depois que o admin libera.
+  const ig = data && instagramEnabled() ? await readInstagram(supabase, team.id) : null;
+  const igCard = ig != null && (ig.status !== 'off' ? manage : owner && (ig.allowed || ig.openToAll));
+  const lastGame = data?.games[0];
 
   const base = `/times/${team.id}`;
   return (
@@ -59,6 +72,31 @@ export default async function TeamPhotosPage({ params, searchParams }: Props) {
                 <MediaUpload teamId={team.id} games={data.games} limits={data.limits} actions={{ begin: beginMedia, finish: finishMedia, cancel: cancelMedia }} />
               </div>
             </section>
+            {ig && (igCard || ig.posts.length > 0) && (
+              <section className="section roomy">
+                <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+                  {igCard && (
+                    <InstagramCard teamId={team.id} status={ig.status} username={ig.username} owner={owner} connect={connectInstagram} disconnect={disconnectInstagram} />
+                  )}
+                  {manage && ig.status === 'active' && data.items.length > 0 && (
+                    <InstagramPublish
+                      teamId={team.id}
+                      username={ig.username ?? ''}
+                      items={data.items}
+                      fitted={ig.fitted}
+                      suggestion={suggestedCaption(team.name, lastGame ? { day: dayText(lastGame.startsAt) } : null)}
+                      actions={{ startFit: startInstagramFit, finishFit: finishInstagramFit, publish: publishInstagram }}
+                    />
+                  )}
+                  <InstagramPosts
+                    teamId={team.id}
+                    posts={ig.posts}
+                    advance={manage ? advanceInstagram : undefined}
+                    retry={manage ? retryInstagram : undefined}
+                  />
+                </div>
+              </section>
+            )}
             <section className="section roomy">
               {data.items.length === 0 ? (
                 <p className="muted">Nenhuma foto ainda. Mande a primeira do último jogo.</p>

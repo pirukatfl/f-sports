@@ -188,3 +188,72 @@ test('foto cabe no feed sem cortar', () => {
   const follow = fitForFeed(1920, 1440, 1);
   assert.equal(follow.width, follow.height);
 });
+
+// ───────── Conexão e passo de uma publicação (com respostas falsas) ─────────
+import { authorizeUrl, connectAccount } from '../supabase/functions/_shared/connect.ts';
+import { runPost } from '../supabase/functions/_shared/run.ts';
+import { fitPlan } from '../src/lib/instagram.ts';
+
+const CFG = { appId: '1', secret: 's', configId: '9', redirect: 'https://x/instagram/retorno' };
+const reply = (body, ok = true) => ({ ok, json: async () => body });
+const metaFake = ({ scopes = ['instagram_basic', 'instagram_content_publish'], accounts = [{ id: '77', username: 'time' }], expires = 0 } = {}) =>
+  async (url) => {
+    const { pathname } = new URL(url);
+    if (pathname.endsWith('/oauth/access_token')) return reply({ access_token: 'TOKEN' });
+    if (pathname.endsWith('/debug_token')) return reply({ data: { is_valid: true, scopes, expires_at: expires } });
+    return reply({ data: accounts });
+  };
+
+test('endereço da Meta leva config_id e estado, sem scope', () => {
+  const url = new URL(authorizeUrl(CFG, 'abc'));
+  assert.equal(url.origin + url.pathname, 'https://www.facebook.com/v26.0/dialog/oauth');
+  assert.equal(url.searchParams.get('config_id'), '9');
+  assert.equal(url.searchParams.get('state'), 'abc');
+  assert.equal(url.searchParams.has('scope'), false);
+});
+
+test('conectar: uma conta, permissão dada, sem prazo', async () => {
+  assert.deepEqual(await connectAccount(metaFake(), CFG, 'c'), { ok: true, igUserId: '77', username: 'time', token: 'TOKEN', expiresAt: null });
+});
+
+test('conectar recusa sem permissão, sem conta, com duas e com erro', async () => {
+  const key = async (fake) => (await connectAccount(fake, CFG, 'c')).key;
+  assert.equal(await key(metaFake({ scopes: ['instagram_basic'] })), 'permissao');
+  assert.equal(await key(metaFake({ accounts: [] })), 'sem-conta');
+  assert.equal(await key(metaFake({ accounts: [{ id: '1', username: 'a' }, { id: '2', username: 'b' }] })), 'varias-contas');
+  assert.equal(await key(async () => reply({ error: {} }, false)), 'tente-de-novo');
+  assert.equal(await key(async () => { throw new Error('rede'); }), 'tente-de-novo');
+});
+
+const dbFake = (token, calls) => ({
+  rpc: async (name, args) => { calls.push([name, args]); return { data: name === 'ig_token' ? token : true, error: null }; },
+  from: (table) => ({
+    select: () => ({
+      eq: () => table === 'team_instagram'
+        ? { maybeSingle: async () => ({ data: { ig_user_id: '77' }, error: null }) }
+        : { order: async () => ({ data: [{ sort: 0, media_id: 'm', container_id: null, team_media: { kind: 'photo', ext: 'jpg', ig_bytes: 10 } }], error: null }) },
+    }),
+  }),
+  storage: { from: () => ({ createSignedUrl: async (path) => { calls.push(['sign', path]); return { data: { signedUrl: 'https://s/x' }, error: null }; } }) },
+});
+const ROW = { id: 'p', team_id: 't', kind: 'photo', caption: '', status: 'queued', container_id: null, attempts: 1 };
+
+test('passo: assina o ig.jpg quando existe', async () => {
+  const calls = [];
+  await runPost(dbFake('TOKEN', calls), ROW, async () => reply({ id: 'c1' }));
+  assert.deepEqual(calls.find((c) => c[0] === 'sign'), ['sign', 't/m/ig.jpg']);
+  assert.ok(calls.some((c) => c[0] === 'ig_step'));
+});
+
+test('passo sem token marca a conta como vencida e não chama a Meta', async () => {
+  const calls = [];
+  await runPost(dbFake(null, calls), ROW, async () => assert.fail('não era para chamar'));
+  assert.ok(calls.some((c) => c[0] === 'ig_expire_account'));
+});
+
+test('faixas seguem a primeira foto e refazem um ig.jpg velho', () => {
+  const photo = (id, width, height, hasFit = false) => ({ id, kind: 'photo', width, height, hasFit });
+  assert.deepEqual(fitPlan([photo('a', 1000, 1000)]), []);
+  assert.deepEqual(fitPlan([photo('a', 1000, 1000, true)]), [{ id: 'a', fit: { width: 1000, height: 1000, x: 0, y: 0 } }]);
+  assert.deepEqual(fitPlan([photo('a', 1000, 1000), photo('b', 900, 1600)]), [{ id: 'b', fit: { width: 1600, height: 1600, x: 350, y: 0 } }]);
+});
