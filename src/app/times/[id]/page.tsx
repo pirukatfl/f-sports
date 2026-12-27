@@ -63,6 +63,7 @@ import { extraPositions, isUuid } from '@/lib/lineup';
 import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
+import { readRecap } from '@/lib/recap-read';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { drawShareText, presenceListText } from '@/lib/share';
 import { isFootball } from '@/lib/courts';
@@ -194,6 +195,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
   const classicStyle = cc ? ({ '--team-home': cc.a, '--team-away': cc.b } as React.CSSProperties) : undefined;
   const night = game && view === 'time' ? await readNight(supabase, game.game_id) : null;
   const scorers = view === 'time' ? await readScorers(supabase, id, localValue(new Date())) : null;
+  // Retrospectiva (fase 17): só em dezembro ou no aniversário do time, com 8 jogos ou mais.
+  const recap = view === 'time' ? await readRecap(supabase, id) : null;
   // Nota rápida (fase 15): o que dei enquanto a votação está aberta e a média que recebi depois. Banco sem a migration = nada.
   const givenRes = view === 'time' && mvp?.game?.phase === 'open' && mvp.game.canVote ? await supabase.rpc('my_given_vibes', { p_game: mvp.game.gameId }) : null;
   const given = givenRes && !givenRes.error
@@ -458,6 +461,13 @@ export default async function TeamPage({ params, searchParams }: Props) {
           )}
           {/* Com jogo marcado, os primeiros passos descem para baixo dele: "Você vai?" fica na primeira tela (D-13). */}
           {!live && firstSteps}
+          {recap && (
+            <section className="section" aria-label="Retrospectiva">
+              <Link className="btn btn-block" href={`${base}/retrospectiva`} style={{ minHeight: 44 }}>
+                {`Ver a retrospectiva · ${recap.season.title}`}
+              </Link>
+            </section>
+          )}
           {playedId && user && <RateMates teamId={team.id} gameId={playedId} meId={user.id} players={players} />}
 
           {view === 'gestao' ? (

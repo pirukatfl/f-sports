@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Flash } from '@/components/Flash';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BadgeList } from '@/components/Badges';
 import { BottomNav } from '@/components/BottomNav';
 import { ClubFlag } from '@/components/ClubFlag';
 import { Crowned } from '@/components/Crown';
@@ -10,6 +11,7 @@ import { NoticePrefs } from '@/components/NoticePrefs';
 import { PhotoControls } from '@/components/PhotoControls';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
+import type { BadgeRow } from '@/lib/badges';
 import { CLUB_FIELDS, type Club } from '@/lib/clubs';
 import { selfFitting } from '@/lib/fitting';
 import { dayLabel, monthLabel, mvpCounts, recentMvps } from '@/lib/mvp';
@@ -18,7 +20,7 @@ import { localValue } from '@/lib/game';
 import { mineText, periods, type ScorerRow } from '@/lib/scorers';
 import { countedAverages, fmt, initialValues, overall, teamVotes, type Skill } from '@/lib/ratings';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { removeAvatar, saveAvatar, saveClub, updateName } from './actions';
+import { removeAvatar, saveAvatar, saveClub, setInjured, updateName } from './actions';
 import { ClubPicker } from './ClubPicker';
 import { SelfRatingForm } from './SelfRatingForm';
 
@@ -29,10 +31,13 @@ const ERROS: Record<string, string> = {
   nome: 'O nome precisa ter de 2 a 40 caracteres.',
   salvar: 'Não foi possível salvar o nome. Tente de novo.',
   time: 'Não foi possível salvar o time do coração. Tente de novo.',
+  pausa: 'Não foi possível salvar a pausa. Tente de novo.',
 };
 const OKS: Record<string, string> = {
   nome: 'Nome salvo.',
   time: 'Time do coração salvo.',
+  pausa: 'Pausa ligada. Melhoras.',
+  volta: 'Pausa desligada. Bom jogo.',
 };
 
 type Props = { searchParams: Promise<{ ok?: string; erro?: string; esporte?: string }> };
@@ -51,6 +56,8 @@ export default async function PerfilPage({ searchParams }: Props) {
     mvps,
     { data: clubData },
     prefsRes,
+    badgesRes,
+    breakRes,
   ] = await Promise.all([
     supabase.from('profiles').select('name, avatar_url, club_id').eq('id', user.id).single(),
     supabase.from('team_members').select('team_id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -67,6 +74,9 @@ export default async function PerfilPage({ searchParams }: Props) {
     supabase.from('clubs').select(CLUB_FIELDS).order('name'),
     // Banco sem a migration 20270117: o bloco dos lembretes some.
     supabase.from('notice_prefs').select('team_id, off'),
+    // Banco sem a migration 20270120: a seção de conquistas some.
+    supabase.rpc('player_badges', { p_user: user.id }),
+    supabase.rpc('my_break'),
   ]);
   // Nunca montar a autoavaliação de uma leitura que falhou: notas salvas apareceriam como "Não sei" (CR-01).
   if (selfError) throw new Error('perfil: leitura falhou');
@@ -144,6 +154,8 @@ export default async function PerfilPage({ searchParams }: Props) {
   const name = profile?.name ?? '';
   const via = user.app_metadata.provider === 'google' ? 'Google' : 'e-mail';
   const times = !count ? 'Ainda sem times' : count === 1 ? 'Participa de 1 time' : `Participa de ${count} times`;
+  const badges = badgesRes.error ? null : ((badgesRes.data ?? []) as BadgeRow[]);
+  const pausedSince = typeof breakRes.data === 'string' ? breakRes.data : null;
   const erroMsg = erro && Object.hasOwn(ERROS, erro) ? ERROS[erro] : undefined;
   const okMsg = ok && Object.hasOwn(OKS, ok) ? OKS[ok] : undefined;
 
@@ -239,11 +251,32 @@ export default async function PerfilPage({ searchParams }: Props) {
           </div>
         </section>
 
+        {badges && (
+          <section className="section roomy" id="conquistas" aria-labelledby="conquistas-titulo" style={{ scrollMarginTop: 64 }}>
+            <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
+              <h2 className="label accent" id="conquistas-titulo">Conquistas</h2>
+              {(erro === 'pausa' && erroMsg) && <Flash kind="error" text={erroMsg} />}
+              {(ok === 'pausa' || ok === 'volta') && okMsg && <Flash kind="success" text={okMsg} />}
+              <BadgeList rows={badges} />
+              <p className="small muted">
+                {pausedSince
+                  ? `Em pausa desde ${pausedSince.slice(8, 10)}/${pausedSince.slice(5, 7)}: jogo que você perder não quebra a sequência.`
+                  : 'Semana sem jogo não quebra a sequência. Se você se machucar, ligue a pausa.'}
+              </p>
+              <form action={setInjured.bind(null, !pausedSince)}>
+                <SubmitButton className="btn" pendingText="Salvando…">
+                  {pausedSince ? 'Voltei a jogar' : 'Estou machucado'}
+                </SubmitButton>
+              </form>
+            </div>
+          </section>
+        )}
+
         <section className="section roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <span className="label accent">Seu nome</span>
-            {erroMsg && <Flash kind="error" text={erroMsg} />}
-            {okMsg && <Flash kind="success" text={okMsg} />}
+            {erroMsg && erro !== 'pausa' && <Flash kind="error" text={erroMsg} />}
+            {okMsg && ok !== 'pausa' && ok !== 'volta' && <Flash kind="success" text={okMsg} />}
             <form action={updateName} className="stack">
               <label className="field">
                 <span>Nome de exibição</span>
