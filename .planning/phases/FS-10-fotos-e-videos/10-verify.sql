@@ -19,11 +19,12 @@ with funcoes as (
   union all
   select 3, 'função que não confere bloqueio: ' || assinatura from funcoes
    where prosecdef and has_function_privilege('authenticated', oid, 'execute') and nome <> 'is_admin'
-     and prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_manager|is_team_member|lock_managed_game)\('
+     and prosrc !~ '(active_uid|is_blocked|is_admin|is_team_owner|is_team_manager|is_team_member|lock_managed_game|guest_link_game)\('
   union all
   select 4, 'função aberta para quem não entrou na conta: ' || assinatura from funcoes
    where prosecdef and has_function_privilege('anon', oid, 'execute')
-     and nome not in ('is_team_member', 'is_team_owner', 'invite_preview')
+     and nome not in ('is_team_member', 'is_team_owner', 'invite_preview',
+                      'guest_game', 'guest_join', 'guest_status', 'guest_leave')
   union all
   select 5, 'função que cita e-mail ou autor de nota sem conferir admin: ' || assinatura from funcoes
    where prosrc ~ '(auth\.users|rater)' and prosrc !~ 'is_admin\('
