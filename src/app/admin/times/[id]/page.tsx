@@ -37,7 +37,11 @@ import { extraPositions, isUuid } from '@/lib/lineup';
 import { crownedIds } from '@/lib/mvp';
 import { readAdminMvp, readMvp } from '@/lib/mvp-write';
 import { buildPayColumn, exemptKeepers, readPayments } from '@/lib/payments-write';
+import { InstagramPosts } from '@/components/InstagramPosts';
 import { MediaGrid } from '@/components/MediaGrid';
+import { instagramEnabled } from '@/lib/instagram';
+import { readInstagram } from '@/lib/instagram-write';
+import { InstagramAdmin } from './InstagramAdmin';
 import { usageText } from '@/lib/media';
 import { PAGE, readMedia } from '@/lib/media-write';
 import { buildSheet, fmt, mean, type NoteSkill, type SheetData, type Skill } from '@/lib/ratings';
@@ -67,7 +71,7 @@ import { GameScore } from '@/components/GameScore';
 import { normalizeScore } from '@/lib/score';
 import { CLASSIC_SELECT, normalizeClassics } from '@/lib/classics';
 import { TeamTab } from './TeamTab';
-import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setCardStyle, setTeamFlag, setGameClassic, setGameScore, markGamePaid, closeGameBilling } from './actions';
+import { deleteMedia, editMedia, openMedia, moveToSlot, removeMember, saveTeamFormation, setLineupTwo, setManager, setNumber, setPositions, setClassic, setCardStyle, setTeamFlag, setGameClassic, setGameScore, markGamePaid, closeGameBilling, allowInstagram, dropInstagram, retryInstagramPost } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Time' };
 
@@ -393,7 +397,7 @@ export default async function AdminTeamPage({
       />
     );
   } else if (view === 'fotos') {
-    const album = await readMedia(supabase, team.id, PAGE * 10);
+    const [album, ig] = await Promise.all([readMedia(supabase, team.id, PAGE * 10), readInstagram(supabase, team.id)]);
     content = (
       <section className="section roomy">
         {album === null ? (
@@ -417,6 +421,19 @@ export default async function AdminTeamPage({
             )}
           </>
         )}
+        {ig && (
+          <InstagramAdmin
+            teamId={team.id}
+            status={ig.status}
+            username={ig.username}
+            allowed={ig.allowed}
+            openToAll={ig.openToAll}
+            enabled={instagramEnabled()}
+            allow={allowInstagram}
+            drop={dropInstagram}
+          />
+        )}
+        {ig && <InstagramPosts teamId={team.id} posts={ig.posts} retry={retryInstagramPost} />}
       </section>
     );
   } else if (view === 'convites') {

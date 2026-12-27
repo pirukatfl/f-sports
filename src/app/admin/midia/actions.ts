@@ -30,3 +30,12 @@ export async function cleanTrash() {
   revalidatePath(BACK);
   redirect(`${BACK}?ok=limpo`);
 }
+
+/** Liberar o Instagram para todos os times (só depois da aprovação da Meta). */
+export async function setInstagramOpen(f: FormData) {
+  const supabase = await requireAdmin();
+  const { error } = await supabase.rpc('admin_set_instagram_open', { p_open: f.get('open') === 'on' });
+  if (error) redirect(`${BACK}?erro=salvar`);
+  revalidatePath(BACK);
+  redirect(`${BACK}?ok=instagram`);
+}
