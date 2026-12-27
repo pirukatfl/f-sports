@@ -55,3 +55,52 @@ export function fitForFeed(width: number, height: number, ratio?: number): Fit |
   if (fit.width / fit.height > FEED_MAX) fit.height += 1;
   return { ...fit, x: Math.round((fit.width - width) / 2), y: Math.round((fit.height - height) / 2) };
 }
+
+/** As telas só aparecem com a Meta e as Edge Functions no ar (NEXT_PUBLIC_INSTAGRAM=on na hospedagem). */
+export const instagramEnabled = (): boolean => process.env.NEXT_PUBLIC_INSTAGRAM === 'on';
+
+const CONNECT: Record<string, string> = {
+  permissao: 'Não deu permissão para publicar. Conecte de novo e deixe todas as opções marcadas.',
+  'sem-conta': 'Nenhuma conta do Instagram veio. Confira se ela é Comercial ou Criador de conteúdo, está no portfólio do time e foi marcada.',
+  'varias-contas': 'Veio mais de uma conta. Conecte de novo marcando só a do time.',
+  expirou: 'O pedido de conexão venceu. Comece de novo por aqui.',
+  cancelado: 'Conexão cancelada.',
+  configuracao: 'O Instagram ainda não está configurado no app.',
+};
+export const connectText = (key: string | null | undefined): string =>
+  CONNECT[key ?? ''] ?? 'Não foi possível conectar. Tente de novo em alguns minutos.';
+
+/** Erros do banco ao pedir uma publicação. */
+export const publishError = (code: string | undefined): string =>
+  code === '42501' ? 'Só quem administra o time publica.'
+  : code === 'PT412' ? 'O Instagram não está conectado. Conecte de novo.'
+  : code === 'PT409' ? 'Um desses itens já está sendo publicado.'
+  : code === '22023' ? 'Confira os itens e a legenda. Vídeo precisa ter 3 segundos ou mais.'
+  : 'Não foi possível publicar. Tente de novo.';
+
+export type Publishable = { id: string; kind: 'photo' | 'video'; width: number; height: number; hasFit: boolean };
+
+/**
+ * Quais fotos precisam ganhar um ig.jpg antes de publicar, e com que tela. Todas seguem a proporção da primeira.
+ * Quem já tem um ig.jpg de outra publicação ganha um novo, mesmo sem precisar de faixa.
+ */
+export function fitPlan(chosen: Publishable[]): { id: string; fit: Fit }[] {
+  const first = chosen[0];
+  if (!first) return [];
+  const lead = fitForFeed(first.width, first.height) ?? first;
+  const ratio = lead.width / lead.height;
+  return chosen.flatMap((item, i) => {
+    if (item.kind !== 'photo') return [];
+    const fit = fitForFeed(item.width, item.height, i ? ratio : undefined);
+    if (fit) return [{ id: item.id, fit }];
+    return item.hasFit ? [{ id: item.id, fit: { width: item.width, height: item.height, x: 0, y: 0 } }] : [];
+  });
+}
+
+export type InstagramPost = {
+  id: string; kind: 'photo' | 'reel' | 'carousel'; status: PostStatus; caption: string;
+  permalink: string | null; error: string | null; createdAt: string;
+};
+export type InstagramResult = { ok: true; msg?: string } | { ok: false; msg: string };
+export const KIND_TEXT: Record<InstagramPost['kind'], string> = { photo: 'Foto', reel: 'Reels', carousel: 'Carrossel' };
+export const isOpen = (s: PostStatus): boolean => s === 'queued' || s === 'processing' || s === 'publishing';

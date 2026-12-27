@@ -6,7 +6,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { TopBar } from '@/components/TopBar';
 import { requireAdmin } from '@/lib/admin';
 import { AdminTabs } from '../AdminTabs';
-import { cleanTrash, saveLimits } from './actions';
+import { cleanTrash, saveLimits, setInstagramOpen } from './actions';
 
 export const metadata: Metadata = { title: 'Admin · Fotos e vídeos' };
 
@@ -14,18 +14,19 @@ const ERROS: Record<string, string> = {
   dados: 'Confira os limites: vídeo de 1 a 50 MB e de 3 a 60 segundos.',
   salvar: 'Não foi possível salvar. Tente de novo.',
 };
-const OKS: Record<string, string> = { salvo: 'Limites salvos.', limpo: 'Limpeza feita.' };
+const OKS: Record<string, string> = { salvo: 'Limites salvos.', limpo: 'Limpeza feita.', instagram: 'Liberação do Instagram salva.' };
 const mb = (bytes: number) => Math.ceil(bytes / 1048576);
 
 type Props = { searchParams: Promise<{ ok?: string; erro?: string }> };
 
 export default async function AdminMediaPage({ searchParams }: Props) {
   const supabase = await requireAdmin();
-  const [{ ok, erro }, settings, usage, trash] = await Promise.all([
+  const [{ ok, erro }, settings, usage, trash, instagram] = await Promise.all([
     searchParams,
     supabase.from('media_settings').select('team_mb, total_mb, video_mb, video_seconds').maybeSingle(),
     supabase.rpc('admin_media_usage'),
     supabase.rpc('my_media_trash'),
+    supabase.from('instagram_settings').select('open_to_all').maybeSingle(),
   ]);
   const missing = settings.error?.code === 'PGRST205' || settings.error?.code === '42P01';
   if (!missing && (settings.error || usage.error || trash.error)) throw new Error('admin: leitura falhou');
@@ -85,6 +86,19 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                 {pending > 0 && <SubmitButton className="btn btn-sm" pendingText="Limpando…">Limpar agora</SubmitButton>}
               </form>
             </section>
+            {instagram.data && (
+              <section className="section roomy">
+                <form action={setInstagramOpen} className="stack" style={{ maxWidth: 480 }}>
+                  <h2 className="headline-md">Instagram</h2>
+                  <p className="muted">Ligue para todos os times só depois que a Meta aprovar o app. Antes disso, libere time por time na aba Fotos de cada um.</p>
+                  <label className="row" style={{ flexWrap: 'nowrap', minHeight: 44 }}>
+                    <input type="checkbox" name="open" defaultChecked={instagram.data.open_to_all === true} />
+                    <span>Liberar para todos os times</span>
+                  </label>
+                  <SubmitButton className="btn btn-sm" pendingText="Salvando…">Salvar</SubmitButton>
+                </form>
+              </section>
+            )}
           </>
         )}
       </main>
