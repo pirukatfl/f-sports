@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { testPush } from '@/app/perfil/actions';
 import { useToast } from '@/components/Toaster';
 import { createClient } from '@/lib/supabase/client';
 
@@ -9,6 +10,18 @@ const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
   const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** A inscrição do navegador só vale se foi feita com a chave de agora e está salva nesta conta. */
+async function working(sub: PushSubscription): Promise<boolean> {
+  const used = sub.options.applicationServerKey;
+  if (used && String(new Uint8Array(used)) !== String(keyBytes(KEY!))) {
+    await sub.unsubscribe();
+    return false;
+  }
+  const { data, error } = await createClient().from('push_subscriptions').select('endpoint').eq('endpoint', sub.endpoint).maybeSingle();
+  // Falha de leitura (sem rede) não desliga nada.
+  return error ? true : data !== null;
 }
 
 type State = 'checking' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
@@ -27,7 +40,7 @@ export function PushToggle() {
     if (Notification.permission === 'denied') return setState('denied');
     navigator.serviceWorker.ready
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setState(sub ? 'on' : 'off'))
+      .then(async (sub) => setState(sub && (await working(sub)) ? 'on' : 'off'))
       .catch(() => setState('unsupported'));
   }, []);
 
@@ -55,6 +68,21 @@ export function PushToggle() {
       toast.success('Avisos ligados neste aparelho.');
     } catch {
       toast.error('Não foi possível ligar os avisos neste aparelho.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function test() {
+    setBusy(true);
+    try {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      const j = sub?.toJSON();
+      const code = sub ? await testPush({ endpoint: sub.endpoint, p256dh: j?.keys?.p256dh ?? '', auth: j?.keys?.auth ?? '' }) : -1;
+      if (code === 0) toast.success('Aviso de teste enviado. Ele chega em até um minuto.');
+      else toast.error(`O aviso de teste não saiu (código ${code}). Desligue e ligue os avisos e tente de novo.`);
+    } catch {
+      toast.error('Não foi possível mandar o aviso de teste. Verifique a conexão.');
     } finally {
       setBusy(false);
     }
@@ -96,6 +124,11 @@ export function PushToggle() {
             <button type="button" className={state === 'on' ? 'btn btn-sm' : 'btn btn-sm btn-accent'} disabled={busy} onClick={state === 'on' ? turnOff : turnOn}>
               {state === 'on' ? 'Desligar avisos' : 'Ligar avisos'}
             </button>
+            {state === 'on' && (
+              <button type="button" className="btn btn-sm btn-accent" disabled={busy} onClick={test}>
+                Testar aviso
+              </button>
+            )}
           </div>
         </>
       )}

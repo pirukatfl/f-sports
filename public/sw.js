@@ -47,6 +47,8 @@ self.addEventListener('push', (e) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: m.url || 'jogo',
+      // Mesmo jogo = mesma tag: sem isto o segundo lembrete trocava o primeiro sem som nem vibração.
+      renotify: true,
       data: { url: m.url },
     }),
   );

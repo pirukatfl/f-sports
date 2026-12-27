@@ -25,7 +25,7 @@ async function sendToTeam(db: Db, teamId: string, pending: boolean, message: Pus
     await Promise.all(
       (data as Target[]).map(async (t) => {
         try {
-          await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, body, { TTL: 60 * 60 * 12 });
+          await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, body, { TTL: 60 * 60 * 12, urgency: 'high' });
           sent++;
         } catch (e) {
           const status = (e as { statusCode?: number }).statusCode;
@@ -62,4 +62,17 @@ export async function remindPending(db: Db, teamId: string): Promise<number> {
     .maybeSingle();
   if (!data) return 0;
   return sendToTeam(db, teamId, true, reminderPush(await teamName(db, teamId), teamId, data.starts_at as string, data.place as string));
+}
+
+/** Aviso de teste para um aparelho da própria pessoa. Devolve 0 se o serviço aceitou, ou o código da recusa (-1 = sem resposta). */
+export async function sendTest(target: Omit<Target, 'user_id'>): Promise<number> {
+  if (!PUBLIC_KEY || !PRIVATE_KEY) return -1;
+  try {
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? 'mailto:contato@f-sports.app', PUBLIC_KEY, PRIVATE_KEY);
+    const body = JSON.stringify({ title: 'F-sports: aviso de teste', body: 'Os avisos estão chegando neste aparelho.', url: '/perfil' });
+    await webpush.sendNotification({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, body, { TTL: 60, urgency: 'high' });
+    return 0;
+  } catch (e) {
+    return (e as { statusCode?: number }).statusCode ?? -1;
+  }
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { BLOCKED_PATH, isBlockedNow } from '@/lib/blocked';
 import { selfFitting } from '@/lib/fitting';
+import { sendTest } from '@/lib/push';
 import { createClient } from '@/lib/supabase/server';
 import { AVATAR_FILE } from '@/lib/avatar-image';
 import { cleanName } from '@/lib/profile';
@@ -173,4 +174,20 @@ export async function setInjured(on: boolean) {
 
   revalidatePath('/perfil');
   redirect(`/perfil?ok=${on ? 'pausa' : 'volta'}#conquistas`);
+}
+
+/** Manda um aviso de teste para este aparelho, só se ele está salvo na conta de quem chama (a RLS só mostra os próprios). */
+export async function testPush(target: { endpoint: string; p256dh: string; auth: string }): Promise<number> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login?next=/perfil');
+  if (await isBlockedNow(supabase)) redirect(BLOCKED_PATH);
+
+  const { endpoint, p256dh, auth } = target ?? {};
+  if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string' || !endpoint.startsWith('https://')) return -1;
+  const { data } = await supabase.from('push_subscriptions').select('endpoint').eq('endpoint', endpoint).maybeSingle();
+  if (!data) return -1;
+  return sendTest({ endpoint, p256dh, auth });
 }
