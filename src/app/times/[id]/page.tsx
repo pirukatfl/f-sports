@@ -60,7 +60,7 @@ import { readTeamRules } from '@/lib/rules-write';
 import { buildPayColumn, exemptKeepers, PaymentsReadError, readPayments, type PaymentsData } from '@/lib/payments-write';
 import { currentInvite, siteUrl } from '@/lib/invite';
 import { extraPositions, isUuid } from '@/lib/lineup';
-import { NO_MVP, NOTICE_LABEL, VOTE_UNTIL, crownedIds, monthOnTop, showNotice } from '@/lib/mvp';
+import { NO_MVP, crownedIds, monthOnTop } from '@/lib/mvp';
 import { readMvp } from '@/lib/mvp-write';
 import { buildSheet, fmt, mean, TEAM_NOTES, SOURCE_LABEL, type SheetData, type Skill } from '@/lib/ratings';
 import { readRecap } from '@/lib/recap-read';
@@ -437,14 +437,10 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          {/* D-12: lembrete nas duas abas até o voto sair (a action revalida a página). Só aqui: /times não mostra nada. */}
-          {mvp && showNotice(mvp) && (
-            <section className="section" style={{ gap: 'var(--gs)' }} aria-label="Votação do MVP">
-              <Link className="btn btn-accent btn-block" href={`${base}?ver=jogo#mvp`} style={{ minHeight: 44 }}>
-                {NOTICE_LABEL}
-              </Link>
-              <p className="small muted">{VOTE_UNTIL}</p>
-            </section>
+          {/* D-12: a votação fica no topo, nas duas abas, enquanto a pessoa pode votar (antes era um botão que rolava até
+              #mvp e, no celular, parava no lugar errado). Quem não pode votar vê o aviso dentro de #mvp. */}
+          {mvp?.game?.phase === 'open' && mvp.game.canVote && (
+            <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />
           )}
 
           <div className="section">
@@ -616,7 +612,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
               )}
               {/* O jogo do MVP vem só de readMvp: nunca de game, live ou playedId (depois da virada semanal seriam outro jogo). */}
               <div id="mvp">
-                {mvp?.game?.phase === 'open' && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
+                {mvp?.game?.phase === 'open' && !mvp.game.canVote && <MvpVote key={mvp.game.gameId} game={mvp.game} vote={voteMvp.bind(null, team.id)} />}
                 {mvp?.game?.phase === 'open' && mvp.game.canVote && given && (
                   <VibeRow key={`vibe-${mvp.game.gameId}`} people={mvp.game.candidates} given={given} save={setVibe.bind(null, team.id, mvp.game.gameId)} />
                 )}
