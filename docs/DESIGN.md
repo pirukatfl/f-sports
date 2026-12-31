@@ -57,6 +57,13 @@ Oito desenhos, só CSS: a classe do `.pitch` é a chave. `--pitch-line` (traços
 - Celular (até 639 px): o campinho fica em pé, o próprio gol embaixo atacando para cima (dois times: A embaixo, B em cima).
   `Pitch` só passa `--x` (ao longo do campo) e `--y` (de lado a lado); o CSS troca os eixos e redesenha os traços girados.
 
+## Página inicial (`/`, FS-18)
+Única tela com 3D (`three`, carregado só ali, depois da página; `src/lib/scene/`). Uma maquete da quadra de futsal com
+bonecos de blocos (arte própria) acompanha a rolagem: turma, link, respostas, sorteio e MVP. Fundo `--info-container`,
+cor chapada por face, sem sombra projetada ou névoa. Texto em HTML do servidor; sem WebGL, sem JavaScript ou com economia
+de dados fica a imagem de `public/inicio/`. Movimento reduzido: a cena salta de passo em passo. Mudou a cena, refaça as
+duas imagens.
+
 ## Voz
 - Direto, esportivo, brasileiro. Sentence case em títulos; CAIXA ALTA só em rótulos mono.
 - Termos fixos: **Time**, **Pelada**, **Autoavaliação**, **Média do time**, **Campinho**.
@@ -110,4 +117,4 @@ Feito com a skill impeccable (`animate`) e as skills do Emil Kowalski (`animate`
 
 Regras: tudo dentro de `prefers-reduced-motion: no-preference` (em `reduce`, toast e painel só aparecem); conteúdo nasce
 visível; só `transform`/`translate`/`scale`/`opacity`/`clip-path`; onda com teto de 10 passos e nunca nas vagas do
-campinho editável; nenhuma biblioteca. Guarda: `tests/motion-css.test.mjs`.
+campinho editável; nenhuma biblioteca de animação (`three` só desenha a maquete da página inicial). Guarda: `tests/motion-css.test.mjs`.
