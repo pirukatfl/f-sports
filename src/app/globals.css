@@ -1085,3 +1085,24 @@ div.spot, button.spot { min-width: 44px; }
   .step, .step-cover { min-height: calc(100svh - var(--bar)); align-items: center; padding: var(--gm) 0; }
   .step-cover .display { font-size: 60px; line-height: 62px; letter-spacing: -1.4px; }
 }
+
+/* Campinho em 3D (FS-19): a cena fica por cima do campinho de CSS, que segue ali (do servidor) como reserva e como medida. */
+.p3d { position: relative; }
+.p3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; pointer-events: none; transition: opacity var(--d-state) var(--ease-out); }
+.p3d[data-live] canvas { opacity: 1; }
+.p3d[data-live] > :not(canvas):not(.p3d-names) { visibility: hidden; }
+.p3d-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.p3d-name {
+  position: absolute; transform: translate(-50%, 2px); max-width: 76px; padding: 1px 6px; border-radius: 999px;
+  background: var(--on-surface); color: var(--surface-lowest, #fff); font-size: 12px; font-weight: 700; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.p3d-name.home { background: var(--team-home, #dc2626); color: #fff; }
+.p3d-name.away { background: var(--team-away, #1d6ef2); color: #fff; }
+.p3d-name b { margin-right: 4px; font-weight: 800; }
+/* Prévia do boneco ao escolher a foto do perfil. */
+.head-preview { position: relative; width: 132px; height: 168px; flex: none; border-radius: var(--r-xl); background: var(--info-container); overflow: hidden; }
+.head-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity var(--d-state) var(--ease-out); }
+.head-preview[data-live] canvas { opacity: 1; }
+.photo-tip { border-left: 4px solid var(--primary); padding: 8px 12px; background: var(--info-container); border-radius: 0 var(--r-lg) var(--r-lg) 0; }
+@media (prefers-reduced-motion: reduce) { .p3d canvas, .head-preview canvas { transition: none; } }
