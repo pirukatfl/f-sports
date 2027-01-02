@@ -1,19 +1,8 @@
+import { PARTIDA_ART as PARTIDA } from '@/lib/crown-art';
 import { Avatar } from './Avatar';
 
-// Coroa 16-bit do MVP (D-17): arte própria, desenhada célula a célula e emitida só como retângulos inteiros.
+// Coroa 16-bit do MVP (D-17): a da partida mora em `lib/crown-art.ts`.
 // o = contorno (tinta), g = ouro, s = ouro escuro, j = joia, . = vazio.
-const PARTIDA = [
-  '.......oo.......',
-  '......oggo......',
-  '.oo...oggo...oo.',
-  'oggo..oggo..oggo',
-  'ogggooggggoogggo',
-  'oggggggggggggggo',
-  'oggjjggjjggjjggo',
-  'oggjjggjjggjjggo',
-  'osssssssssssssso',
-  'oooooooooooooooo',
-];
 // A do mês é maior (D-16): cinco pontas.
 const MES = [
   '.........o.........',
