@@ -37,21 +37,35 @@ export async function loadImage(file: File): Promise<HTMLImageElement> {
   return img;
 }
 
+/** Como a foto é pintada: cor do fundo (o que sobra fora da foto ou atrás da pessoa) e, se pedido, a pessoa recortada. */
+export type Look = { bg: string; cutout: HTMLCanvasElement | null };
+export const BACKGROUNDS = ['#ffffff', '#dbeafe', '#fef3c7', '#dcfce7', '#e5e7eb'] as const;
+
+/** Pinta o recorte quadrado no contexto, na escala `size`. Usada na tela de ajuste e no arquivo final. */
+export function paint(ctx: CanvasRenderingContext2D, size: number, img: HTMLImageElement, crop: { sx: number; sy: number; s: number }, look: Look) {
+  ctx.fillStyle = look.bg;
+  ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const k = look.cutout ? look.cutout.width / img.naturalWidth : 1;
+  ctx.drawImage(look.cutout ?? img, crop.sx * k, crop.sy * k, crop.s * k, crop.s * k, 0, 0, size, size);
+}
+
 // Recorta o quadrado pedido (sem ele, o centro), reduz para 256×256 e recodifica. Só este blob é enviado:
 // o canvas descarta EXIF/GPS do arquivo original. Safari não codifica WebP no
 // canvas (devolve PNG), então cai para JPEG.
-export async function toAvatarBlob(img: HTMLImageElement, crop?: { sx: number; sy: number; s: number }): Promise<Blob> {
-  const { sx, sy, s } = crop ?? centerSquare(img.naturalWidth, img.naturalHeight);
+export async function toAvatarBlob(
+  img: HTMLImageElement,
+  crop?: { sx: number; sy: number; s: number },
+  look: Look = { bg: '#ffffff', cutout: null },
+): Promise<Blob> {
+  const c = crop ?? centerSquare(img.naturalWidth, img.naturalHeight);
   const canvas = document.createElement('canvas');
   canvas.width = AVATAR_SIZE;
   canvas.height = AVATAR_SIZE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, sx, sy, s, s, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+  paint(ctx, AVATAR_SIZE, img, c, look);
 
   const webp = await encode(canvas, 'image/webp');
   if (webp && webp.type === 'image/webp') return webp;
