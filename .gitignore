@@ -143,3 +143,6 @@ vite.config.ts.timestamp-*
 .vite/
 next-env.d.ts
 *.tsbuildinfo
+
+# Motor do detector de rosto, copiado no postinstall (scripts/copy-mediapipe.mjs)
+/public/mediapipe/vision_wasm_internal.*

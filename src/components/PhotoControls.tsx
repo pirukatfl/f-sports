@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
 import { HeadPreview } from '@/components/HeadPreview';
-import { AVATAR_FILE, checkFile, toAvatarBlob } from '@/lib/avatar-image';
+import { FaceCropper } from '@/components/FaceCropper';
+import { AVATAR_FILE, checkFile, loadImage, toAvatarBlob } from '@/lib/avatar-image';
+import { detectFace } from '@/lib/face-detect';
+import { cropAroundFace, type Crop } from '@/lib/face-crop';
 import { createClient } from '@/lib/supabase/client';
 
 /** Alvo de toque de 44px (UI-SPEC, "Exceções" da escala de espaçamento). */
@@ -38,6 +41,9 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
   // Foto escolhida e ainda não enviada: o boneco mostra como ela fica antes de gravar.
   const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
   const preview = pending?.url ?? null;
+  // Foto recém-escolhida no ajuste do recorte, antes de virar `pending`.
+  const [editing, setEditing] = useState<{ img: HTMLImageElement; crop: Crop; found: boolean } | null>(null);
+  const [finding, setFinding] = useState(false);
   const [busy, setBusy] = useState<'idle' | 'upload' | 'remove'>('idle');
   const toast = useToast();
 
@@ -46,7 +52,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
   const keepRef = useRef<HTMLButtonElement>(null);
   const cancelled = useRef(false);
 
-  const idle = busy === 'idle';
+  const idle = busy === 'idle' && !finding;
 
   // Foco em "Manter foto" ao abrir a confirmação; volta para "Remover foto" ao cancelar.
   useEffect(() => {
@@ -91,16 +97,36 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       return;
     }
 
-    let blob: Blob;
+    setFinding(true);
     try {
-      blob = await toAvatarBlob(file);
+      const img = await loadImage(file);
+      const face = await detectFace(img);
+      setEditing((old) => {
+        if (old) URL.revokeObjectURL(old.img.src);
+        return { img, crop: cropAroundFace(img.naturalWidth, img.naturalHeight, face), found: !!face };
+      });
     } catch {
       toast.warning('Não deu para ler essa imagem. Tente outra foto.');
-      return;
+    } finally {
+      setFinding(false);
     }
+  }
 
-    if (pending) URL.revokeObjectURL(pending.url);
-    setPending({ blob, url: URL.createObjectURL(blob) });
+  function closeEditor() {
+    if (editing) URL.revokeObjectURL(editing.img.src);
+    setEditing(null);
+  }
+
+  async function confirmCrop(crop: Crop) {
+    if (!editing) return;
+    try {
+      const blob = await toAvatarBlob(editing.img, crop);
+      if (pending) URL.revokeObjectURL(pending.url);
+      setPending({ blob, url: URL.createObjectURL(blob) });
+      closeEditor();
+    } catch {
+      toast.warning('Não deu para ler essa imagem. Tente outra foto.');
+    }
   }
 
   function discard() {
@@ -142,13 +168,15 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
         <strong>Use uma foto do seu rosto, de frente.</strong>
         <span className="muted">Ela aparece na cabeça do seu boneco no campinho, nas escalações e nos sorteios. Foto de longe ou de corpo inteiro fica pequena demais.</span>
       </div>
+      {editing && <FaceCropper img={editing.img} initial={editing.crop} found={editing.found} busy={false} onConfirm={confirmCrop} onCancel={closeEditor} />}
+      {finding && <p role="status" className="muted">Procurando o seu rosto na foto…</p>}
       <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap', alignItems: 'center' }}>
         <HeadPreview photo={preview ?? avatarUrl} />
         <div className="stack-xs" style={{ minWidth: 0 }}>
           <span className="label">{pending ? 'Assim você vai ficar' : 'Seu boneco'}</span>
           {pending ? (
             <>
-              <span className="muted">Gostou? Se o rosto não aparece bem, escolha outra foto.</span>
+              <span className="muted">Gostou? Se o rosto não aparece bem, escolha outra foto ou ajuste o recorte.</span>
               <div className="row">
                 <button type="button" className="btn btn-sm btn-primary" style={TALL} disabled={!idle} onClick={upload}>
                   {busy === 'upload' ? 'Enviando…' : 'Usar esta foto'}
@@ -212,7 +240,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
           )}
         </div>
       )}
-      <p className="muted">JPG, PNG ou WebP até 5 MB. A foto é cortada em quadrado.</p>
+      <p className="muted">JPG, PNG ou WebP até 5 MB. Achamos o seu rosto e cortamos em quadrado; você ajusta se quiser.</p>
       <p role="status" aria-live="polite" className="muted">
         {busy === 'upload' ? 'Enviando foto…' : ''}
       </p>
