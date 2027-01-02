@@ -152,6 +152,7 @@ export function LineupBoard({
   // Arraste em salvamento: o React volta para null quando a transição termina, com sucesso ou erro.
   const [moving, setMoving] = useOptimistic<{ id: string; slot: number | null } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
   const rosterHeadRef = useRef<HTMLDivElement>(null);
   // Com um sorteio na tela o campinho é o dele: o da escalação se esconde, e o elenco abaixo continua.
@@ -164,9 +165,12 @@ export function LineupBoard({
   // Derivado a cada render: as props revalidadas trazem os valores novos; quem saiu do time fecha o painel.
   const sel = players.find((p) => p.user_id === selected);
 
-  // Ao abrir a seleção, o foco vai para o nome no painel.
+  // Ao abrir a seleção, as informações do jogador abrem num modal (<dialog> nativo: prende o foco e fecha com Esc).
   useEffect(() => {
-    if (selected) titleRef.current?.focus();
+    if (!selected) return;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    titleRef.current?.focus();
   }, [selected]);
 
   // Botões desabilitados perdem o foco durante o salvamento: depois de uma troca pelo campinho, volta para o slot tocado.
@@ -500,7 +504,8 @@ export function LineupBoard({
       </div>
 
       {sel && (
-        <section className="picker" role="region" aria-label={`Escalar ${sel.name}`}>
+        <dialog ref={dialogRef} className="media-dialog" aria-label={`Escalar ${sel.name}`} onClose={() => closeRef.current()}>
+        <div className="picker picker-in">
           <div className="row between" style={{ flexWrap: 'nowrap' }}>
             <div className="row">
               {sel.crown ? (
@@ -704,7 +709,8 @@ export function LineupBoard({
               />
             </div>
           )}
-        </section>
+        </div>
+        </dialog>
       )}
 
       {/* No body: dentro do campinho o transform e o overflow deslocariam e cortariam o fantasma. */}
