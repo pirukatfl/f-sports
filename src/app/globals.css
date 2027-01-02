@@ -1068,9 +1068,9 @@ div.spot, button.spot { min-width: 44px; }
 
 .home-more, .home-end { padding: var(--section) var(--gm); width: 100%; max-width: 960px; margin-inline: auto; }
 .home-more { display: flex; flex-direction: column; gap: var(--gl); }
-.home-more dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: var(--gxl); }
-.home-more dl > div { padding-block: var(--gm); border-top: 1px solid var(--on-surface); }
-.home-more dd { margin-top: var(--gx); }
+.home-group { display: flex; flex-direction: column; gap: var(--gs); padding-top: var(--gm); border-top: 1px solid var(--on-surface); }
+.home-group dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gm) var(--gxl); }
+.home-group dd { margin-top: var(--gx); }
 .home-end { display: flex; flex-direction: column; align-items: center; gap: var(--gl); text-align: center; border-top: 1px solid var(--outline-variant); }
 .home-end .home-actions { max-width: 480px; }
 

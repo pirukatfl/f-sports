@@ -10,11 +10,50 @@ const STEPS = [
   { title: 'Jogue e eleja o MVP', text: 'Marque o placar e os gols. Depois do jogo cada um vota no melhor, e a coroa fica com ele até a próxima pelada.' },
 ];
 
-const MORE = [
-  { title: 'Quem pagou', text: 'Por jogo ou por mês, com a chave Pix do time à mão de todos.' },
-  { title: 'Notas da turma', text: 'Os colegas avaliam suas habilidades e a média vale dentro do time.' },
-  { title: 'Cartão do jogador', text: 'Sua foto, número, nota e pontos fortes numa imagem para baixar.' },
-  { title: 'Artilharia e conquistas', text: 'Gols, presença e sequência contam ao longo da temporada.' },
+// Tudo o que o app faz, na ordem da semana. Só o que está ligado em produção (o Instagram ainda não).
+const FEATURES: { title: string; items: [string, string][] }[] = [
+  {
+    title: 'O time',
+    items: [
+      ['Convite por link', 'Quem recebe entra no time, sem você cadastrar ninguém.'],
+      ['Perfil com foto', 'Nome, foto, posições e o escudo do time do coração.'],
+      ['Escalação no campinho', 'Titulares e banco na formação do esporte, como no futebol 16-bit.'],
+      ['Futsal e outros esportes', 'Cada time escolhe o esporte e ganha a quadra ou o campo dele.'],
+      ['Quem ajuda a cuidar', 'O dono escolhe administradores para tocar o dia a dia.'],
+      ['Pagamentos', 'Quem administra marca quem pagou, por jogo ou por mês. A chave Pix fica no time.'],
+    ],
+  },
+  {
+    title: 'Antes do jogo',
+    items: [
+      ['Lista de presença', 'Linha ou gol, com espera quando lota. A lista sai pronta para o grupo.'],
+      ['Jogo semanal', 'Passou o jogo, o da semana seguinte já abre.'],
+      ['Local no mapa', 'O pino abre direto no aplicativo de mapas.'],
+      ['Lembretes no celular', 'O aviso do jogo chega para quem liga as notificações.'],
+      ['Convidado sem conta', 'Um link para quem vai só hoje confirmar presença.'],
+      ['Regras da pelada', 'Prioridade do mensalista, prazo para desistir e registro de faltas.'],
+    ],
+  },
+  {
+    title: 'No dia',
+    items: [
+      ['Sorteio equilibrado', 'Dois times com reservas, ajuste com o dedo e cartaz para baixar.'],
+      ['Clássico', 'No jogo clássico, cada torcida cai no time do seu clube.'],
+      ['Noite de pelada', 'Vários times revezando, com relógio e regra de quem fica.'],
+      ['Placar e gols', 'Marque o placar, quem fez o gol e quem deu o passe.'],
+    ],
+  },
+  {
+    title: 'Depois do jogo',
+    items: [
+      ['MVP', 'Voto secreto depois da partida, e o destaque de cada mês.'],
+      ['Notas da turma', 'Autoavaliação e nota dos colegas em cada habilidade.'],
+      ['Cartão do jogador', 'Foto, número, nota e pontos fortes numa imagem para baixar.'],
+      ['Artilharia e presença', 'Quem mais marca e quem mais aparece.'],
+      ['Conquistas e retrospectiva', 'A temporada contada para cada um e para o time.'],
+      ['Fotos e vídeos', 'Um álbum só do time.'],
+    ],
+  },
 ];
 
 /** Porta de entrada (D-01). Com login, segue para o time como sempre; `?auto=1` pula a lista de quem tem um time só.
@@ -58,15 +97,21 @@ export default async function Home() {
           ))}
         </HomeStory>
         <section className="home-more">
-          <h2 className="headline">E o resto da semana também</h2>
-          <dl>
-            {MORE.map((m) => (
-              <div key={m.title}>
-                <dt className="headline-md">{m.title}</dt>
-                <dd className="muted">{m.text}</dd>
-              </div>
-            ))}
-          </dl>
+          <h2 className="headline">Tudo o que o app faz</h2>
+          {FEATURES.map((g) => (
+            <div key={g.title} className="home-group">
+              <h3 className="headline-md">{g.title}</h3>
+              <dl>
+                {g.items.map(([name, text]) => (
+                  <div key={name}>
+                    <dt className="label-lg">{name}</dt>
+                    <dd className="muted">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+          <p className="muted">Funciona no navegador e pode ser instalado no celular como aplicativo.</p>
         </section>
         <section className="home-end">
           <h2 className="display">Chama a turma.</h2>
