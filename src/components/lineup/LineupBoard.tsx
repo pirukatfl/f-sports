@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { shapeOf } from '@/lib/courts';
 import { createPortal } from 'react-dom';
+import { Pitch3D, benchSpot } from '@/components/Pitch3D';
 import { Avatar } from '@/components/Avatar';
 import { CROWN_LABEL, Crown, Crowned } from '@/components/Crown';
 import { Pitch } from '@/components/Pitch';
@@ -453,6 +454,7 @@ export function LineupBoard({
           <div className="field-side">
           <div className="stack-xs">
             <span className="label muted">{`Banco de reservas · ${bench.length} de ${players.length}`}</span>
+              <Pitch3D shape={sport.shape} two={false} bench interactive spots={bench.map((p) => benchSpot({ id: p.user_id, name: p.name, photo: p.avatar_url, crown: p.crown, tag: p.number != null ? String(p.number).padStart(2, '0') : null }))}>
             <div className={`bench ${shapeOf(sport.shape)}${over === 'banco' ? ' over' : ''}`} data-drop="banco">
               {bench.length === 0 && <span className="muted">Todo o elenco está escalado. Arraste alguém para cá para mandar para o banco.</span>}
               {bench.map((p) => {
@@ -481,6 +483,7 @@ export function LineupBoard({
                 );
               })}
             </div>
+              </Pitch3D>
           </div>
           </div>
           </div>

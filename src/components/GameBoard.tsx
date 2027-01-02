@@ -48,6 +48,7 @@ import { alsoPlays } from '@/lib/lineup';
 import { fmt } from '@/lib/ratings';
 import type { Player, SportConfig } from '@/lib/types';
 import { AnswerMark } from './AnswerMark';
+import { Pitch3D, benchSpot } from '@/components/Pitch3D';
 import { Avatar } from './Avatar';
 import { ConfirmInline } from './ConfirmInline';
 import { GameForm } from './GameForm';
@@ -473,6 +474,7 @@ export function GameBoard({
             return (
               <div className="stack-xs">
                 <span className="label muted num">{`Reservas confirmados · ${reservas.length}`}</span>
+                <Pitch3D shape={sport.shape} two={false} bench spots={reservas.map((p) => benchSpot({ id: p.user_id, name: p.name, photo: p.avatar_url, crown: p.crown }))}>
                 <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Reservas confirmados">
                   {reservas.map((p) => (
                     <div
@@ -489,6 +491,7 @@ export function GameBoard({
                     </div>
                   ))}
                 </div>
+                </Pitch3D>
               </div>
             );
           })()}

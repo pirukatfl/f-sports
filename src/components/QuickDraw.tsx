@@ -6,6 +6,7 @@ import type { Player } from '@/lib/types';
 import { MAX_PER_TEAM, MAX_TEAMS, MIN_TEAMS, QUICK_SPORTS, SAVE_KEY, parseNames, parseSaved, quickDraw, quickIssue, quickLines, quickShareText, type QuickPlayer, type QuickResult, type QuickSport } from '@/lib/quick-draw';
 import { shapeOf } from '@/lib/courts';
 import { firstName } from '@/lib/lineup';
+import { Pitch3D, benchSpot } from '@/components/Pitch3D';
 import { Avatar } from './Avatar';
 import { Pitch } from './Pitch';
 import { ShareButton } from './ShareButton';
@@ -25,6 +26,7 @@ function Bench({ sport, people }: { sport: QuickSport; people: { name: string; t
   return (
     <div className="stack-xs">
       <span className="label muted num">{`Banco de reservas · ${people.length}`}</span>
+      <Pitch3D shape={sport.shape} two={false} bench spots={people.map((p, i) => benchSpot({ id: `${i}${p.name}`, name: p.name, photo: null, side: p.tag === 2 ? 'away' : p.tag === 1 ? 'home' : 'solo' }))}>
       <div className={`bench ${shapeOf(sport.shape)}`} role="list" aria-label="Banco de reservas">
         {people.map((p, i) => (
           <div key={i} role="listitem" className="spot" aria-label={p.tag ? `${p.name}, banco do Time ${p.tag}` : p.name}>
@@ -36,6 +38,7 @@ function Bench({ sport, people }: { sport: QuickSport; people: { name: string; t
           </div>
         ))}
       </div>
+      </Pitch3D>
     </div>
   );
 }
