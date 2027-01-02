@@ -178,11 +178,13 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
   circle.rotateX(-Math.PI / 2);
   const turning: Group[] = [];
   const feet: Vector3[] = [];
+  const chests: Vector3[] = [];
   opts.figures.forEach((f, i) => {
     const [x, z] = worldOf(f.x, f.y, size);
     if (f.vacant) {
       k.add(scene, circle, k.basic(colors.line), x, 0.02, z).scale.setScalar(0.7);
       feet.push(new Vector3(x, 0, z));
+      chests.push(new Vector3(x, 0.4, z));
       return;
     }
     const shirt = f.side === 'away' ? SHIRT.away : shape === 'volei' || shape === 'basquete' ? SHIRT.soloAlt : SHIRT.home;
@@ -198,6 +200,7 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
       scene.add(c);
     }
     feet.push(new Vector3(x, 0, z));
+    chests.push(new Vector3(x, 1.5, z));
   });
 
   let width = 1;
@@ -207,9 +210,9 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
 
   function frame() {
     // Em tela de retrato o campo entra "em pé", como no campinho de CSS: o ataque sobe.
-    const portrait = width / height < 1;
+    const portrait = true; // o campinho do app é sempre em pé (o ataque sobe), em qualquer tela
     const yaw = portrait ? -Math.PI / 2 : 0;
-    const pitch = portrait ? 0.78 : 0.7;
+    const pitch = 0.78;
     // Os bonecos encaram a câmera: é a cara (a foto) que a pessoa quer ver.
     for (const g of turning) g.rotation.y = portrait ? -Math.PI / 2 : 0.12;
     const dir = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -239,6 +242,14 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
       return { left: ((corner.x + 1) / 2) * width, top: ((1 - corner.y) / 2) * height };
     });
   }
+  /** Onde ficam os botões das vagas (campinho editável): no peito de cada boneco, na tela. */
+  function anchors() {
+    camera.updateMatrixWorld();
+    return chests.map((p) => {
+      corner.copy(p).project(camera);
+      return { left: ((corner.x + 1) / 2) * width, top: ((1 - corner.y) / 2) * height };
+    });
+  }
   let onDraw: (() => void) | null = null;
   function redraw() {
     frame();
@@ -256,6 +267,7 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
       redraw();
     },
     labels,
+    anchors,
     onDraw(fn: () => void) { onDraw = fn; },
     dispose() {
       k.dispose();

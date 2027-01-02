@@ -71,6 +71,9 @@ export function Pitch({
     name: p ? firstName(p.name) : '',
     tag: !p ? null : badge === 'score' ? fmt(p.overall) : p.number != null ? String(p.number).padStart(2, '0') : null,
   });
+  const liveEdit = (node: React.ReactNode, spots3d: Spot3D[]) => (
+    <Pitch3D shape={court} two={two} spots={spots3d} interactive>{node}</Pitch3D>
+  );
   const live = (node: React.ReactNode, spots3d: Spot3D[]) =>
     spots3d.some((s) => !s.vacant) ? <Pitch3D shape={court} two={two} spots={spots3d}>{node}</Pitch3D> : node;
   // Sigla sugerida da vaga ou, sem sugestão, o número da vaga.
@@ -221,16 +224,20 @@ export function Pitch({
   // Com botões dentro, role="img" os esconderia de leitores de tela: no modo editável vira grupo.
   if (editable && duo) {
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
-    return (
+    return liveEdit(
       <div className="pitch-scroll">
         <div className={`pitch duo dense ${court}${enter ? ' enter' : ''}`} style={size} role="group" aria-label="Campinho: Time A e Time B">
           {body}
         </div>
-      </div>
+      </div>,
+      layout.map(({ key, at, color }) => spot3d(at, bySlot.get(key), color ?? 'solo')),
     );
   }
   return editable ? (
-    <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>
+    liveEdit(
+      <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>,
+      layout.map(({ key, at }) => spot3d(at, bySlot.get(key), 'solo')),
+    )
   ) : (
     live(
       <div className={cls} style={style} role="img" aria-label={label ?? pitchLabel(lines, goalkeeper)}>{body}</div>,

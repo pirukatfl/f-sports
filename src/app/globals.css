@@ -1127,7 +1127,7 @@ body:has(> .frame.narrow) { background: var(--info-container); }
 .p3d { position: relative; }
 .p3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; pointer-events: none; transition: opacity var(--d-state) var(--ease-out); }
 .p3d[data-live] canvas { opacity: 1; }
-.p3d[data-live] > :not(canvas):not(.p3d-names) { visibility: hidden; }
+.p3d:not(.edit)[data-live] > :not(canvas):not(.p3d-names) { visibility: hidden; }
 .p3d-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .p3d-name {
   position: absolute; transform: translate(-50%, 2px); max-width: 76px; padding: 1px 6px; border-radius: 999px;
@@ -1143,3 +1143,15 @@ body:has(> .frame.narrow) { background: var(--info-container); }
 .head-preview[data-live] canvas { opacity: 1; }
 .photo-tip { border-left: 4px solid var(--primary); padding: 8px 12px; background: var(--info-container); border-radius: 0 var(--r-lg) var(--r-lg) 0; }
 @media (prefers-reduced-motion: reduce) { .p3d canvas, .head-preview canvas { transition: none; } }
+
+/* Campinho editável em 3D (FS-19): o campo de CSS fica transparente e só as vagas (botões) seguem por cima da cena,
+   cada uma no peito do boneco. A foto, o número e a coroa são da cena; o nome, a seleção e o arraste seguem em CSS. */
+.p3d.edit[data-live] .pitch { background: transparent; border-color: transparent; --pitch-ring: transparent; }
+.p3d.edit[data-live] .pitch .line { display: none; }
+.p3d.edit[data-live] .spot:not(.empty) .dot { background: transparent; border-color: transparent; }
+.p3d.edit[data-live] .spot .dot.face > * { opacity: 0; }
+.p3d.edit[data-live] .spot:not(.empty) .name { transform: translateY(36px); }
+.p3d.edit[data-live] .pitch .spot { animation: none; }
+/* Informações do jogador na escalação: num modal (<dialog>), com o mesmo painel de antes dentro. */
+.picker-in { animation: none; position: static; inset: auto; z-index: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; padding: 0; background: none; }
+.picker-in::before { content: none; }
