@@ -24,34 +24,38 @@ function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
 }
 
-// Recorta o centro, reduz para 256×256 e recodifica. Só este blob é enviado:
+// Decodifica o arquivo escolhido. Quem chama devolve a URL com `URL.revokeObjectURL(img.src)`.
+export async function loadImage(file: File): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try {
+    await img.decode();
+  } catch (e) {
+    URL.revokeObjectURL(img.src);
+    throw e;
+  }
+  return img;
+}
+
+// Recorta o quadrado pedido (sem ele, o centro), reduz para 256×256 e recodifica. Só este blob é enviado:
 // o canvas descarta EXIF/GPS do arquivo original. Safari não codifica WebP no
 // canvas (devolve PNG), então cai para JPEG.
-export async function toAvatarBlob(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
+export async function toAvatarBlob(img: HTMLImageElement, crop?: { sx: number; sy: number; s: number }): Promise<Blob> {
+  const { sx, sy, s } = crop ?? centerSquare(img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = AVATAR_SIZE;
+  canvas.height = AVATAR_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, s, s, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
 
-    const { sx, sy, s } = centerSquare(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement('canvas');
-    canvas.width = AVATAR_SIZE;
-    canvas.height = AVATAR_SIZE;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('canvas');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, sx, sy, s, s, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-
-    const webp = await encode(canvas, 'image/webp');
-    if (webp && webp.type === 'image/webp') return webp;
-    const jpeg = await encode(canvas, 'image/jpeg');
-    if (jpeg && jpeg.type === 'image/jpeg') return jpeg;
-    throw new Error('encode');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const webp = await encode(canvas, 'image/webp');
+  if (webp && webp.type === 'image/webp') return webp;
+  const jpeg = await encode(canvas, 'image/jpeg');
+  if (jpeg && jpeg.type === 'image/jpeg') return jpeg;
+  throw new Error('encode');
 }
