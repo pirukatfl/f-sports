@@ -3,7 +3,7 @@
 import type { FaceBox } from '@/lib/face-crop';
 
 type Mask = { width: number; height: number; getAsFloat32Array: () => Float32Array };
-type Segmenter = { segment: (img: HTMLCanvasElement) => { confidenceMasks?: Mask[]; close?: () => void } };
+type Segmenter = { close?: () => void; segment: (img: HTMLCanvasElement) => { confidenceMasks?: Mask[]; close?: () => void } };
 let loading: Promise<Segmenter> | null = null;
 
 /** Maior lado da foto que vai para o recorte de fundo. O modelo trabalha em 256 px; acima disso só pesa. */
@@ -33,8 +33,9 @@ const smooth = (v: number) => {
 /** Tira o fundo: devolve a foto (até 1024 px) com a pessoa opaca e o resto transparente, ou null se não deu.
  *  `face` (ou o centro da foto) diz qual região é a pessoa, porque a máscara do modelo não traz a ordem das classes. */
 export async function removeBackground(img: HTMLImageElement, face: FaceBox | null): Promise<HTMLCanvasElement | null> {
+  let seg: Segmenter | null = null;
   try {
-    const seg = await load();
+    seg = await load();
     const k = Math.min(1, WORK / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k));
     const h = Math.max(1, Math.round(img.naturalHeight * k));
@@ -68,5 +69,9 @@ export async function removeBackground(img: HTMLImageElement, face: FaceBox | nu
     return canvas;
   } catch {
     return null;
+  } finally {
+    // Libera o contexto WebGL e a memória do modelo: a prévia 3D do boneco precisa do contexto dela.
+    seg?.close?.();
+    loading = null;
   }
 }

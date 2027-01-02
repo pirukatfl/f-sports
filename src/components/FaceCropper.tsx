@@ -7,6 +7,29 @@ import { clampCrop, MIN_ZOOM_SIDE, zoomCrop, type Crop, type FaceBox } from '@/l
 
 const VIEW = 256;
 
+/** Guias só da tela de ajuste (não vão para a foto): borda do quadrado, círculo de como aparece nas listas e cruz no centro. */
+function guides(ctx: CanvasRenderingContext2D) {
+  const c = VIEW / 2;
+  const draw = (color: string, width: number, fn: () => void) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    fn();
+    ctx.stroke();
+  };
+  // Cada traço vai em branco por cima de um escuro, para aparecer em qualquer fundo.
+  for (const [color, width] of [['rgba(15,23,42,0.85)', 4], ['#ffffff', 2]] as const) {
+    draw(color, width, () => ctx.rect(1, 1, VIEW - 2, VIEW - 2));
+    draw(color, width === 4 ? 3 : 1.5, () => ctx.arc(c, c, c - 6, 0, Math.PI * 2));
+    draw(color, width === 4 ? 3 : 1.5, () => {
+      ctx.moveTo(c - 10, c);
+      ctx.lineTo(c + 10, c);
+      ctx.moveTo(c, c - 10);
+      ctx.lineTo(c, c + 10);
+    });
+  }
+}
+
 type Props = {
   img: HTMLImageElement;
   /** Recorte de partida (o automático, em torno do rosto). */
@@ -37,7 +60,9 @@ export function FaceCropper({ img, initial, face, busy, onConfirm, onCancel }: P
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
-    if (ctx) paint(ctx, VIEW, img, crop, look);
+    if (!ctx) return;
+    paint(ctx, VIEW, img, crop, look);
+    guides(ctx);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [img, crop, bg, noBg, cutout]);
 
@@ -79,7 +104,7 @@ export function FaceCropper({ img, initial, face, busy, onConfirm, onCancel }: P
   return (
     <div className="stack-xs" role="group" aria-label="Ajustar o recorte da foto">
       <span className="muted">
-        {face ? 'Achamos o seu rosto. Arraste a foto para qualquer lado e aproxime, se precisar.' : 'Não achamos um rosto. Arraste a foto até o rosto ficar no meio e aproxime.'}
+        {face ? 'Achamos o seu rosto. Arraste a foto para qualquer lado e aproxime, se precisar. O rosto deve ficar dentro do círculo, perto da cruz.' : 'Não achamos um rosto. Arraste a foto até o rosto ficar no meio e aproxime.'}
       </span>
       <canvas
         ref={canvas}

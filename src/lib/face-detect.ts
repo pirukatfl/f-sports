@@ -2,7 +2,7 @@
 
 import { pickFace, type FaceBox } from '@/lib/face-crop';
 
-type Detector = { detect: (img: HTMLImageElement) => { detections: { boundingBox?: { originX: number; originY: number; width: number; height: number } }[] } };
+type Detector = { close?: () => void; detect: (img: HTMLImageElement) => { detections: { boundingBox?: { originX: number; originY: number; width: number; height: number } }[] } };
 let loading: Promise<Detector> | null = null;
 
 /** Carrega o detector só na primeira vez (o motor pesa uns 14 MB e fica em /mediapipe, no nosso próprio servidor).
@@ -23,15 +23,20 @@ function load(): Promise<Detector> {
   return loading;
 }
 
-/** Acha o rosto principal da foto. Qualquer falha devolve null e o recorte cai no centro, com ajuste manual. */
+/** Acha o rosto principal da foto. Qualquer falha devolve null e o recorte cai no centro, com ajuste manual.
+ *  Fecha o detector ao terminar: no celular, cada tarefa do MediaPipe segura um contexto WebGL e memória, e a prévia 3D precisa do dela. */
 export async function detectFace(img: HTMLImageElement): Promise<FaceBox | null> {
+  let d: Detector | null = null;
   try {
-    const d = await load();
+    d = await load();
     const faces = d.detect(img).detections.flatMap((x) =>
       x.boundingBox ? [{ x: x.boundingBox.originX, y: x.boundingBox.originY, w: x.boundingBox.width, h: x.boundingBox.height }] : [],
     );
     return pickFace(faces);
   } catch {
     return null;
+  } finally {
+    d?.close?.();
+    loading = null;
   }
 }
