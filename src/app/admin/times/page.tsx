@@ -19,7 +19,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
       <TopBar />
       <main className="workspace">
         <div className="main">
-          <section className="section strong tinted roomy">
+          <section className="section hero roomy">
             <div className="stack-xs">
               <span className="label muted">Admin // Times</span>
               <h1 className="headline">Times</h1>

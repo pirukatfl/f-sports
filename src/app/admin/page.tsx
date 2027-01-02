@@ -52,7 +52,7 @@ export default async function AdminPage() {
       <TopBar />
       <main className="workspace w-8-4">
         <div className="main">
-          <section className="section strong tinted roomy">
+          <section className="section hero roomy">
             <div className="stack-xs">
               <span className="label muted">Admin // Esportes ({pad(sports.length)})</span>
               <h1 className="headline">Esportes</h1>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LEGAL_PAGES, legalReady } from '@/lib/legal';
 import { Flash } from '@/components/Flash';
-import { Pitch } from '@/components/Pitch';
+import { Maquete } from '@/components/Maquete';
 import { loginFlash } from '@/lib/login';
 import { signIn, signInWithGoogle, signUp } from './actions';
 
@@ -36,11 +36,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <div className="frame">
       <header className="topbar">
         <span className="brand label-lg">F-sports</span>
-        <span className="wide label muted">Futsal semanal</span>
-        <span className="wide label muted">Times &amp; escalação</span>
-        <span className="wide label muted">Auto vs média</span>
-        <Link href="/sorteio" className="wide label-lg">Sorteio</Link>
-        <span className="label muted">Acesso</span>
+        <Link href="/sorteio" className="label-lg">Sorteio</Link>
       </header>
 
       <main className="workspace w-5-7">
@@ -107,15 +103,8 @@ export default async function LoginPage({ searchParams }: Props) {
           )}
         </section>
 
-        <section style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface-container)' }}>
-          <div className="plate">
-            <span className="cap tl label muted">Campinho</span>
-            <span className="cap tr label muted">5 contra 5</span>
-            <span className="cap bl label muted">Notas: 40–99</span>
-            <span className="cap br label accent">Toda semana</span>
-            {/* Ilustração da tela de entrada (sem time nem esporte carregado): o desenho do futsal, 5v5 na quadra. */}
-            <Pitch lines={[1, 2, 1]} goalkeeper shape="quadra" suggest={{}} players={[]} enter />
-          </div>
+        <section className="entrada">
+          <Maquete larga />
           <div className="index">
             <div>
               <span className="label accent">Autoavaliação</span>

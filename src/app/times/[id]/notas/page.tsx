@@ -60,7 +60,7 @@ export default async function TeamNotesPage({ params, searchParams }: Props) {
     <div className="frame">
       <TopBar current="campinho" teamHref={base} />
       <main className="grow">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <div>
               <Link className="btn btn-sm" style={{ minHeight: 44 }} href={picked ? `${base}/notas` : base}>

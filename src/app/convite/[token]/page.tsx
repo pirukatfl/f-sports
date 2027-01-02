@@ -1,3 +1,4 @@
+import { Maquete } from '@/components/Maquete';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/Flash';
@@ -69,6 +70,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <span className="brand label-lg">F-sports</span>
         <span className="label muted">Convite de time</span>
       </header>
+      <Maquete />
       <main className="section grow" style={{ justifyContent: 'space-between', gap: 'var(--gl)' }}>
         <div className="stack cascade" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
           <span className="label accent">{invalid ? 'Convite' : 'Você foi convidado'}</span>

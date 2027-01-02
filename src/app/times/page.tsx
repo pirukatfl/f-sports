@@ -98,7 +98,7 @@ export default async function TeamsPage({ searchParams }: Props) {
       <TopBar current="times" />
       <main className="workspace w-8-4">
         <div className="main">
-          <div className="section strong tinted roomy">
+          <div className="section hero roomy">
             <div className="stack-xs">
               <span className="label accent">Seus times ({teams?.length ?? 0})</span>
               <h1 className="headline">Meus times</h1>

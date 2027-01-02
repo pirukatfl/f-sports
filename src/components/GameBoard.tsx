@@ -268,8 +268,7 @@ export function GameBoard({
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       {live && manage && editing === live.game_id ? (
-        // Sozinha aqui dentro, a seção do formulário perde a linha de baixo (.section:last-child).
-        <div ref={gameRef} style={{ borderBottom: '1px solid var(--on-surface)' }}>
+        <div ref={gameRef}>
           <GameForm
             key={`editar-${live.game_id}`}
             last={live}

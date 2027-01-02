@@ -7,7 +7,7 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
         <span className="label muted" role="status">Carregando…</span>
       </header>
       <main className="grow" aria-hidden="true">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="bone" style={{ width: 120, height: 14 }} />
           <div className="bone" style={{ width: '60%', maxWidth: 360, height: 32 }} />
         </section>

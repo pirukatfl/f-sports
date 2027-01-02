@@ -94,7 +94,7 @@ export default async function SportEditorPage({ params, searchParams }: Props) {
     <div className="frame">
       <TopBar />
       <main className="grow">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="stack" style={{ maxWidth: 640, width: '100%' }}>
             <div>
               <Link className="btn btn-sm" href="/admin">

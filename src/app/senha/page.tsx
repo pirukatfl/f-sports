@@ -1,3 +1,4 @@
+import { Maquete } from '@/components/Maquete';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/Flash';
@@ -18,6 +19,7 @@ export default async function ForgotPasswordPage({ searchParams }: Props) {
         <Link href="/" className="brand label-lg">F-sports</Link>
         <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="label-lg">Entrar</Link>
       </header>
+      <Maquete />
       <main className="section roomy grow">
         <h1 className="headline">Esqueci minha senha</h1>
         <p className="muted">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>

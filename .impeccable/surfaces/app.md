@@ -2,6 +2,7 @@
 
 - **Modo:** Operate (elenco, escalação, jogo, sorteio, perfil, avaliar, /admin). `/login` e `/convite`: porta de entrada.
 - **Mundo:** "f-sport Tactical Spec" (`docs/DESIGN.md`): plano, sem sombra/gradiente/blur; ficha técnica + futebol 16-bit.
+- **Visual (FS-20):** o da página inicial: fundo azul claro, cartões brancos contornados, título grande solto (`docs/DESIGN.md`).
 - **Tese de movimento:** as coisas encaixam com energia, como num menu de jogo 16-bit. Decidido, com sobra no encaixe.
   (Mais forte a pedido do responsável em 2026-12-19: D-12 da fase 6.)
 - **Momentos autorais (dois):** o sorteio entra em campo (jogadores pousam nas vagas em onda; só no sorteio novo) e a revelação do MVP (a coroa pixel pousa na foto, confetes caem ~2 s e param, alguns ficam parados em volta da foto; a cada vez que o cartão aparece).

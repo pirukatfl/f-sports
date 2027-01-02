@@ -154,7 +154,7 @@ export default async function AvaliarPage({ searchParams }: Props) {
       <main className="workspace w-5-7">
         {/* < 1024px: uma coluna por vez (lista, ou o colega aberto). */}
         <div className={open ? 'main desktop-only' : 'main'}>
-          <section className="section strong tinted">
+          <section className="section hero">
             <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{`Avaliar · ${team.name}`}</span>
             <h1 className="headline">Escolha um colega</h1>
             {!alone && (
