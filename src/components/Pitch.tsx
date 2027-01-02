@@ -6,6 +6,7 @@ import type { PitchShape, Player } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { Crown } from './Crown';
 import { fmt } from '@/lib/ratings';
+import { Pitch3D, type Spot3D } from './Pitch3D';
 
 /** Campinho genérico (D-06): vagas calculadas da formação do esporte, atacando para a direita.
  *  Sem onPick é só leitura (Server Component, sem hooks); com onPick cada vaga vira botão: seleciona o ocupante
@@ -63,6 +64,15 @@ export function Pitch({
   // = rede no meio. É aqui, e só aqui, que se decide "dois times na tela".
   const two = duo === true || (teams !== undefined && teams.away !== null);
   const marks = courtMarks(court, two).map((m) => <span key={m} className={`line ${m}`} />);
+  // Leitura com gente: a cena 3D por cima (FS-19), com o campinho de CSS embaixo como reserva. Editável e prévia ficam em CSS.
+  const seed = (id: string) => [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const spot3d = (at: [number, number], p: Player | undefined, side: Spot3D['side']): Spot3D => ({
+    x: at[0], y: at[1], side, vacant: !p, photo: p?.avatar_url ?? null, crown: Boolean(p?.crown), seed: p ? seed(p.user_id) : 0,
+    name: p ? firstName(p.name) : '',
+    tag: !p ? null : badge === 'score' ? fmt(p.overall) : p.number != null ? String(p.number).padStart(2, '0') : null,
+  });
+  const live = (node: React.ReactNode, spots3d: Spot3D[]) =>
+    spots3d.some((s) => !s.vacant) ? <Pitch3D shape={court} two={two} spots={spots3d}>{node}</Pitch3D> : node;
   // Sigla sugerida da vaga ou, sem sugestão, o número da vaga.
   const hint = (slot: number) => suggest[slot] ?? <span className="num">{slot}</span>;
 
@@ -113,22 +123,29 @@ export function Pitch({
       });
     };
     if (teams.away === null) {
-      return (
+      const taken = inSlots(players);
+      return live(
         <div className={cls} style={style} role="img" aria-label={label}>
           {marks}
           {side(players, 'home', spots)}
-        </div>
+        </div>,
+        spots.map((at, i) => spot3d(at, taken.get(i + 1), 'home')),
       );
     }
     const size = { '--cols': 2 * columnsOf(lines, goalkeeper).length, '--depth': depthOf(lines, goalkeeper) } as React.CSSProperties;
-    return (
+    const homeAt = duoSpots(lines, goalkeeper, 'a');
+    const awayAt = duoSpots(lines, goalkeeper, 'b');
+    const homeIn = inSlots(players);
+    const awayIn = inSlots(teams.away);
+    return live(
       <div className="pitch-scroll">
         <div className={`pitch duo dense ${court}${enter ? ' enter' : ''}`} style={size} role="img" aria-label={label}>
           {marks}
-          {side(players, 'home', duoSpots(lines, goalkeeper, 'a'))}
-          {side(teams.away, 'away', duoSpots(lines, goalkeeper, 'b'))}
+          {side(players, 'home', homeAt)}
+          {side(teams.away, 'away', awayAt)}
         </div>
-      </div>
+      </div>,
+      [...homeAt.map((at, i) => spot3d(at, homeIn.get(i + 1), 'home')), ...awayAt.map((at, i) => spot3d(at, awayIn.get(i + 1), 'away'))],
     );
   }
 
@@ -215,6 +232,9 @@ export function Pitch({
   return editable ? (
     <div className={cls} style={style} role="group" aria-label="Campinho: titulares">{body}</div>
   ) : (
-    <div className={cls} style={style} role="img" aria-label={label ?? pitchLabel(lines, goalkeeper)}>{body}</div>
+    live(
+      <div className={cls} style={style} role="img" aria-label={label ?? pitchLabel(lines, goalkeeper)}>{body}</div>,
+      layout.map(({ key, at }) => spot3d(at, bySlot.get(key), 'solo')),
+    )
   );
 }

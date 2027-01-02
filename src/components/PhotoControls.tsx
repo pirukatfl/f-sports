@@ -4,6 +4,7 @@ import { useToast } from '@/components/Toaster';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
+import { HeadPreview } from '@/components/HeadPreview';
 import { AVATAR_FILE, checkFile, toAvatarBlob } from '@/lib/avatar-image';
 import { createClient } from '@/lib/supabase/client';
 
@@ -34,7 +35,9 @@ type Props = {
 
 export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, children }: Props) {
   const router = useRouter();
-  const [preview, setPreview] = useState<string | null>(null);
+  // Foto escolhida e ainda não enviada: o boneco mostra como ela fica antes de gravar.
+  const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
+  const preview = pending?.url ?? null;
   const [busy, setBusy] = useState<'idle' | 'upload' | 'remove'>('idle');
   const toast = useToast();
 
@@ -96,8 +99,18 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       return;
     }
 
-    const previewUrl = URL.createObjectURL(blob);
-    setPreview(previewUrl);
+    if (pending) URL.revokeObjectURL(pending.url);
+    setPending({ blob, url: URL.createObjectURL(blob) });
+  }
+
+  function discard() {
+    if (pending) URL.revokeObjectURL(pending.url);
+    setPending(null);
+  }
+
+  async function upload() {
+    if (!pending) return;
+    const { blob } = pending;
     setBusy('upload');
     try {
       const { error } = await createClient()
@@ -109,12 +122,11 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
         return;
       }
       toast.success('Foto atualizada.');
+      discard();
       router.refresh();
     } catch {
       toast.error('Não foi possível enviar a foto. Verifique a conexão e tente de novo.');
     } finally {
-      URL.revokeObjectURL(previewUrl);
-      setPreview(null);
       setBusy('idle');
     }
   }
@@ -124,6 +136,32 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap' }}>
         <Avatar size="lg" decorative={false} alt={copy.alt} src={preview ?? avatarUrl} name={name} />
         {children}
+      </div>
+
+      <div className="photo-tip stack-xs">
+        <strong>Use uma foto do seu rosto, de frente.</strong>
+        <span className="muted">Ela aparece na cabeça do seu boneco no campinho, nas escalações e nos sorteios. Foto de longe ou de corpo inteiro fica pequena demais.</span>
+      </div>
+      <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap', alignItems: 'center' }}>
+        <HeadPreview photo={preview ?? avatarUrl} />
+        <div className="stack-xs" style={{ minWidth: 0 }}>
+          <span className="label">{pending ? 'Assim você vai ficar' : 'Seu boneco'}</span>
+          {pending ? (
+            <>
+              <span className="muted">Gostou? Se o rosto não aparece bem, escolha outra foto.</span>
+              <div className="row">
+                <button type="button" className="btn btn-sm btn-primary" style={TALL} disabled={!idle} onClick={upload}>
+                  {busy === 'upload' ? 'Enviando…' : 'Usar esta foto'}
+                </button>
+                <button type="button" className="btn btn-sm" style={TALL} disabled={!idle} onClick={discard}>
+                  Escolher outra
+                </button>
+              </div>
+            </>
+          ) : (
+            <span className="muted">{avatarUrl ? 'É assim que a sua foto aparece na cabeça dele.' : 'Sem foto, ele aparece com o rosto desenhado.'}</span>
+          )}
+        </div>
       </div>
 
       {confirming ? (
@@ -151,7 +189,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       ) : (
         <div className="row">
           <label className="btn btn-sm" style={TALL} aria-disabled={!idle}>
-            {busy === 'upload' ? 'Enviando…' : avatarUrl ? 'Trocar foto' : 'Enviar foto'}
+            {avatarUrl || pending ? 'Trocar foto' : 'Enviar foto'}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
