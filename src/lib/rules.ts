@@ -4,11 +4,11 @@
 export type Rules = { priority: boolean; priorityHours: number; keeperFree: boolean; lateHours: number; reminders: boolean };
 export type RulesResult = { ok: true; msg: string } | { ok: false; msg: string };
 
-export const NO_RULES: Rules = { priority: false, priorityHours: 24, keeperFree: false, lateHours: 0, reminders: false };
+export const NO_RULES: Rules = { priority: false, priorityHours: 24, keeperFree: false, lateHours: 0, reminders: true };
 export const PRIORITY_HOURS = [6, 12, 24, 48, 72];
 export const LATE_HOURS = [0, 1, 2, 3, 6, 12, 24];
 
-/** Linha de team_rules; sem linha, tudo desligado. */
+/** Linha de team_rules; sem linha, tudo desligado menos os lembretes (20270121). */
 export function toRules(row: unknown): Rules {
   if (typeof row !== 'object' || row === null) return NO_RULES;
   const r = row as Record<string, unknown>;
@@ -17,7 +17,7 @@ export function toRules(row: unknown): Rules {
     priorityHours: Number(r.priority_hours) || 24,
     keeperFree: r.keeper_free === true,
     lateHours: Number(r.late_hours) || 0,
-    reminders: r.reminders === true,
+    reminders: r.reminders !== false,
   };
 }
 
