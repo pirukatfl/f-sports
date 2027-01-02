@@ -30,6 +30,7 @@ import { GOAL_ANSWER, drawHeader, presenceKey, presenceStale, type DrawFrom, typ
 import { SOURCE_LABEL, START, fmt } from '@/lib/ratings';
 import { teamError } from '@/lib/team';
 import type { Player, SportConfig } from '@/lib/types';
+import { Pitch3D, benchSpot } from '@/components/Pitch3D';
 import { Avatar } from './Avatar';
 import { DrawPitch } from './DrawResult';
 import { useDrawOnStage } from './DrawStage';
@@ -282,6 +283,7 @@ export function DrawBoard({
   const benchBox = (title: string, list: typeof reserves, drop: 'banco' | 'bancoA' | 'bancoB', empty: string) => (
     <div className="stack-xs" key={drop}>
       <span className="label muted num">{`${title} · ${list.length}`}</span>
+      <Pitch3D shape={sport.shape} two={false} bench interactive spots={list.map((p) => benchSpot({ id: p.user_id, name: p.name, photo: p.avatar_url, crown: p.crown, tag: fmt(p.overall), side: drop === 'bancoA' ? 'home' : drop === 'bancoB' ? 'away' : 'solo' }))}>
       <div className={`bench ${shapeOf(sport.shape)}${over === drop ? ' over' : ''}`} data-drop={drop}>
         {list.length === 0 && empty && <span className="muted">{empty}</span>}
         {list.map((p) => {
@@ -308,6 +310,7 @@ export function DrawBoard({
           );
         })}
       </div>
+      </Pitch3D>
     </div>
   );
 

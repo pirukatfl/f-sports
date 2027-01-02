@@ -1150,8 +1150,14 @@ body:has(> .frame.narrow) { background: var(--info-container); }
 .p3d.edit[data-live] .pitch .line { display: none; }
 .p3d.edit[data-live] .spot:not(.empty) .dot { background: transparent; border-color: transparent; }
 .p3d.edit[data-live] .spot .dot.face > * { opacity: 0; }
-.p3d.edit[data-live] .spot:not(.empty) .name { transform: translateY(36px); }
+.p3d.edit[data-live] .spot:not(.empty) .name { transform: translateY(calc(var(--foot, 44px) - 10px)); }
 .p3d.edit[data-live] .pitch .spot { animation: none; }
 /* Informações do jogador na escalação: num modal (<dialog>), com o mesmo painel de antes dentro. */
 .picker-in { animation: none; position: static; inset: auto; z-index: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; padding: 0; background: none; }
 .picker-in::before { content: none; }
+/* Banco de reservas em 3D (FS-19): o banco de CSS segue no fluxo (dá a altura); a cena cobre e só as vagas se deslocam até os bonecos. */
+.p3d.bench-3d[data-live] .bench { background: transparent; border-color: transparent; --pitch-ring: transparent; }
+.p3d.bench-3d { display: flex; flex-direction: column; }
+.p3d.bench-3d > .bench { flex: 1; }
+.field-side .stack-xs > .p3d.bench-3d { flex: 1; min-height: 0; }
+.p3d.bench-3d[data-live] .bench .muted { visibility: hidden; }

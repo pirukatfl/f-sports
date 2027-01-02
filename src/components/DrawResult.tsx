@@ -5,6 +5,7 @@ import { parseFormation } from '@/lib/formation';
 import { firstName } from '@/lib/lineup';
 import { START, fmt } from '@/lib/ratings';
 import type { PitchShape, Player } from '@/lib/types';
+import { Pitch3D, benchSpot } from '@/components/Pitch3D';
 import { Avatar } from './Avatar';
 import { Pitch } from './Pitch';
 
@@ -59,8 +60,8 @@ export function DrawPitch({
   const { teams, out } = sidesOf(result);
   const [home, away] = teams;
   // Bancos ao lado do campinho, um de cada lado; só leitura, são os do sorteio. As reservas de ninguém ficam embaixo.
-  const flankA = edit ? benches?.a : away && <StaticBench title="Banco do Time A" list={home.bench} shape={shape} />;
-  const flankB = edit ? benches?.b : away && <StaticBench title="Banco do Time B" list={away.bench} shape={shape} />;
+  const flankA = edit ? benches?.a : away && <StaticBench title="Banco do Time A" list={home.bench} shape={shape} side="home" />;
+  const flankB = edit ? benches?.b : away && <StaticBench title="Banco do Time B" list={away.bench} shape={shape} side="away" />;
   const side = (node: React.ReactNode) => (node ? <div className="field-side">{node}</div> : null);
   const balance = away ? balanceText(home.average, away.average) : null;
   return (
@@ -133,11 +134,12 @@ export function DrawPitch({
 }
 
 /** Banco de reservas só para ler: foto, nome e pontuação, como no campinho. Sem reservas, não aparece. */
-function StaticBench({ title, list, shape }: { title: string; list: Player[]; shape: PitchShape }) {
+function StaticBench({ title, list, shape, side }: { title: string; list: Player[]; shape: PitchShape; side?: 'home' | 'away' }) {
   if (list.length === 0) return null;
   return (
     <div className="stack-xs">
       <span className="label muted num">{`${title} · ${list.length}`}</span>
+      <Pitch3D shape={shape} two={false} bench spots={list.map((p) => benchSpot({ id: p.user_id, name: p.name, photo: p.avatar_url, crown: p.crown, tag: fmt(p.overall), side }))}>
       <div className={`bench ${shapeOf(shape)}`}>
         {list.map((p) => (
           <div key={p.user_id} className="spot">
@@ -149,6 +151,7 @@ function StaticBench({ title, list, shape }: { title: string; list: Player[]; sh
           </div>
         ))}
       </div>
+      </Pitch3D>
     </div>
   );
 }

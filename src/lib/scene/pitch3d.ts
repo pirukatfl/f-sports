@@ -12,6 +12,8 @@ import { shapeOf } from '../courts';
 const SKINS = ['#f1c7a3', '#c98d63', '#8d5a3b', '#e0ac82', '#6b4330'];
 const HAIRS = ['#1c1412', '#4a2c17', '#0f172a', '#b7791f'];
 const INK = '#0f172a';
+/** Elevação da câmera do campinho (o campinho é sempre em pé, ataque para cima). */
+const PITCH = 0.9;
 const CROWN_COLORS: Record<string, string> = { o: INK, g: '#f5b301', s: '#b7791f', j: '#dc2626' };
 export const SHIRT = { home: '#dc2626', away: '#1d6ef2', solo: '#dc2626', soloAlt: '#1d6ef2' } as const;
 
@@ -143,14 +145,14 @@ function renderer(canvas: HTMLCanvasElement) {
 }
 
 /** Quadra com os jogadores. `redraw` só quando algo muda: não há laço de animação. */
-export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; two: boolean; figures: Figure3D[] }) {
+export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; two: boolean; figures: Figure3D[]; /** Banco de reservas: só o piso, na medida dada (x = linhas, z = colunas), sem traços de quadra. */ plain?: { length: number; width: number } }) {
   const gl = renderer(canvas);
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 1, 300);
   lights(scene);
   const k = kit();
   const shape = shapeOf(opts.shape);
-  const size = courtSize(shape);
+  const size = opts.plain ?? courtSize(shape);
   const colors = COURT_COLORS[shape];
   const hl = size.length / 2;
   const hw = size.width / 2;
@@ -163,7 +165,7 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
 
   k.add(scene, k.box(size.length + 1, 0.7, size.width + 1), k.lambert(colors.floor), 0, -0.35, 0);
   k.add(scene, k.box(size.length + 1.6, 0.5, size.width + 1.6), k.lambert(INK), 0, -0.9, 0);
-  for (const p of courtPrims(shape, opts.two)) {
+  for (const p of opts.plain ? [] : courtPrims(shape, opts.two)) {
     if (p.k === 'rect') flatPlane(p.w, p.d, p.x, p.z);
     else if (p.k === 'ring') {
       const g = k.own(new RingGeometry(p.r - 0.06, p.r + 0.06, 48, 1, p.start, p.len));
@@ -174,13 +176,24 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
     }
   }
 
+  // Bonecos encolhem quando as vagas ficam apertadas (muitas colunas, dois times no mesmo campo): nunca um por cima do outro.
+  const at = opts.figures.map((f) => worldOf(f.x, f.y, size));
+  const xs = [...new Set(at.map(([x]) => Math.round(x * 100)))].sort((a, b) => a - b).map((n) => n / 100);
+  let gapX = Infinity;
+  for (let i = 1; i < xs.length; i++) gapX = Math.min(gapX, xs[i] - xs[i - 1]);
+  let gapZ = Infinity;
+  for (const x of xs) {
+    const zs = at.filter(([ax]) => Math.abs(ax - x) < 0.02).map(([, z]) => z).sort((a, b) => a - b);
+    for (let i = 1; i < zs.length; i++) gapZ = Math.min(gapZ, zs[i] - zs[i - 1]);
+  }
+  const scale = Math.max(0.5, Math.min(1, (gapX * Math.tan(PITCH)) / 2.9, gapZ * 0.72));
   const circle = k.own(new CircleGeometry(0.62, 20));
   circle.rotateX(-Math.PI / 2);
   const turning: Group[] = [];
   const feet: Vector3[] = [];
   const chests: Vector3[] = [];
   opts.figures.forEach((f, i) => {
-    const [x, z] = worldOf(f.x, f.y, size);
+    const [x, z] = at[i];
     if (f.vacant) {
       k.add(scene, circle, k.basic(colors.line), x, 0.02, z).scale.setScalar(0.7);
       feet.push(new Vector3(x, 0, z));
@@ -190,17 +203,19 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
     const shirt = f.side === 'away' ? SHIRT.away : shape === 'volei' || shape === 'basquete' ? SHIRT.soloAlt : SHIRT.home;
     const fig = figure(k, f.side === 'solo' ? shirt : f.side === 'home' ? SHIRT.home : SHIRT.away, f.seed + i);
     fig.group.position.set(x, 0, z);
+    fig.group.scale.setScalar(scale);
     turning.push(fig.group);
     scene.add(fig.group);
     k.add(fig.group, circle, k.basic('#e2e8f0'), 0, 0.02, 0).scale.setScalar(0.9);
     void fig.setPhoto(f.photo).then(() => redraw());
     if (f.crown) {
       const c = crownMesh(k);
-      c.position.set(x, 3.55, z);
+      c.position.set(x, 3.55 * scale, z);
+      c.scale.setScalar(scale);
       scene.add(c);
     }
     feet.push(new Vector3(x, 0, z));
-    chests.push(new Vector3(x, 1.5, z));
+    chests.push(new Vector3(x, 1.5 * scale, z));
   });
 
   let width = 1;
@@ -212,7 +227,7 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
     // Em tela de retrato o campo entra "em pé", como no campinho de CSS: o ataque sobe.
     const portrait = true; // o campinho do app é sempre em pé (o ataque sobe), em qualquer tela
     const yaw = portrait ? -Math.PI / 2 : 0;
-    const pitch = 0.78;
+    const pitch = PITCH;
     // Os bonecos encaram a câmera: é a cara (a foto) que a pessoa quer ver.
     for (const g of turning) g.rotation.y = portrait ? -Math.PI / 2 : 0.12;
     const dir = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -245,9 +260,11 @@ export function createPitch(canvas: HTMLCanvasElement, opts: { shape: string; tw
   /** Onde ficam os botões das vagas (campinho editável): no peito de cada boneco, na tela. */
   function anchors() {
     camera.updateMatrixWorld();
-    return chests.map((p) => {
+    return chests.map((p, i) => {
       corner.copy(p).project(camera);
-      return { left: ((corner.x + 1) / 2) * width, top: ((1 - corner.y) / 2) * height };
+      const top = ((1 - corner.y) / 2) * height;
+      corner.copy(feet[i]).project(camera);
+      return { left: ((corner.x + 1) / 2) * width, top, foot: ((1 - corner.y) / 2) * height - top };
     });
   }
   let onDraw: (() => void) | null = null;
