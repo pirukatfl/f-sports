@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { clampCrop, MIN_ZOOM_SIDE, zoomCrop, type Crop } from '@/lib/face-crop';
+import { BACKGROUNDS, paint, type Look } from '@/lib/avatar-image';
+import { removeBackground } from '@/lib/bg-remove';
+import { clampCrop, MIN_ZOOM_SIDE, zoomCrop, type Crop, type FaceBox } from '@/lib/face-crop';
 
 const VIEW = 256;
 
@@ -9,31 +11,49 @@ type Props = {
   img: HTMLImageElement;
   /** Recorte de partida (o automático, em torno do rosto). */
   initial: Crop;
-  found: boolean;
+  face: FaceBox | null;
   busy: boolean;
-  onConfirm: (crop: Crop) => void;
+  onConfirm: (crop: Crop, look: Look) => void;
   onCancel: () => void;
 };
 
-/** Ajuste do recorte: arraste para mover e use o controle para aproximar. O quadrado todo vira a foto do perfil. */
-export function FaceCropper({ img, initial, found, busy, onConfirm, onCancel }: Props) {
+/** Ajuste do recorte: arraste para qualquer lado, aproxime ou afaste, e escolha deixar o fundo liso. */
+export function FaceCropper({ img, initial, face, busy, onConfirm, onCancel }: Props) {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
   const [crop, setCrop] = useState<Crop>(initial);
+  const [noBg, setNoBg] = useState(false);
+  const [bg, setBg] = useState<string>(BACKGROUNDS[0]);
+  const [cutout, setCutout] = useState<HTMLCanvasElement | null>(null);
+  const [cutting, setCutting] = useState(false);
+  const [failed, setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; crop: Crop } | null>(null);
-  const max = Math.min(w, h);
+  const small = Math.min(w, h) * MIN_ZOOM_SIDE;
+  const big = Math.max(w, h);
+  const look: Look = { bg, cutout: noBg ? cutout : null };
 
   useEffect(() => setCrop(initial), [initial]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, VIEW, VIEW);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, crop.sx, crop.sy, crop.s, crop.s, 0, 0, VIEW, VIEW);
-  }, [img, crop]);
+    if (ctx) paint(ctx, VIEW, img, crop, look);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [img, crop, bg, noBg, cutout]);
+
+  async function toggleBg(on: boolean) {
+    setNoBg(on);
+    setFailed(false);
+    if (!on || cutout) return;
+    setCutting(true);
+    const c = await removeBackground(img, face);
+    setCutting(false);
+    if (c) setCutout(c);
+    else {
+      setNoBg(false);
+      setFailed(true);
+    }
+  }
 
   function down(e: React.PointerEvent<HTMLCanvasElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -53,13 +73,13 @@ export function FaceCropper({ img, initial, found, busy, onConfirm, onCancel }: 
     setCrop(clampCrop({ ...crop, sx: crop.sx + dx * step, sy: crop.sy + dy * step }, w, h));
   }
 
-  // Controle de 0 (foto inteira) a 100 (aproximado ao máximo).
-  const zoom = Math.round(((max - crop.s) / (max - max * MIN_ZOOM_SIDE)) * 100);
+  // Controle de 0 (foto toda) a 100 (bem de perto): o lado do recorte vai de `big` a `small`.
+  const zoom = Math.round(((big - crop.s) / (big - small)) * 100);
 
   return (
     <div className="stack-xs" role="group" aria-label="Ajustar o recorte da foto">
       <span className="muted">
-        {found ? 'Achamos o seu rosto. Se precisar, arraste a foto e aproxime.' : 'Não achamos um rosto. Arraste a foto até o rosto ficar no meio e aproxime.'}
+        {face ? 'Achamos o seu rosto. Arraste a foto para qualquer lado e aproxime, se precisar.' : 'Não achamos um rosto. Arraste a foto até o rosto ficar no meio e aproxime.'}
       </span>
       <canvas
         ref={canvas}
@@ -86,14 +106,32 @@ export function FaceCropper({ img, initial, found, busy, onConfirm, onCancel }: 
           min={0}
           max={100}
           value={zoom}
-          onChange={(e) => setCrop(zoomCrop(crop, max - (Number(e.target.value) / 100) * (max - max * MIN_ZOOM_SIDE), w, h))}
+          onChange={(e) => setCrop(zoomCrop(crop, big - (Number(e.target.value) / 100) * (big - small), w, h))}
         />
       </label>
+      <label className="row" style={{ gap: 8, minHeight: 44, alignItems: 'center' }}>
+        <input type="checkbox" checked={noBg} disabled={cutting} onChange={(e) => void toggleBg(e.target.checked)} />
+        <span>{cutting ? 'Tirando o fundo…' : 'Tirar o fundo da foto'}</span>
+      </label>
+      {failed && <span className="muted">Não deu para tirar o fundo dessa foto. Siga com o recorte ou escolha outra.</span>}
+      <div className="row" role="group" aria-label="Cor do fundo" style={{ gap: 8 }}>
+        <span className="label">Fundo</span>
+        {BACKGROUNDS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Fundo ${c}`}
+            aria-pressed={bg === c}
+            onClick={() => setBg(c)}
+            style={{ width: 32, height: 32, borderRadius: '50%', background: c, border: bg === c ? '3px solid var(--primary)' : '1px solid var(--outline)' }}
+          />
+        ))}
+      </div>
       <div className="row">
-        <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={busy} onClick={() => onConfirm(crop)}>
+        <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={busy || cutting} onClick={() => onConfirm(crop, look)}>
           Usar este recorte
         </button>
-        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} disabled={busy} onClick={onCancel}>
+        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} disabled={busy || cutting} onClick={onCancel}>
           Escolher outra
         </button>
       </div>

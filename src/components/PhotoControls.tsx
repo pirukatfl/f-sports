@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/Avatar';
 import { HeadPreview } from '@/components/HeadPreview';
 import { FaceCropper } from '@/components/FaceCropper';
-import { AVATAR_FILE, checkFile, loadImage, toAvatarBlob } from '@/lib/avatar-image';
+import { AVATAR_FILE, checkFile, loadImage, toAvatarBlob, type Look } from '@/lib/avatar-image';
 import { detectFace } from '@/lib/face-detect';
-import { cropAroundFace, type Crop } from '@/lib/face-crop';
+import { cropAroundFace, type Crop, type FaceBox } from '@/lib/face-crop';
 import { createClient } from '@/lib/supabase/client';
 
 /** Alvo de toque de 44px (UI-SPEC, "Exceções" da escala de espaçamento). */
@@ -42,8 +42,11 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
   const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
   const preview = pending?.url ?? null;
   // Foto recém-escolhida no ajuste do recorte, antes de virar `pending`.
-  const [editing, setEditing] = useState<{ img: HTMLImageElement; crop: Crop; found: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ img: HTMLImageElement; crop: Crop; face: FaceBox | null } | null>(null);
   const [finding, setFinding] = useState(false);
+  // Celular: além da galeria, oferece a câmera. No computador o `capture` não faz nada, então o botão nem aparece.
+  const [touch, setTouch] = useState(false);
+  useEffect(() => setTouch(window.matchMedia('(pointer: coarse)').matches), []);
   const [busy, setBusy] = useState<'idle' | 'upload' | 'remove'>('idle');
   const toast = useToast();
 
@@ -103,7 +106,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
       const face = await detectFace(img);
       setEditing((old) => {
         if (old) URL.revokeObjectURL(old.img.src);
-        return { img, crop: cropAroundFace(img.naturalWidth, img.naturalHeight, face), found: !!face };
+        return { img, crop: cropAroundFace(img.naturalWidth, img.naturalHeight, face), face };
       });
     } catch {
       toast.warning('Não deu para ler essa imagem. Tente outra foto.');
@@ -117,10 +120,10 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
     setEditing(null);
   }
 
-  async function confirmCrop(crop: Crop) {
+  async function confirmCrop(crop: Crop, look: Look) {
     if (!editing) return;
     try {
-      const blob = await toAvatarBlob(editing.img, crop);
+      const blob = await toAvatarBlob(editing.img, crop, look);
       if (pending) URL.revokeObjectURL(pending.url);
       setPending({ blob, url: URL.createObjectURL(blob) });
       closeEditor();
@@ -168,7 +171,7 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
         <strong>Use uma foto do seu rosto, de frente.</strong>
         <span className="muted">Ela aparece na cabeça do seu boneco no campinho, nas escalações e nos sorteios. Foto de longe ou de corpo inteiro fica pequena demais.</span>
       </div>
-      {editing && <FaceCropper img={editing.img} initial={editing.crop} found={editing.found} busy={false} onConfirm={confirmCrop} onCancel={closeEditor} />}
+      {editing && <FaceCropper img={editing.img} initial={editing.crop} face={editing.face} busy={false} onConfirm={confirmCrop} onCancel={closeEditor} />}
       {finding && <p role="status" className="muted">Procurando o seu rosto na foto…</p>}
       <div className="row" style={{ gap: 'var(--gm)', flexWrap: 'nowrap', alignItems: 'center' }}>
         <HeadPreview photo={preview ?? avatarUrl} />
@@ -216,8 +219,14 @@ export function PhotoControls({ userId, name, avatarUrl, save, remove, copy, chi
         </div>
       ) : (
         <div className="row">
+          {touch && (
+            <label className="btn btn-sm" style={TALL} aria-disabled={!idle}>
+              Tirar foto agora
+              <input type="file" accept="image/*" capture="user" className="sr-only" disabled={!idle} onChange={onPick} />
+            </label>
+          )}
           <label className="btn btn-sm" style={TALL} aria-disabled={!idle}>
-            {avatarUrl || pending ? 'Trocar foto' : 'Enviar foto'}
+            {touch ? 'Escolher da galeria' : avatarUrl || pending ? 'Trocar foto' : 'Enviar foto'}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
