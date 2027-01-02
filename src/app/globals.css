@@ -107,13 +107,12 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Layout */
 .workspace { flex: 1; display: grid; grid-template-columns: 1fr; }
-.workspace > .main { min-width: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--on-surface); }
+.workspace > .main { min-width: 0; display: flex; flex-direction: column; }
 .workspace > .rail { display: flex; flex-direction: column; gap: var(--gl); padding: var(--gm); }
 @media (min-width: 1024px) {
   .workspace { grid-template-columns: minmax(0, 1fr) 360px; }
   .workspace.w-8-4 { grid-template-columns: minmax(0, 1fr) 400px; }
   .workspace.w-5-7 { grid-template-columns: 5fr 7fr; }
-  .workspace > .main { border-bottom: 0; border-right: 1px solid var(--on-surface); }
 }
 .section { padding: var(--gm); display: flex; flex-direction: column; gap: var(--gm); border-bottom: 1px solid var(--outline-variant); }
 .section.strong { border-bottom-color: var(--on-surface); }
@@ -382,22 +381,10 @@ select.input { cursor: pointer; padding-right: var(--gl); }
 .entry.off, .entry.off .tag { color: var(--outline); }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--gs) var(--gm); }
 
-/* Tela de login: placa visual */
-.plate {
-  position: relative; min-height: 340px; flex: 1; display: grid; place-items: center; padding: var(--gl);
-  background: var(--surface-container); border-bottom: 1px solid var(--outline-variant);
-}
-.plate .cap { position: absolute; }
-.plate .tl { top: var(--gm); left: var(--gm); } .plate .tr { top: var(--gm); right: var(--gm); }
-.plate .bl { bottom: var(--gm); left: var(--gm); } .plate .br { bottom: var(--gm); right: var(--gm); }
-.plate .pitch { width: min(100%, 420px); min-height: 0; }
-@media (min-width: 1024px) { .plate { min-height: 520px; } }
-.index { display: grid; grid-template-columns: 1fr; background: var(--surface); }
+.index { display: grid; grid-template-columns: 1fr; }
 .index > div { padding: var(--gm); display: flex; flex-direction: column; gap: var(--gx); }
-.index > div + div { border-top: 1px solid var(--outline-variant); }
 @media (min-width: 640px) {
   .index { grid-template-columns: repeat(3, 1fr); }
-  .index > div + div { border-top: 0; border-left: 1px solid var(--outline-variant); }
 }
 
 /* Barra inferior (mobile) */
@@ -596,8 +583,6 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .pitch.campo, .pitch.society, .pitch.futebol_areia { aspect-ratio: 2 / 3; }
 .pitch.basquete { aspect-ratio: 15 / 26; }
 .pitch.duo { aspect-ratio: 9 / 16; min-width: 0; min-height: max(520px, calc((var(--cols, 8) - 2) * 97px)); }
-.plate { padding-block: var(--section); }
-.plate .pitch { width: min(100%, 200px); min-height: 0; }
 
 .pitch .line { inset: auto; border-width: 0; transform: none; margin: 0; }
 .pitch .mid { inset-inline: 0; top: 50%; border-top-width: 2px; }
@@ -635,7 +620,6 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 /* Telas largas: o campinho continua em pé, só não cresce até a largura da coluna. */
 @media (min-width: 640px) {
   .pitch { max-width: 420px; margin-inline: auto; }
-  .plate .pitch { max-width: none; margin-inline: 0; }
 }
 .legend.away { background: var(--team-away); }
 .teams { display: grid; grid-template-columns: 1fr; gap: var(--gm); }
@@ -668,10 +652,10 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .list li.sel { background: var(--primary); color: var(--on-primary); }
 .list li.sel .muted, .list li.sel .label { color: inherit; }
 
-/* Quadro de jogo e de sorteio no /admin: no celular e até 1359px ocupa a tela; de 1360px, até 1280px com uma linha à direita.
+/* Quadro de jogo e de sorteio no /admin: no celular e até 1359px ocupa a tela; de 1360px, até 1280px.
    Sem trilho ao lado, uma quadra 3/2 em 1680px passaria de 1000px de altura. */
 @media (min-width: 1360px) {
-  .draw-panel { max-width: 1280px; border-right: 1px solid var(--outline-variant); }
+  .draw-panel { max-width: 1280px; }
 }
 
 /* Densidade (aproveitar o espaço): telas largas usam a largura toda. */
@@ -682,14 +666,13 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 .board { display: flex; flex-direction: column; }
 @media (min-width: 1200px) {
   .board { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
-  .board > .section:first-child { position: sticky; top: 49px; border-bottom: 0; border-right: 1px solid var(--on-surface); }
-  .board > .section + .section { border-bottom: 0; }
+  .board > .section:first-child { position: sticky; top: 49px; }
 }
 /* Sorteio: opções à esquerda, campinho com os jogadores à direita (metade e metade); no celular, empilhado. */
 @media (min-width: 1200px) {
   .draw-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .draw-split > .draw-stage { grid-column: 2; grid-row: 1; position: sticky; top: 49px; }
-  .draw-split > .draw-options { grid-column: 1; grid-row: 1; border-bottom: 0; border-right: 1px solid var(--on-surface); }
+  .draw-split > .draw-options { grid-column: 1; grid-row: 1; }
 }
 /* Escalação e sorteio de quem administra, numa grade só: elenco à esquerda, campinho à direita (o da escalação ou o do sorteio,
    nunca os dois) e "Como sortear" embaixo, na largura toda. .board, #sorteio e .draw-split deixam de ser caixas (contents) e
@@ -699,11 +682,10 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
   .escala :is(.board, #sorteio, .draw-split) { display: contents; }
   .escala > :not(.board, #sorteio), .escala #sorteio > .section, .escala .draw-options { grid-column: 1 / -1; }
   .escala .draw-options { grid-row: auto; } /* .draw-split > .draw-options a prendia na linha 1, por cima do elenco */
-  .escala .board > .section:first-child { grid-column: 2; grid-row: 1; border-right: 0; }
-  .escala .board > .section + .section { grid-column: 1; grid-row: 1; border-right: 1px solid var(--on-surface); }
+  .escala .board > .section:first-child { grid-column: 2; grid-row: 1; }
+  .escala .board > .section + .section { grid-column: 1; grid-row: 1; }
   .escala .draw-stage { grid-column: 2; grid-row: 1; }
   .escala .board > .section:first-child, .escala .draw-stage { position: static; } /* rola com a página, sem passar por cima do "Como sortear" */
-  .escala .draw-options { border-right: 0; border-top: 1px solid var(--on-surface); }
 }
 .table td.vai, .table th.vai { text-align: center; white-space: nowrap; }
 /* Meus times: cartões em grade em vez de uma lista estreita. */
@@ -714,9 +696,8 @@ html.dragging .spot.dnd, html.dragging button.grip { cursor: grabbing; }
 /* Perfil: dados à esquerda, autoavaliação à direita. */
 @media (min-width: 1024px) {
   .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
-  .profile-grid > .section { border-bottom: 1px solid var(--outline-variant); }
   .profile-grid > :first-child { grid-column: 1 / -1; }
-  .profile-grid > #autoavaliacao { grid-column: 2; grid-row: 2 / span 10; border-left: 1px solid var(--outline-variant); }
+  .profile-grid > #autoavaliacao { grid-column: 2; grid-row: 2 / span 10; }
   .profile-grid > .section:not(:first-child):not(#autoavaliacao) { grid-column: 1; }
 }
 
@@ -801,6 +782,62 @@ div.spot, button.spot { min-width: 44px; }
 .toast.info .label { color: var(--info); }
 .toast-close { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: transparent; font-size: 20px; cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid var(--accent); }
+
+/* ===== Visual da página inicial no app (FS-20) =====
+   O mesmo mundo da `/`: fundo azul claro, cada bloco num cartão branco com contorno de tinta e canto grande, e o
+   título da tela solto sobre o azul. --cg é o respiro entre os cartões. */
+:root { --cg: 12px; }
+@media (min-width: 1024px) { :root { --cg: var(--gm); } }
+.frame { background: var(--info-container); }
+.frame.home { background: var(--surface); }
+.frame main { padding-bottom: var(--cg); }
+.frame.home main { padding-bottom: 0; }
+
+.section, .section.strong, .section.tinted, .section:last-child {
+  margin: var(--cg) var(--cg) 0; background: var(--surface-lowest);
+  border: 1px solid var(--on-surface); border-radius: var(--r-xl);
+}
+main.section { margin-bottom: var(--cg); }
+.frame main.section { padding-bottom: var(--gm); }
+.section:empty { display: none; }
+.section.mvp-card { background: var(--accent-container); }
+/* Título da tela: solto sobre o azul, grande, como a capa da página inicial. */
+.section.hero { background: none; border: 0; border-radius: 0; padding-block: var(--gs) 0; }
+.section.hero h1 { font: 400 30px/34px var(--font-display), sans-serif; letter-spacing: -0.5px; text-wrap: balance; }
+@media (min-width: 1024px) {
+  .section.hero h1 { font-size: 44px; line-height: 48px; letter-spacing: -0.8px; }
+  .section.hero.roomy { padding: var(--gm) var(--gm) 0; }
+}
+.main > .fold > summary {
+  margin: var(--cg) var(--cg) 0; background: var(--surface-lowest);
+  border: 1px solid var(--on-surface); border-radius: var(--r-xl); padding-block: var(--gs);
+}
+
+/* Cartão solto (no trilho, na Gestão) é igual à seção; dentro de uma seção, é um bloco rebaixado. */
+.card { background: var(--surface-lowest); border-color: var(--on-surface); border-radius: var(--r-xl); }
+.section .card { background: var(--surface-low); border-color: var(--outline-variant); border-radius: var(--r-lg); }
+.gestao-grid > .section > .stack > .card:only-child { padding: 0; border: 0; background: none; }
+.list, .table-wrap, .skills, .tabs, .spec, .list.cards > li { background: var(--surface-lowest); }
+.list.cards { background: none; }
+.tinted .bone, .bone { background: var(--surface-container); }
+.btn { min-height: 44px; }
+
+/* Telas sem o menu de 6 células (entrada, convite, legais): marca à esquerda e uma ação à direita, como na inicial. */
+.narrow > .topbar, .topbar:not(:has(.wide)) { grid-template-columns: 1fr auto; }
+body:has(> .frame.narrow) { background: var(--info-container); }
+/* Celular: menos margem, para nomes e a tabela do elenco caberem dentro do cartão. */
+@media (max-width: 480px) {
+  :root { --cg: 8px; }
+  .section { padding-inline: 12px; }
+  .section:has(.table-wrap) { padding-inline: var(--gx); }
+}
+
+/* Maquete da quadra (a imagem parada da página inicial) nas portas de entrada. */
+.maquete { display: block; width: min(100% - 2 * var(--cg), 440px); height: auto; margin: var(--cg) auto 0; aspect-ratio: 776 / 742; max-height: 34svh; object-fit: contain; }
+@media (min-width: 1024px) { .maquete.larga { width: min(100% - 2 * var(--gxl), 760px); aspect-ratio: 1400 / 1343; max-height: 56svh; margin-block: auto; } }
+.entrada { display: flex; flex-direction: column; min-width: 0; }
+.index { background: none; gap: var(--cg); padding: var(--cg) var(--cg) 0; }
+.index > div { background: var(--surface-lowest); border: 1px solid var(--on-surface); border-radius: var(--r-xl); }
 
 /* ===== Movimento (fase 6, .planning/phases/06-movimento/06-CONTEXT.md; mais forte em 2026-12-19, D-12) =====
    Tese: as coisas encaixam, como num menu de jogo 16-bit, agora com mais energia: encaixe com sobra (--ease-snap),
@@ -1029,11 +1066,11 @@ div.spot, button.spot { min-width: 44px; }
 }
 
 /* Aba Gestão do time: blocos em colunas que se enchem sozinhas (sem buracos), 2 em tela larga e 3 em tela muito larga. */
-.gestao-grid { padding: var(--gm); }
-.gestao-grid > * { break-inside: avoid; margin-bottom: var(--gl); }
-.gestao-grid > .section { padding: 0; border: 0; }
+.gestao-grid { padding: var(--cg) var(--cg) 0; }
+.gestao-grid > * { break-inside: avoid; margin-bottom: var(--cg); }
+.gestao-grid > .section { margin-inline: 0; margin-top: 0; }
 @media (min-width: 1100px) {
-  .gestao-grid { column-count: 2; column-gap: var(--gl); padding: var(--gl); }
+  .gestao-grid { column-count: 2; column-gap: var(--cg); }
 }
 @media (min-width: 1700px) {
   .gestao-grid { column-count: 3; }

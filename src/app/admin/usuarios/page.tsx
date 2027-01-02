@@ -22,7 +22,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
     <div className="frame">
       <TopBar />
       <main className="grow">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="stack-xs">
             <span className="label muted">Admin // Usuários</span>
             <h1 className="headline">Usuários</h1>

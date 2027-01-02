@@ -57,6 +57,13 @@ Oito desenhos, só CSS: a classe do `.pitch` é a chave. `--pitch-line` (traços
 - Celular (até 639 px): o campinho fica em pé, o próprio gol embaixo atacando para cima (dois times: A embaixo, B em cima).
   `Pitch` só passa `--x` (ao longo do campo) e `--y` (de lado a lado); o CSS troca os eixos e redesenha os traços girados.
 
+## Visual do app (FS-20)
+O app segue o mundo da página inicial. Fundo `--info-container`; cada `.section` é um cartão branco (`--surface-lowest`)
+com contorno de 1px em `--on-surface` e canto `--r-xl`, separado por `--cg` (12px; 8px até 480px; 16px no computador).
+O título da tela usa `.section.hero`: solto sobre o azul, no tamanho do `.display`. `.card` dentro de uma seção é um bloco
+rebaixado (`--surface-low`). Não desenhe linhas divisórias entre seções. Login, convite, link do convidado e senha mostram
+a maquete parada (`Maquete`, sem `three`).
+
 ## Página inicial (`/`, FS-18)
 Única tela com 3D (`three`, carregado só ali, depois da página; `src/lib/scene/`). Uma maquete da quadra de futsal com
 bonecos de blocos (arte própria) acompanha a rolagem: turma, link, respostas, sorteio e MVP. Fundo `--info-container`,
@@ -112,7 +119,6 @@ Feito com a skill impeccable (`animate`) e as skills do Emil Kowalski (`animate`
 | Sorteio (momento autoral) | `Pitch enter` + `--i`: jogadores caem nas vagas do gol para o ataque, Time A e B juntos (~1 s). Só no sorteio novo |
 | MVP (momento autoral) | cartão do MVP: a coroa pixel pousa na foto (`pop-in`, `--d-moment`), os confetes caem ~2 s (`--d-confetti`, `linear`) e param; alguns ficam parados em volta da foto. Com movimento reduzido só os parados. Repete a cada vez que o cartão aparece; cartão do mês junto: a rajada dele começa um `--d-moment` depois |
 | Telas todas (fase 6.1) | títulos em letreiro (`clip-path` em degraus); números do `.stat` encaixam; seções, cartões e habilidades entram ao rolar (`animation-timeline: view()`, só com suporte); ficha do painel em cascata; `<details>` abre com conteúdo caindo; aviso de instalar sobe; 404, erro e bloqueado em `.cascade` |
-| Login | vagas da placa aparecem em onda, uma vez |
 | Avisos | toast cai 24 px com sobra; `ConfirmInline` (`.confirm`) e alerta em região `aria-live` aparecem com a página |
 
 Regras: tudo dentro de `prefers-reduced-motion: no-preference` (em `reduce`, toast e painel só aparecem); conteúdo nasce

@@ -1,3 +1,4 @@
+import { Maquete } from '@/components/Maquete';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
@@ -72,6 +73,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
         <span className="brand label-lg">F-sports</span>
         <span className="label muted">{game?.sport_label ?? 'Jogo'}</span>
       </header>
+      <Maquete />
       <main className="section grow" style={{ gap: 'var(--gl)' }}>
         <div className="stack cascade" style={{ gap: 'var(--gs)', paddingTop: 'var(--gm)' }}>
           {game ? (

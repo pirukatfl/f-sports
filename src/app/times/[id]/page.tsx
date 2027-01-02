@@ -423,7 +423,7 @@ export default async function TeamPage({ params, searchParams }: Props) {
       <TopBar current="campinho" teamHref={`/times/${team.id}`} />
       <main className="workspace">
         <div className="main">
-          <div className="section row between" style={{ alignItems: 'flex-start' }}>
+          <div className="section hero row between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-xs">
               <span className="row" style={{ gap: 'var(--gs)' }}>
                 <span className="label accent" style={{ overflowWrap: 'anywhere' }}>{team.name}</span>
@@ -739,8 +739,8 @@ export default async function TeamPage({ params, searchParams }: Props) {
             </>
             <>
               {hasDraw && (
-                <div id="sorteio" style={{ borderTop: '1px solid var(--on-surface)', ...classicStyle }}>
-                  <div className="section">
+                <div id="sorteio" style={classicStyle}>
+                  <div className="section hero">
                     <span className="label accent">Sorteio do dia</span>
                   </div>
                   {saved && step !== 4 && (

@@ -1,3 +1,4 @@
+import { Maquete } from '@/components/Maquete';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
@@ -25,6 +26,7 @@ export default async function NewPasswordPage({ searchParams }: Props) {
         <span className="brand label-lg">F-sports</span>
         <span className="label muted">Conta</span>
       </header>
+      <Maquete />
       <main className="section roomy grow">
         <h1 className="headline">Criar senha nova</h1>
         {flash && <Flash kind={flash.kind} text={flash.text} />}

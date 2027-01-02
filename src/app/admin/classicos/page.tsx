@@ -70,7 +70,7 @@ export default async function AdminClassicsPage({ searchParams }: Props) {
     <div className="frame">
       <TopBar />
       <main className="grow">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="stack-xs">
             <span className="label muted">Admin // Clássicos</span>
             <h1 className="headline">Clássicos</h1>

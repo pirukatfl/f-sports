@@ -60,7 +60,7 @@ export default async function AdminClubsPage({ searchParams }: Props) {
     <div className="frame">
       <TopBar />
       <main className="grow">
-        <section className="section strong tinted roomy">
+        <section className="section hero roomy">
           <div className="stack-xs">
             <span className="label muted">Admin // Times do coração</span>
             <h1 className="headline">Times do coração</h1>
