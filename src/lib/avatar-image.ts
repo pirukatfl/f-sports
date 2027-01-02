@@ -24,17 +24,39 @@ function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
 }
 
-// Decodifica o arquivo escolhido. Quem chama devolve a URL com `URL.revokeObjectURL(img.src)`.
+/** Maior lado da foto de trabalho. Foto de câmera de celular passa de 4000 px e pesa na memória sem ganho: o avatar final tem 256. */
+export const WORK_SIDE = 1600;
+
+// Decodifica o arquivo escolhido já em pé (o navegador aplica a rotação do EXIF ao desenhar) e reduzida a WORK_SIDE.
+// Assim o detector de rosto, o recorte e o fundo trabalham todos na mesma imagem, e a câmera do celular não pesa.
+// Quem chama devolve a URL com `URL.revokeObjectURL(img.src)`.
 export async function loadImage(file: File): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.src = URL.createObjectURL(file);
+  const src = URL.createObjectURL(file);
   try {
-    await img.decode();
-  } catch (e) {
-    URL.revokeObjectURL(img.src);
-    throw e;
+    const raw = new Image();
+    raw.src = src;
+    await raw.decode();
+    const k = Math.min(1, WORK_SIDE / Math.max(raw.naturalWidth, raw.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(raw.naturalWidth * k));
+    canvas.height = Math.max(1, Math.round(raw.naturalHeight * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas');
+    ctx.drawImage(raw, 0, 0, canvas.width, canvas.height);
+    const blob = await encode(canvas, 'image/jpeg');
+    if (!blob) throw new Error('encode');
+    const img = new Image();
+    img.src = URL.createObjectURL(blob);
+    try {
+      await img.decode();
+    } catch (e) {
+      URL.revokeObjectURL(img.src);
+      throw e;
+    }
+    return img;
+  } finally {
+    URL.revokeObjectURL(src);
   }
-  return img;
 }
 
 /** Como a foto é pintada: cor do fundo (o que sobra fora da foto ou atrás da pessoa) e, se pedido, a pessoa recortada. */
